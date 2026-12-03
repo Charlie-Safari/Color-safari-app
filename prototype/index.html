@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Color Safari · Coloring lab</title><link rel="stylesheet" href="style.css"></head>
+<body><header><a href="/" class="brand" aria-label="Color Safari">Color <span>Safari</span></a><span class="tag">COLORING LAB · LOCAL PROTOTYPE</span></header>
+<main><section class="intro"><div><p class="eyebrow">A little room to experiment</p><h1>Make your mark.</h1><p>Try a few colors, find a favorite texture, and see how your pencil feels.</p></div><div class="note">Sample artwork only<br>Saved on this browser · no account</div></section>
+<div class="workspace"><aside class="tools" aria-label="Coloring controls">
+<label>Sample page<select id="page"><option value="garden">Garden shapes</option><option value="turtle">Turtle patterns</option><option value="hills">Mountain morning</option></select></label>
+<label>Input mode<select id="mode"><option value="fill">Tap / click to fill</option><option value="pen">Stylus drawing</option><option value="mouse">Mouse drawing test</option></select></label>
+<p id="hint">Tap an enclosed shape to color it. Scroll outside the page.</p>
+<fieldset><legend>Your colors</legend><div id="palette"></div><label class="custom">Custom color<input id="color" type="color" value="#e76e53"></label></fieldset>
+<label>Material<select id="material"><option value="pen">Pen</option><option value="pencil">Pencil</option><option value="crayon">Crayon</option><option value="wash">Watercolor wash</option></select></label>
+<label>Brush size <output id="sizeValue">18</output><input id="size" type="range" min="2" max="64" value="18"></label>
+<label class="check"><input type="checkbox" id="eraser"> Eraser / clear region</label>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
+<div class="actions"><button id="export">Export PNG</button><button id="print">Print page</button></div>
+<button id="reset" class="quiet">Clear this sample</button><p id="save" role="status">Ready</p>
+</aside><section class="artboard" aria-label="Coloring page"><canvas id="canvas" width="850" height="1100" aria-label="Interactive sample coloring page. Use a pointer to color; keyboard region controls are below."></canvas><details class="regions"><summary>Choose a fill region with the keyboard</summary><div id="regions"></div></details></section>
+<aside class="diagnostics"><h2>Input notebook</h2><p>These readings describe browser events, not a hardware certification.</p><dl><dt>Input</dt><dd id="inputType">Waiting</dd><dt>Reported pressure</dt><dd id="pressure">—</dd><dt>Pen pressure range</dt><dd id="pressureRange">—</dd><dt>Event → paint, last / peak</dt><dd id="latency">—</dd><dt>Ignored touch contacts</dt><dd id="palms">0</dd><dt>Coalesced samples</dt><dd id="samples">—</dd></dl><button id="metrics">Reset readings</button><h2>Try this</h2><ol><li>Draw lightly, then press harder.</li><li>Rest your palm while drawing.</li><li>Make quick curves and tiny loops.</li><li>Erase, undo, switch pages, then reload.</li></ol><p>Stylus mode ignores all touch drawing. Scroll using the space outside the paper. Wash and grain are basic texture approximations.</p></aside></div></main><script type="module" src="app.js"></script></body></html>

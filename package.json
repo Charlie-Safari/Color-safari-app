@@ -1,0 +1,5 @@
+{
+  "name": "color-safari-input-prototype",
+  "private": true,
+  "scripts": { "dev": "node server.mjs", "check": "node --check prototype/app.js && node --check server.mjs" }
+}
