@@ -1,10 +1,26 @@
-# Color Safari coloring prototype
+# Color Safari app
 
-Browser-first experiment, created December 3, 2026. Native mobile remains a later option. This is not the full app architecture or a released book.
+Active folder: `/Volumes/LaCie/COLOR-SAFARI-APP`. GitHub: `Charlie-Safari/Color-safari-app`. App domain selected by the user: `colorsafari.app`.
 
-## Run
+Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `ROADMAP.md`.
 
-With Node installed, run `npm run dev` from this folder, then open http://localhost:5173. No dependencies or account setup required. `npm run check` checks JavaScript syntax.
+## Run locally
+
+1. Use Node 22 or newer and run `npm ci --no-bin-links`. Disabling executable shims avoids needing symlinks on the external drive.
+2. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`, using `.env.example` for the names.
+3. Run `npm run dev` and open http://localhost:5173. The drawing lab is at http://localhost:5173/lab/.
+
+`npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. Set the same two variables in Vercel before building there. If both values are absent, the app displays a disabled login form. Browser sign-in requires localhost or HTTPS.
+
+## Sign-in
+
+Existing Color Safari Supabase users can log in with email and password. The app checks the identity with Supabase, remembers the session in the browser, and signs out of the current browser. The first signed-in screen confirms the session. The logo animation and home feed are future steps.
+
+Public registration remains pending. The approved signup design is kept in `design/onboarding/`, outside the served app. Resolve the real user agreement and child-account flow before enabling signup. Use email to log in for now. A username remains a display preference.
+
+## Existing coloring prototype
+
+Browser-first experiment, created December 3, 2026. Native mobile remains a later option. This lab is not the full app architecture or a released book. The evaluation below refers to the lab, not to real onboarding or authentication.
 
 The server listens on port 5173 on local network interfaces so a tablet on the same trusted network can use `http://<computer-LAN-IP>:5173` while it runs. Localhost on the tablet refers to the tablet, not this computer. Plain LAN HTTP is not a secure context; use an HTTPS preview for final browser compatibility testing, particularly coalesced events. Nothing is deployed by this project.
 
@@ -56,6 +72,6 @@ Touch filtering in stylus mode prevents finger drawing on the canvas. It cannot 
 
 Fill regions are authored paths; this is not automatic flood filling arbitrary uploaded PDFs or line drawings. The simple samples overlap in places intentionally; polished production artwork needs region and outline preparation. Rendering uses a fixed-size canvas, with incremental ink and animation-frame composition. History holds up to 30 snapshots; long sessions, large illustrations, and high-resolution output need separate memory/performance work.
 
-Local storage is temporary device-local prototype persistence, subject to browser clearing and quota. There are no accounts, ownership enforcement, Supabase connection, cloud backup, cross-device sync, purchases, offline installation guarantees, or admin publishing yet. Do not use this as paid content access.
+Local storage is temporary device-local prototype persistence, subject to browser clearing and quota. The lab runs independently of Supabase sign-in. It has no ownership enforcement, cloud backup, cross-device sync, purchases, offline installation guarantees, or admin publishing yet. Do not use this as paid content access.
 
 The first full milestone remains **one authorized book someone can own, color, save, reopen, and print**, including private saves and admin publishing. Prototype success does not complete that milestone.

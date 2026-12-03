@@ -4,11 +4,19 @@ Prepared December 2, 2026 from the website/design planning chat.
 
 ## Status and first instruction
 
-This is a planning handoff, not a record of completed app infrastructure. The new app project is at `/Users/charliesafari/Documents/ChatGPT/Color Safari APP construction`. Its chat is titled **Start a new app build**. The user has already supplied that chat with a basic roadmap introduction.
+This is a planning handoff, not a record of completed app infrastructure. The app project is now at `/Volumes/LaCie/COLOR-SAFARI-APP` on LaCie (moved from `/Users/charliesafari/Documents/ChatGPT/Color Safari APP construction`). Its chat is titled **Start a new app build**. The user has already supplied that chat with a basic roadmap introduction.
 
 **Confirmed December 3, 2026: staged delivery, browser-first, native mobile considered later.** Before selecting the full app architecture, prototype tablet stylus drawing and phone/computer tap-to-fill using a few sample pages. Evaluate responsiveness, pressure support, palm rejection, erasing, and basic material textures. Explain observed limitations and distinguish hardware tests still pending before committing to the architecture.
 
 First milestone: **one book that a user can own, color, save, reopen, and print.**
+
+## Current checkpoint - December 3, 2026
+
+- The app project has moved to `/Volumes/LaCie/COLOR-SAFARI-APP` on LaCie.
+- GitHub remote: `https://github.com/Charlie-Safari/Color-safari-app.git`. The local `main` branch has an initial commit and tracks `origin/main`.
+- The user reports the initial push and Vercel connection are set up and has selected `colorsafari.app` as the app domain. No new live deployment or DNS check was requested for this step.
+- The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. Public signup and profile creation remain future steps.
+- Local runtime: `npm run dev` serves sign-in at `/` and the separate drawing experiment at `/lab/`. `npm run build` prepares static output for the existing Vercel workflow.
 
 ## Product purpose
 
@@ -18,14 +26,17 @@ The app is a separate project from the existing Color Safari marketing website. 
 
 ## User-confirmed requirements
 
-### Accounts, age ranges, and library
+### Accounts, age entry, and library
 
-- Use Supabase for signup/login and the app's data.
-- Serve all ages, with **adult-managed child profiles**. The user explicitly chose this account model.
-- Users select an age range. Exact age bands and difficulty controls remain to be designed.
-- Users have a library of the books they can access.
-- Users can open a coloring book and flip through its pages.
-- The business owner needs an administrator account/dashboard to upload drawings, organize pages and books, and update/publish the catalog.
+- Use Supabase for real signup/login and app data in a separate implementation step.
+- Latest requested signup flow: username, password, favorite-color slider below password, email -> numeric age scroller -> simple parent-permission checkbox when under 18 -> optional user-agreement link, currently showing **Coming soon**, and an OK checkbox.
+- The user wants login remembered until signout, rather than repeated at every opening. The app uses Supabase sessions for remembered sign-in. The first implementation signs in existing users by email; usernames remain for display.
+- The user requests a simple parent step without face scanning or ID checks. The screen-only checkbox previews this request; it is not verified parental consent.
+- An earlier confirmed model used **adult-managed child profiles**. The later signup proposal must be reconciled with that model before real accounts, including production age/consent order and child privacy. The UI preview follows the requested screen order without collecting information on a server.
+- Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
+- Numeric age entry replaces the earlier age-range-only signup proposal. Age recommendations and difficulty controls remain open.
+- Users have a library of books they can access, can open a book, and can flip its pages.
+- The owner needs an administrator account/dashboard to upload drawings, organize pages and books, and update/publish the catalog.
 
 ### Device experiences
 
@@ -43,12 +54,60 @@ Users should be able to erase and recolor. Saving, reopening, and preserving a u
 - Users can buy digital designs/books from their phone and print at home.
 - Purchased pages should be printable from the app using device printing, with a printable-file path where needed. Do not promise compatibility with every printer.
 - Final book artwork must support both professional book PDF production and the app. A print PDF alone does not define the enclosed regions needed for reliable tap-to-fill.
+- The latest Read-page request includes ordering a paperback colored with the user's own artwork. This is a future personalized print/fulfillment feature, not an existing ordering flow or an assumed KDP capability. Production, pricing, ownership, and fulfillment need separate investigation.
 
-### Community
+### Color Safari Unlimited
 
-- Users eventually can publicly share their drawings and join a coloring-fan social club.
-- Design the adult/child account boundary from the beginning. Recommended defaults are private artwork, adult approval for child sharing, minimal public profile information, and no direct messaging in the first community release.
-- Exact social features, moderation operations, and launch timing are open. Public sharing requires appropriate moderation/reporting/blocking and a review of applicable child-privacy and platform requirements before release.
+**Color Safari Unlimited** is a separate planned membership at **$9.99 per month**. While subscribed, members can access every published coloring book, download each complete book as a PDF, and print it. There is no monthly book or download count limit. A member can download or print the entire catalog during one paid month.
+
+Provide a **Download PDF** control and a **Print** icon for every book covered by Unlimited. Print opens the device's print dialog so the user can choose an available printer. The downloaded copies and printouts remain with the user. Access through Unlimited ends when the paid membership period ends. Keep independently purchased digital books in the user's owned library. A download never marks a title as owned.
+
+Unlimited is separate from Color Safari Pro and its proposed $0.99 per month or $9.99 per year pricing. Palette benefits for Unlimited are still open.
+
+### Purchase buttons before checkout opens
+
+Prepare the purchase controls as part of the catalog and membership screens. A book detail can offer **Buy digital book** and **Buy paperback**, and the membership screen can offer **Upgrade to Color Safari Pro** and **Subscribe to Color Safari Unlimited**. During this stage, each button opens a dismissible **Coming soon** message. Checkout and granting paid access belong to the later payments step. The payment provider is open.
+
+The first two pages of each book and the basic palette remain free under the planned access rules. Book prices are TBD. Pro has proposed pricing of $0.99 per month or $9.99 per year, pending launch. Keep purchase controls tied to the specific book format or membership plan so checkout can be connected to the right offer later.
+
+### Optional page styles - requested for Draw, Print, and author publishing
+
+Opening a full book defaults to its original paperback artwork. Individual style selections do not replace the book's original pages or rewrite its normal reading view. Reading a completed colored version remains a separate explicit action.
+
+For an owned individual page, the Draw and Print screens can offer a **Styles** button when the author has supplied that page's style set. This is optional per page; it is not promised for every page, book, or copy. Pages without a published style set retain their original artwork and omit the Styles button.
+
+| Style | Intended version |
+| --- | --- |
+| **Bubbly** | Ultra beginners |
+| **Mosaic** | Beginners |
+| **Abstract** | Intermediate |
+| **Advanced** | Experts |
+| **Groovy** | Psychedelic/fantasy interpretation of the same image |
+
+For a Styles-enabled page, the author provides **five separate PDF versions in addition to the original**: one PDF for each style above. Record this as a complete five-style set for an enabled page; supporting partial sets would be a later product decision. These are author-created illustrations, not automatic filters or AI-generated variations at runtime. Keep an Original choice available so the user can return to the paperback version.
+
+Author publishing should have labeled upload slots tied to the parent page, preview/replace controls, and validation that the original plus all five style PDFs are usable before publishing Styles availability. Keep style availability separate from book ownership. Enforce the parent page/book's access rules when loading or printing any variant; no separate style price or entitlement scheme has been selected.
+
+The single-page print preview/export must use the selected variant. Keep colored work separate by profile, page, style, and source-artwork version so changing style or replacing an author's PDF cannot overwrite or misalign existing work. App-ready line art and reliable fill regions must be prepared for each variant; uploading a PDF alone does not create those regions.
+
+This feature belongs to the later page viewer/printing and author-dashboard steps. It is recorded as requested scope, not implemented in the current signup preview or experimental coloring lab.
+
+### Opening experience and community - latest requested design
+
+After onboarding, the user wants a quick animation of the pencil-shaped letter in Color sketching the logo, then returning to its position. The home screen then loads a feed of other people's posts. The supplied source logo is `/Users/charliesafari/coloring-book/logo-2.png`; this step intentionally copies it into the app for static display. The animation and feed are not implemented in the onboarding step.
+
+The fixed bottom icon bar is requested as follows:
+
+| Tab | Requested behavior |
+| --- | --- |
+| **Profile** | A circle showing the user's profile picture opens their page. Three dropdown areas: **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and an envelope send-message button. Exact responsive layout remains to be designed. |
+| **Explore** | Compass icon; discovery focuses on new releases while exposing the full catalog/library. |
+| **Draw** | An emphasized center easel button for quick access to individual pages. |
+| **Read** | Owned books only: open a whole book, access pages to print or draw, and read the user's completed colored version. Personalized colored-paperback ordering is future work. |
+
+Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The latest explicit feed and messaging request supersedes the earlier proposal to omit messaging and defer the feed by default; it does not make those features implemented or release-ready. Home-feed access from the four-tab navigation still needs a small design decision.
+
+Sharing, messaging, moderation, reporting/blocking, and the adult/child privacy boundary need their own implementation steps. Private artwork, minimal public profile data, and adult approval for child sharing remain prudent proposals to reconcile with the user before a live community.
 
 ### Later commercial features — deliberately deferred
 
@@ -81,7 +140,7 @@ These provide the app's starting taxonomy. Reusing every website navigation inte
 
 The user wants an immersive, creative coloring-book world, inspired by the theatrical richness of Rainforest Cafe. They strongly dislike generic business dashboards/pricing-card aesthetics and a dominant black-and-red palette.
 
-- Preserve the chosen rainbow Color Safari bubble-letter logo, with the pencil-shaped letter l.
+- Preserve the supplied rainbow Color Safari bubble-letter `logo-2.png`, including its pencil-shaped letter. The requested later animation moves the pencil to sketch the logo, then returns it to its place.
 - Use a light papyrus/paper setting and a broad spectrum of colors.
 - Lettering can use animal-print letters with bold dark outlines, imperfect crayon, white letters on gold-star stickers, flower centers, leaves, quilted/woven fabric, and rainbow Party lettering.
 - Reserve plush lettering for the future plush/rewards offering.
@@ -92,7 +151,8 @@ Reference project: `/Users/charliesafari/coloring-book`.
 
 Useful reference files there:
 
-- `assets/color-safari-logo.png` — selected logo.
+- `logo-2.png` — latest user-supplied logo for the app; copied intentionally for the onboarding preview.
+- `assets/color-safari-logo.png` — earlier website logo reference.
 - `assets/charlie-concept.png` — supplied character concept.
 - `assets/intro-pencil-word-art.png` — accepted colored-pencil introduction.
 - `assets/papyrus-texture.png` — paper texture.
@@ -103,9 +163,13 @@ Existing artwork is concept/reference material; do not describe it as a complete
 
 Older first-book planning recorded 8.5 × 11 inches, 15 simple designs, and identical black borders. Treat this as a previous preference to reconfirm for the first actual title, not a universal specification for every category.
 
+### Additional artwork reference
+
+The user supplied `/Users/charliesafari/Downloads/color-safari-jungle-coloring-example.pdf`. It is a single landscape Letter page containing raster jungle line art with a border, not prepared interactive fill regions. Use it as a visual/example-art reference; it does not select the pilot book, change all book dimensions, or provide instructions that override the user. Preparing it for tap-to-fill is a separate future task.
+
 ## Infrastructure and business decisions
 
-- A separate app repository and project are intended; names and remote setup are not yet finalized.
+- The separate app repository is `Charlie-Safari/Color-safari-app`; the local folder is `/Volumes/LaCie/COLOR-SAFARI-APP`. The user reports connecting it to Vercel.
 - A dedicated Color Safari Supabase project is proposed. Do not reuse an unrelated product's database.
 - Vercel would host the browser app/admin and relevant web services. Native mobile distribution requires additional mobile build/publishing infrastructure.
 - The user favors transferring Vercel projects into a business team. No transfer is authorized as already completed by this document.
@@ -119,7 +183,7 @@ Older first-book planning recorded 8.5 × 11 inches, 15 simple designs, and iden
 2. Which category and book will be the first complete pilot? Its characters, title, and finished artwork are not decided.
 3. How will a physical Amazon purchase be verified, and what does the publishing/fulfillment method actually support?
 4. What digital-purchase/payment flow is permitted for the chosen distribution platforms and markets?
-5. How are family book access, age recommendations, and eventual public sharing defined?
+5. How will the latest signup/parent-checkbox proposal fit the earlier adult-managed child model, family book access, age recommendations, public sharing, and messaging?
 6. What offline behavior and cross-device saving belong in the first release?
 
 ## Research pointers, not guarantees
@@ -129,10 +193,15 @@ Recheck current documentation when implementing; previous research is not approv
 - Apple app review and digital-content rules: https://developer.apple.com/app-store/review/guidelines/
 - Google Play payments: https://support.google.com/googleplay/android-developer/answer/9858738
 - Supabase Auth: https://supabase.com/docs/guides/auth
+- Session persistence/refresh and termination: https://supabase.com/docs/guides/auth/sessions
+- Signout scope: https://supabase.com/docs/reference/javascript/auth-signout
+- Production child-consent and age-screening guidance: https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions
 - Supabase storage access: https://supabase.com/docs/guides/storage/security/access-control
 - Vercel project transfers: https://vercel.com/docs/projects/transferring-projects
 - Supabase transfers: https://supabase.com/docs/guides/platform/project-transfer
 - KDP account setup: https://kdp.amazon.com/en_US/help/topic/G200620010
 - KDP proofs: https://kdp.amazon.com/en_US/help/topic/GVEG4YA9G2T7N6DR
+
+The production account flow needs separate review before collecting children's personal information. The FTC's under-13 requirements are distinct from the requested under-18 parent checkbox; public profiles and messages also affect disclosure. A checkbox in this preview is not a completed verification mechanism. Real agreement text and consent records remain future work. No particular identity-verification method is selected.
 
 A shared code inside every printed book could be copied online. Do not assume KDP provides a unique secret per physical copy or automatic proof of each customer's purchase. Resolve both fulfillment and app-store policy before printing an unlock promise.

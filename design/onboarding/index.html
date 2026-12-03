@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Color Safari signup and login design preview.">
+  <title>Sign up · Color Safari</title>
+  <link rel="stylesheet" href="../../app/style.css">
+</head>
+<body>
+  <div class="preview-strip">Design preview · Use made-up details. No accounts are created.</div>
+  <main class="entrance">
+    <section class="brand" aria-label="Color Safari">
+      <img src="../../app/assets/logo.png" width="1254" height="1254" alt="Color Safari rainbow logo">
+      <p class="brand-line">A place for your imagination.</p>
+      <div class="color-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="paper" aria-label="Account entrance preview">
+      <div id="details-view">
+        <h1 id="details-heading" class="sr-only" tabindex="-1">Sign up</h1>
+        <div class="mode-switch" role="group" aria-label="Account action">
+          <button type="button" id="signup-mode" aria-pressed="true">Sign up</button>
+          <button type="button" id="login-mode" aria-pressed="false">Log in</button>
+        </div>
+        <form id="details-form" autocomplete="off">
+          <label for="username" id="username-label">Username</label>
+          <input id="username" type="text" minlength="3" maxlength="40" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Your explorer name" aria-describedby="details-note">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password" type="password" minlength="8" maxlength="128" required autocomplete="off" aria-describedby="password-note">
+            <button type="button" id="show-password" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <p class="field-note" id="password-note">At least 8 characters. Use a pretend password here.</p>
+          <div id="username-color-field">
+            <label for="username-hue">Choose your favorite color</label>
+            <input id="username-hue" type="range" min="0" max="359" step="1" value="180" aria-describedby="username-color-note">
+            <div class="username-sample"><output id="username-preview" class="username" for="username username-hue">Your username</output></div>
+            <p class="field-note" id="username-color-note">Your username will appear in this color throughout the app.</p>
+          </div>
+          <div id="email-field">
+            <label for="email">Email</label>
+            <input id="email" type="email" maxlength="254" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="explorer@example.com">
+          </div>
+          <p class="field-note" id="details-note">This previews the screens only. Your details aren't sent or saved.</p>
+          <button class="primary" type="submit" id="details-next">Next</button>
+        </form>
+      </div>
+
+      <div id="age-view" hidden>
+        <p class="eyebrow">SIGN UP · STEP 2 OF 3</p>
+        <h1 tabindex="-1">How old are you?</h1>
+        <p class="intro">Scroll to choose your age.</p>
+        <form id="age-form">
+          <label for="age">Age in years</label>
+          <select id="age" size="5" required aria-describedby="age-note">
+            <option value="" selected disabled>Choose your age</option>
+          </select>
+          <p class="field-note" id="age-note">Use the list, arrow keys, or type a number to find an age.</p>
+          <div id="parent-field" class="parent-note" hidden>
+            <label class="checkbox-line" for="parent-permission">
+              <input type="checkbox" id="parent-permission">
+              <span>I'm the parent or guardian, and I give permission.</span>
+            </label>
+          </div>
+          <p id="age-announcement" class="sr-only" aria-live="polite"></p>
+          <div class="button-row"><button type="button" id="age-back" class="secondary">Back</button><button type="submit" class="primary">Next</button></div>
+        </form>
+      </div>
+
+      <div id="agreement-view" hidden>
+        <p class="eyebrow">SIGN UP · STEP 3 OF 3</p>
+        <h1 tabindex="-1">One last thing.</h1>
+        <p class="intro">Our user agreement will live here.</p>
+        <a class="agreement-link" id="agreement-link" href="#user-agreement" aria-haspopup="dialog">User agreement <span>Coming soon</span></a>
+        <form id="agreement-form">
+          <label class="checkbox-line" for="agreement-ok"><input type="checkbox" id="agreement-ok" required><span>OK, continue.</span></label>
+          <p class="field-note">The agreement isn't ready yet. This preview doesn't record acceptance of terms.</p>
+          <div class="button-row"><button type="button" id="agreement-back" class="secondary">Back</button><button type="submit" class="primary">Finish preview</button></div>
+        </form>
+      </div>
+
+      <div id="complete-view" hidden>
+        <p class="eyebrow">ENTRANCE PREVIEW</p>
+        <div class="welcome-star" aria-hidden="true">✦</div>
+        <h1 tabindex="-1">You're through!</h1>
+        <p id="completed-username-row" hidden><span id="completed-username" class="username"></span></p>
+        <p class="intro">This is where the logo animation and your home feed will follow.</p>
+        <p id="session-note">This browser will remember that you've finished the preview until you sign out or clear its storage.</p>
+        <p class="field-note">No real account is signed in. Only preview completion and your username color are saved.</p>
+        <button type="button" id="signout" class="primary">Sign out of preview</button>
+      </div>
+      <p id="storage-status" class="field-note" role="status" hidden></p>
+      <footer>colorsafari.app</footer>
+    </section>
+  </main>
+
+  <dialog id="agreement-dialog" aria-labelledby="agreement-title" aria-describedby="agreement-description">
+    <h2 id="agreement-title">Coming soon</h2>
+    <p id="agreement-description">The user agreement will be available here before real signup opens.</p>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

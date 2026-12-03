@@ -1,11 +1,31 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-const root = new URL('./prototype/', import.meta.url);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
+
+const appRoot = new URL('./app/', import.meta.url);
+const labRoot = new URL('./prototype/', import.meta.url);
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+const appFiles = new Set(['index.html', 'app.js', 'style.css', 'assets/logo.png']);
+const labFiles = new Set(['index.html', 'app.js', 'style.css']);
+const config = supabaseConfig();
+const appBundle = await bundleApp(config);
+
 http.createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  const file = path === '/' ? 'index.html' : path.slice(1);
-  if (!['index.html', 'app.js', 'style.css'].includes(file)) { res.writeHead(404).end(); return; }
-  try { const data = await readFile(new URL(file, root)); res.writeHead(200, { 'Content-Type': types[file.slice(file.lastIndexOf('.'))], 'Cache-Control': 'no-store' }); res.end(data); }
-  catch { res.writeHead(500).end('Unable to read prototype'); }
-}).listen(5173, '0.0.0.0', () => console.log('Color Safari prototype: http://localhost:5173'));
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/lab') { res.writeHead(302, { Location: '/lab/' }).end(); return; }
+  const isLab = pathname.startsWith('/lab/');
+  const file = isLab ? pathname.slice(5) || 'index.html' : pathname.slice(1) || 'index.html';
+  if (!(isLab ? labFiles : appFiles).has(file)) { res.writeHead(404).end('Not found'); return; }
+  try {
+    const data = !isLab && file === 'app.js' ? appBundle : await readFile(new URL(file, isLab ? labRoot : appRoot));
+    const connectSource = !isLab && config ? config.url : "'none'";
+    res.writeHead(200, {
+      'Content-Type': types[file.slice(file.lastIndexOf('.'))],
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ${connectSource}; form-action 'none'; object-src 'none'; base-uri 'none'`,
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  } catch { res.writeHead(500).end('Unable to read page'); }
+}).listen(5173, '0.0.0.0', () => console.log('Color Safari entrance: http://localhost:5173\nColoring lab: http://localhost:5173/lab/'));

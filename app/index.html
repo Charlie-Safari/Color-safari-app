@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to Color Safari.">
+  <title>Log in · Color Safari</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="entrance">
+    <section class="brand" aria-label="Color Safari">
+      <img src="assets/logo.png" width="1254" height="1254" alt="Color Safari rainbow logo">
+      <p class="brand-line">A place for your imagination.</p>
+      <div class="color-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="paper" aria-label="Color Safari account">
+      <div id="login-view">
+        <h1 tabindex="-1">Welcome back.</h1>
+        <form id="login-form" method="post">
+          <label for="email">Email</label>
+          <input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="explorer@example.com" disabled>
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password" type="password" required autocomplete="current-password" disabled>
+            <button type="button" id="show-password" aria-label="Show password" aria-pressed="false" disabled>Show</button>
+          </div>
+          <button class="primary login-submit" type="submit" id="login-button" disabled>Log in</button>
+        </form>
+        <p class="field-note">New account registration is coming soon.</p>
+      </div>
+
+      <div id="home-view" hidden>
+        <h1 tabindex="-1">Welcome to Color Safari.</h1>
+        <p id="account-name" class="username" hidden></p>
+        <p>You’re signed in.</p>
+        <button type="button" id="signout" class="primary">Sign out</button>
+      </div>
+      <p id="auth-status" class="field-note" role="status"></p>
+      <noscript><p class="field-note">Enable JavaScript to log in.</p></noscript>
+      <footer>colorsafari.app</footer>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

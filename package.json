@@ -1,5 +1,16 @@
 {
-  "name": "color-safari-input-prototype",
+  "name": "color-safari-app",
   "private": true,
-  "scripts": { "dev": "node server.mjs", "check": "node --check prototype/app.js && node --check server.mjs" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local server.mjs",
+    "check": "node --check app/app.js && node --check prototype/app.js && node --check server.mjs && node --check scripts/bundle-app.mjs && node --check scripts/build.mjs",
+    "build": "node --env-file-if-exists=.env.local scripts/build.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "esbuild": "^0.28.2"
+  }
 }

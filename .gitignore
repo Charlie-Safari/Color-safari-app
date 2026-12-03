@@ -1,0 +1,13 @@
+# macOS metadata, including external-drive AppleDouble files
+.DS_Store
+._*
+
+# Local dependencies and generated output
+node_modules/
+dist/
+coverage/
+.vercel/
+
+# Local credentials; keep a shareable example if one is added later
+.env*
+!.env.example
