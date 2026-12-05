@@ -7,7 +7,7 @@
 - The user wants a deliberate coding project, one small, reviewable step at a time. State the bounded step, complete it, explain what changed, and leave room for the user to steer the next step. Do not turn a single request into a full app build.
 - The existing `prototype/` is an early input experiment, not the selected production architecture. Its existence does not override the user's requested pace.
 - App domain selected by the user: `colorsafari.app`. The existing public storefront remains separate.
-- Current bounded step: verify existing-user Supabase sign-in and build the pencil intro and signed-in Home navigation. The approved signup design is in `design/onboarding/` and the drawing experiment is at `/lab/`. Public registration and the book catalog are separate steps.
+- Current bounded step: review the four signup tiers and verify confirmation email delivery. The original signup preview is in `design/onboarding/` and the drawing experiment is at `/lab/`. The book catalog is a separate step.
 
 ## Read first
 
@@ -21,7 +21,7 @@ Newer user instructions and decisions take precedence over this snapshot. If the
 
 - Build the Color Safari companion app independently from the existing website at `/Users/charliesafari/coloring-book`.
 - Preserve the website and its uncommitted design work. Reuse approved branding through an intentional copy/reference step.
-- Serve all ages. An earlier decision used adult-managed child profiles; the latest signup proposal uses age entry and an under-18 parent checkbox. Reconcile those models before real account creation. Separate account ownership, profile artwork, book access, and administrator authority.
+- Serve all ages with Kinder, Explorer, Adventurer, and Seeker accounts. The local signup flow assigns a tier from age entry. Finish the parent-consent path before live signup collects personal information from children under 13. Define age-based access and protect it with server-managed data when those features are built. Separate account identity, profile artwork, book access, and administrator authority.
 - Tablet: stylus/freehand coloring. Phone/computer: fill-based coloring. Printing, saved work, and a personal library are core requirements.
 - First milestone: one book a user can own, color, save, reopen, and print.
 - The owner needs an admin publishing dashboard, with permissions enforced beyond the interface.

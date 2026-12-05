@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
 
 const $ = id => document.getElementById(id);
@@ -12,11 +13,28 @@ const loginButton = $('login-button');
 const signoutButton = $('signout');
 const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
-const workspace = createWorkspace();
+const signupLoading = $('signup-loading');
+const signupLoadingArt = $('signup-loading-art');
+const workspace = createWorkspace(() => showLogin(true));
 const config = __SUPABASE_CONFIG__;
 
 let busy = false;
 let signoutRevision = 0;
+let signup;
+let signupLoadingTimer;
+
+function startSignupLoading() {
+  signupLoadingTimer = window.setTimeout(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    signupLoadingArt.src = reducedMotion ? 'assets/giraffe-disco.png' : 'assets/giraffe-disco.gif';
+    signupLoading.showModal();
+  }, 250);
+}
+
+function stopSignupLoading() {
+  window.clearTimeout(signupLoadingTimer);
+  if (signupLoading.open) signupLoading.close();
+}
 
 function setBusy(value) {
   busy = value;
@@ -24,6 +42,7 @@ function setBusy(value) {
     control.disabled = value;
   }
   loginForm.setAttribute('aria-busy', String(value));
+  signup?.setBusy(value);
 }
 
 function showStatus(message = '', error = false) {
@@ -44,16 +63,19 @@ function showPassword(visible) {
 
 function showLogin(focus = false) {
   workspace.close();
+  signup?.reset();
   entrance.hidden = false;
+  loginView.hidden = false;
   document.title = 'Log in · Color Safari';
   if (focus) loginView.querySelector('h1').focus();
 }
 
-function showHome(user, animate = false) {
+function showHome(user, options) {
   loginForm.reset();
   showPassword(false);
+  signup?.reset();
   entrance.hidden = true;
-  workspace.open(user, animate);
+  workspace.open(user, options);
 }
 
 function loginError(error) {
@@ -62,6 +84,17 @@ function loginError(error) {
     case 'email_not_confirmed': return 'Confirm your email address before logging in.';
     case 'over_request_rate_limit': return 'Too many attempts. Wait a moment and try again.';
     default: return 'We couldn’t log you in right now. Try again in a moment.';
+  }
+}
+
+function signupError(error) {
+  switch (error.code) {
+    case 'signup_disabled': return 'Account registration is unavailable right now.';
+    case 'weak_password': return 'Choose a stronger password and try again.';
+    case 'email_address_invalid': return 'Check your email address and try again.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit': return 'Too many attempts. Wait a moment and try again.';
+    default: return 'We couldn’t start your signup. Try again in a moment.';
   }
 }
 
@@ -75,8 +108,48 @@ async function connectAuth(auth) {
   auth.onAuthStateChange(event => {
     if (event === 'SIGNED_OUT') {
       signoutRevision += 1;
-      if (workspace.isOpen()) showLogin(true);
+      if (workspace.isSignedIn()) showLogin(true);
     }
+  });
+
+  signup = createSignup({
+    onOpen() {
+      loginView.hidden = true;
+      loginForm.reset();
+      showPassword(false);
+      document.title = 'Create an account · Color Safari';
+      showStatus();
+    },
+    onBack() {
+      showLogin(true);
+      showStatus();
+    },
+    onContinueAsGuest() {
+      showHome(null);
+      showStatus();
+    },
+    async onSubmit(credentials) {
+      if (busy) return;
+      setBusy(true);
+      const revision = signoutRevision;
+      showStatus('Creating your account…');
+      startSignupLoading();
+      try {
+        const { data, error } = await auth.signUp(credentials);
+        if (error) throw error;
+        const user = data.session ? await verifiedUser(auth) : null;
+        stopSignupLoading();
+        if (revision === signoutRevision) {
+          showHome(user, { animate: Boolean(user), awaitingConfirmation: !user });
+        }
+        showStatus();
+      } catch (error) {
+        showStatus(signupError(error), true);
+      } finally {
+        stopSignupLoading();
+        setBusy(false);
+      }
+    },
   });
 
   loginForm.addEventListener('submit', async event => {
@@ -89,7 +162,7 @@ async function connectAuth(auth) {
       const { error } = await auth.signInWithPassword({ email: emailField.value.trim(), password: passwordField.value });
       if (error) throw error;
       const user = await verifiedUser(auth);
-      if (revision === signoutRevision) showHome(user, true);
+      if (revision === signoutRevision) showHome(user, { animate: true });
       showStatus();
     } catch (error) {
       showStatus(loginError(error), true);
@@ -120,18 +193,31 @@ async function connectAuth(auth) {
 
   setBusy(true);
   const revision = signoutRevision;
+  const callbackUrl = new URL(window.location.href);
+  const isAuthCallback = callbackUrl.searchParams.has('code') || callbackUrl.searchParams.has('error_code');
   showStatus('Checking your session…');
+  if (isAuthCallback) startSignupLoading();
   try {
     const { data, error } = await auth.getSession();
     if (error) throw error;
     if (data.session) {
       const user = await verifiedUser(auth);
-      if (revision === signoutRevision) showHome(user);
+      if (isAuthCallback) stopSignupLoading();
+      if (revision === signoutRevision) showHome(user, { animate: isAuthCallback });
     }
-    showStatus();
+    showStatus(isAuthCallback && !data.session
+      ? 'Log in with your email and password after confirming your address.'
+      : '');
   } catch {
     showStatus('We couldn’t restore your session. Please log in again.', true);
   } finally {
+    if (isAuthCallback) {
+      stopSignupLoading();
+      for (const key of ['code', 'error', 'error_code', 'error_description']) {
+        callbackUrl.searchParams.delete(key);
+      }
+      window.history.replaceState(null, '', callbackUrl);
+    }
     setBusy(false);
   }
 }
@@ -150,7 +236,7 @@ if (!window.isSecureContext) {
   showStatus('Open the app on localhost or HTTPS to log in.', true);
 } else if (config) {
   const auth = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true },
   }).auth;
   void connectAuth(auth);
 } else {

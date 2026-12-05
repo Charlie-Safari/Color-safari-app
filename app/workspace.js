@@ -1,13 +1,16 @@
 import { playIntro } from './intro.js';
 
-export function createWorkspace() {
+export function createWorkspace(onLogin) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
   const accountName = document.getElementById('account-name');
   const profileInitial = document.getElementById('profile-initial');
+  const guestLogin = document.getElementById('guest-login');
+  const confirmation = document.getElementById('home-confirmation');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
   let cancelIntro = () => {};
+  let signedIn = false;
 
   function showPanel(destination, focus) {
     for (const button of buttons) {
@@ -18,7 +21,7 @@ export function createWorkspace() {
       panel.hidden = panel.dataset.panel !== destination;
       if (panel.hidden) continue;
       const heading = panel.querySelector('h1');
-      document.title = `${heading.textContent} · Color Safari`;
+      document.title = `${destination === 'home' ? 'Home' : heading.textContent} · Color Safari`;
       if (focus) {
         window.scrollTo(0, 0);
         heading.focus({ preventScroll: true });
@@ -27,13 +30,21 @@ export function createWorkspace() {
   }
 
   for (const button of buttons) {
-    button.addEventListener('click', () => showPanel(button.dataset.destination, true));
+    button.addEventListener('click', () => {
+      const destination = button.dataset.destination;
+      if (destination === 'profile' && !signedIn) onLogin();
+      else showPanel(destination, true);
+    });
   }
+  guestLogin.addEventListener('click', onLogin);
 
   function close() {
     cancelIntro();
     intro.hidden = true;
     workspace.hidden = true;
+    signedIn = false;
+    guestLogin.hidden = true;
+    confirmation.hidden = true;
     accountName.textContent = '';
     accountName.hidden = true;
     accountName.style.removeProperty('color');
@@ -41,9 +52,12 @@ export function createWorkspace() {
     profileInitial.hidden = true;
   }
 
-  function open(user, animate) {
+  function open(user, { animate = false, awaitingConfirmation = false } = {}) {
     close();
-    const { username, username_color: color } = user.user_metadata ?? {};
+    signedIn = Boolean(user);
+    guestLogin.hidden = signedIn;
+    confirmation.hidden = signedIn || !awaitingConfirmation;
+    const { username, username_color: color } = user?.user_metadata ?? {};
     const name = typeof username === 'string' ? username.trim().slice(0, 40) : '';
     if (name) {
       accountName.textContent = name;
@@ -57,7 +71,7 @@ export function createWorkspace() {
     function revealHome() {
       intro.hidden = true;
       workspace.hidden = false;
-      showPanel('home', animate);
+      showPanel('home', animate || !signedIn);
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -72,5 +86,10 @@ export function createWorkspace() {
     cancelIntro = playIntro(intro, revealHome);
   }
 
-  return { open, close, isOpen: () => !workspace.hidden || !intro.hidden };
+  return {
+    open,
+    close,
+    isOpen: () => !workspace.hidden || !intro.hidden,
+    isSignedIn: () => signedIn,
+  };
 }

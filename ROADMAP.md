@@ -6,9 +6,10 @@ Prepared December 2, 2026. This is a proposed sequence, not a completed checklis
 
 Confirmed December 3, 2026: **browser-first, with native mobile considered later**. Build a small local drawing/fill prototype before selecting the full app architecture. Evaluate responsiveness, pressure, palm rejection, erasing, and basic textures. Report limitations and pending real-device checks before architecture commitment. The first milestone remains one authorized book that can be colored, saved, reopened, and printed.
 
-## Current small step - sign-in and Home
+## Current small step - create an account
 
-- Confirm successful login, session restore, and sign-out using a test account in the dedicated Color Safari Supabase project. Invalid credentials have already been checked.
+- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits.” Kinder and Explorer enter as guests. Adventurer and Seeker can visit as guests pending email confirmation. Verify confirmation email, account creation, session restore, and sign-out for the Supabase signup path. Keep the user agreement marked Coming soon.
+- Preview the parent email and checkbox at the point an Adventurer would enter personal information. Use the disco giraffe only on a real signup or confirmation wait. Configure custom SMTP before public email signup. Finish the under-13 account consent flow before collecting personal information for those accounts.
 - On fresh sign-in, play the pencil/logo intro and open Home. A restored session goes directly to Home.
 - Show the empty community feed and five bottom destinations in this review pass. Next, build Explore around one sample book with two free pages and the planned Coming soon purchase buttons. Public signup has separate work for the user agreement and the child-account model.
 
@@ -17,7 +18,7 @@ Requested later home/navigation: other people's posts; Profile avatar with Galle
 ## Phase 1 — product outline and independent project
 
 - Confirm the first release and target device/stylus platforms.
-- Review the requested signup/login screen flow and numeric age entry; reconcile it with adult-managed child profiles before real accounts. Sketch library, book viewer, studio, print flow, and owner publishing dashboard in separate small steps.
+- Review the four account tiers and age entry. Sketch library, book viewer, studio, print flow, and owner publishing dashboard in separate small steps.
 - Choose the architecture and then scaffold the app.
 - Establish a separate GitHub repository and an appropriate web deployment project. Preserve the existing website.
 - Plan development and production configuration, account ownership, and secret handling.
@@ -40,7 +41,7 @@ December 3 prototype status: a dependency-free local browser experiment exists i
 ## Phase 3 — Supabase, accounts, library, and admin
 
 - Connect dedicated Color Safari Supabase infrastructure.
-- Resolve the later self-signup/under-18 parent-checkbox proposal against the earlier adult-managed child-profile model, then build real accounts and profile-specific artwork/progress. Establish production age/consent ordering before collecting child personal information.
+- Implement parent consent for Kinder and Explorer signup before collecting online contact information from children under 13. Build profile-specific artwork and progress.
 - Model books, ordered pages, access entitlements, artwork saves, and publishing status.
 - Protect private files and records with appropriate access rules.
 - Build the owner/admin workflow: upload, organize, preview, draft, publish, and update.
@@ -64,6 +65,8 @@ Outcome: **one book someone can own, color, save, reopen, and print.** A real pa
 ## Phase 5 — business and commerce, alongside development
 
 First, prepare the customer-facing purchase controls alongside the catalog and membership screens. In the first pass, activating **Buy digital book**, **Buy paperback**, **Upgrade to Color Safari Pro**, or **Subscribe to Color Safari Unlimited** shows **Coming soon**. Keep free sample pages available. Connect live checkout and paid access in a later step, once the payment and business setup has been chosen.
+
+For each under-18 card purchase, ask a parent or guardian for their email and permission before opening the checkout provider’s payment form. Apply the same point-of-entry prompt before requesting a real name or delivery address. Use a payment method entered for that purchase by default and revisit the experience if a wallet such as Apple Pay is added.
 
 - Decide the legal business structure and applicable California registration steps.
 - Arrange EIN where applicable, business banking, bookkeeping, and required tax/permit review.

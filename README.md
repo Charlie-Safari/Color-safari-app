@@ -16,7 +16,15 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 
 Existing Color Safari Supabase users can log in with email and password. The app checks the identity with Supabase, remembers the session in the browser, and signs out of the current browser. A fresh login plays the skippable pencil intro before opening Home. A restored session goes directly to Home. The bottom navigation switches among Home, Explore, Draw, Read, and Profile. Home is ready for future posts and Profile contains sign-out.
 
-Public registration remains pending. The approved signup design is kept in `design/onboarding/`, outside the served app. Resolve the real user agreement and child-account flow before enabling signup. Use email to log in for now. A username remains a display preference.
+**Create an account** starts with age entry. The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). The exact age stays on the page. Adventurer and Seeker signup sends email, password, username, username color, and the self-reported signup tier to Supabase. Use server-managed facts for future access rules.
+
+Kinder and Explorer can choose a nickname and username color in the local flow, then continue to guest Home. The app clears the form without sending those details to Supabase. Adventurer and Seeker also reach Home after submitting signup and see an email confirmation reminder until they sign in. The **User agreement** link shows **Coming soon** and the OK checkbox acknowledges that screen.
+
+Adventurer signup shows the parent or guardian email and permission checkbox before opening the account email field. The prompt checks email format and discards the parent address on continue. Live verifiable consent and commerce are later steps. A looping disco giraffe plays during signup and confirmation waits over 250 ms, with a still frame for reduced motion.
+
+Enable email signup and **Confirm email** in Supabase. Set the auth Site URL to `https://www.colorsafari.app/`. Add the exact local or preview origin to **Redirect URLs** when testing the confirmation link there. A confirmation link opened in the browser that requested it can log in automatically. In another browser, confirm the address and log in with the account’s email and password.
+
+Before public signup, configure custom SMTP in Supabase and verify delivery to an address outside the project team. The deployed login screen still shows the signup placeholder until these changes reach Vercel.
 
 ## Existing coloring prototype
 

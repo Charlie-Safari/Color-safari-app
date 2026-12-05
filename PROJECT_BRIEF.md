@@ -29,14 +29,26 @@ The app is a separate project from the existing Color Safari marketing website. 
 ### Accounts, age entry, and library
 
 - Use Supabase for real signup/login and app data in a separate implementation step.
-- Latest requested signup flow: username, password, favorite-color slider below password, email -> numeric age scroller -> simple parent-permission checkbox when under 18 -> optional user-agreement link, currently showing **Coming soon**, and an OK checkbox.
+- Signup starts with a numeric age picker. All ages can start signup and the flow shows the account tier. The user-agreement link shows **Coming soon**, with an OK checkbox to continue.
 - The user wants login remembered until signout, rather than repeated at every opening. The app uses Supabase sessions for remembered sign-in. The first implementation signs in existing users by email; usernames remain for display.
-- The user requests a simple parent step without face scanning or ID checks. The screen-only checkbox previews this request; it is not verified parental consent.
-- An earlier confirmed model used **adult-managed child profiles**. The later signup proposal must be reconciled with that model before real accounts, including production age/consent order and child privacy. The UI preview follows the requested screen order without collecting information on a server.
+- Kinder and Explorer can try their nickname and username color locally, then continue to guest Home. Adventurer and Seeker use email confirmation and can visit Home while they wait. The welcome reads “Your safari adventure awaits.” Live under-13 account creation requires a consent flow before collecting personal information.
 - Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
-- Numeric age entry replaces the earlier age-range-only signup proposal. Age recommendations and difficulty controls remain open.
+- Age 12 is assigned to Explorer for this pass because the requested ranges overlapped. Age-based access rules are pending. Younger tiers may have a separate feed and leave Groovy or psychedelic material out of their recommendations. The signup screens show the tier names.
 - Users have a library of books they can access, can open a book, and can flip its pages.
 - The owner needs an administrator account/dashboard to upload drawings, organize pages and books, and update/publish the catalog.
+
+| Age | Account tier |
+| --- | --- |
+| 0–6 | Kinder |
+| 7–12 | Explorer |
+| 13–17 | Adventurer |
+| 18+ | Seeker |
+
+When a form asks for personal information from someone under 18, show a parent or guardian email field and permission checkbox at that point. The signup preview uses this prompt before an Adventurer enters their own email and discards the parent address after they continue. Under-13 guest access runs without collecting contact information. Use verifiable parental consent before live collection where required.
+
+At each future under-18 card checkout, use this prompt before opening the payment provider's form. Apply the same point-of-entry pattern to a real name or delivery address where needed. Default to a payment method entered for that purchase. Revisit the checkout experience if Apple Pay or another wallet is added.
+
+Use the looping pixel-art disco giraffe while a signup request or email confirmation is still loading. Show a still frame with reduced motion enabled.
 
 ### Device experiences
 
@@ -184,7 +196,7 @@ The user supplied `/Users/charliesafari/Downloads/color-safari-jungle-coloring-e
 2. Which category and book will be the first complete pilot? Its characters, title, and finished artwork are not decided.
 3. How will a physical Amazon purchase be verified, and what does the publishing/fulfillment method actually support?
 4. What digital-purchase/payment flow is permitted for the chosen distribution platforms and markets?
-5. How will the latest signup/parent-checkbox proposal fit the earlier adult-managed child model, family book access, age recommendations, public sharing, and messaging?
+5. What parent-consent flow, feed rules, family book access, and community permissions should apply to the younger account tiers?
 6. What offline behavior and cross-device saving belong in the first release?
 
 ## Research pointers, not guarantees
@@ -203,6 +215,6 @@ Recheck current documentation when implementing; previous research is not approv
 - KDP account setup: https://kdp.amazon.com/en_US/help/topic/G200620010
 - KDP proofs: https://kdp.amazon.com/en_US/help/topic/GVEG4YA9G2T7N6DR
 
-The production account flow needs separate review before collecting children's personal information. The FTC's under-13 requirements are distinct from the requested under-18 parent checkbox; public profiles and messages also affect disclosure. A checkbox in this preview is not a completed verification mechanism. Real agreement text and consent records remain future work. No particular identity-verification method is selected.
+Review children's privacy and implement signup consent before collecting personal information from children under 13. Handle the under-18 adult-email step separately at purchase time. Plan consent records and agreement text before public signup.
 
 A shared code inside every printed book could be copied online. Do not assume KDP provides a unique secret per physical copy or automatic proof of each customer's purchase. Resolve both fulfillment and app-store policy before printing an unlock promise.

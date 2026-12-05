@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sign in to Color Safari.">
+  <meta name="description" content="Log in or create a Color Safari account.">
   <title>Log in · Color Safari</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -28,7 +28,66 @@
           </div>
           <button class="primary login-submit" type="submit" id="login-button" disabled>Log in</button>
         </form>
-        <p class="field-note">New account registration is coming soon.</p>
+        <button id="signup-open" type="button" class="secondary login-submit" disabled>Create an account</button>
+      </div>
+
+      <div id="signup-view" hidden>
+        <form id="signup-age-form" method="post">
+          <h1 tabindex="-1">How old are you?</h1>
+          <label for="age">Age in years</label>
+          <select id="age" size="5" required>
+            <option value="" disabled selected>Choose your age</option>
+          </select>
+          <div class="button-row">
+            <button type="button" class="secondary" data-signup-login>Back to log in</button>
+            <button type="submit" class="primary">Next</button>
+          </div>
+        </form>
+
+        <form id="signup-details-form" method="post" hidden>
+          <h1 id="signup-tier-heading" tabindex="-1">Create an account</h1>
+          <label for="signup-username">Username</label>
+          <input id="signup-username" type="text" minlength="3" maxlength="40" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Choose a nickname">
+          <div id="signup-password-row">
+            <label for="signup-password">Password</label>
+            <div class="password-field">
+              <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="signup-password-note">
+              <button type="button" id="signup-show-password" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+            <p class="field-note" id="signup-password-note">Use at least 8 characters.</p>
+          </div>
+          <label for="username-hue">Choose your favorite color</label>
+          <input id="username-hue" type="range" min="0" max="359" value="180" aria-describedby="username-color-note">
+          <div class="username-sample"><output id="username-preview" class="username" for="signup-username username-hue">Your username</output></div>
+          <p class="field-note" id="username-color-note">Your username will appear in this color throughout the app.</p>
+          <fieldset id="signup-parent-permission" class="parent-note" hidden disabled>
+            <legend>Parent or guardian</legend>
+            <label for="signup-parent-email">Parent or guardian email</label>
+            <input id="signup-parent-email" type="email" required maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <label class="checkbox-line" for="signup-parent-check">
+              <input id="signup-parent-check" type="checkbox" required>
+              <span>I’m the parent or guardian and I give permission to continue.</span>
+            </label>
+          </fieldset>
+          <div id="signup-email-row">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" type="email" maxlength="254" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="explorer@example.com">
+          </div>
+          <div class="button-row">
+            <button type="button" class="secondary" data-signup-login>Back to log in</button>
+            <button type="submit" class="primary" id="signup-details-next">Next</button>
+          </div>
+        </form>
+
+        <form id="signup-agreement-form" method="post" hidden>
+          <h1 tabindex="-1">One last thing.</h1>
+          <a class="agreement-link" id="signup-agreement-link" href="#signup-agreement-dialog" aria-haspopup="dialog">User agreement <span>Coming soon</span></a>
+          <label class="checkbox-line" for="signup-ok"><input type="checkbox" id="signup-ok" required><span>OK, continue.</span></label>
+          <div class="button-row">
+            <button type="button" class="secondary" id="signup-edit">Back</button>
+            <button type="submit" class="primary" id="signup-finish">Create account</button>
+          </div>
+        </form>
       </div>
 
       <p id="auth-status" class="field-note" role="status"></p>
@@ -36,6 +95,15 @@
       <footer>colorsafari.app</footer>
     </section>
   </main>
+  <dialog id="signup-agreement-dialog" aria-labelledby="signup-agreement-title">
+    <h2 id="signup-agreement-title">Coming soon</h2>
+    <p>Color Safari’s user agreement is being prepared.</p>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <dialog id="signup-loading" class="signup-loading" aria-labelledby="signup-loading-status">
+    <img id="signup-loading-art" width="160" height="120" alt="" decoding="async">
+    <p id="signup-loading-status" role="status">Getting your safari ready…</p>
+  </dialog>
   <section id="logo-intro" class="logo-intro" aria-label="Color Safari opening animation" hidden>
     <img src="assets/logo.png" width="1254" height="1254" alt="" data-intro-logo hidden>
     <canvas class="logo-intro-art" width="1254" height="1254" aria-hidden="true"></canvas>
@@ -44,11 +112,13 @@
   <section id="workspace-view" class="workspace-view" aria-label="Color Safari" hidden>
     <header class="workspace-header">
       <img class="workspace-logo" src="assets/logo.png" width="1254" height="1254" alt="Color Safari">
+      <button id="guest-login" type="button" class="secondary workspace-login" hidden>Log in</button>
     </header>
 
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
-        <h1 id="home-heading" tabindex="-1">Home</h1>
+        <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
+        <p id="home-confirmation" class="field-note" hidden>Check your email for the confirmation link to finish creating your account.</p>
         <div class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
