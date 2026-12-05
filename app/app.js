@@ -1,16 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
+import { createWorkspace } from './workspace.js';
 
 const $ = id => document.getElementById(id);
 const loginForm = $('login-form');
 const loginView = $('login-view');
-const homeView = $('home-view');
+const entrance = $('entrance-view');
 const emailField = $('email');
 const passwordField = $('password');
 const passwordToggle = $('show-password');
 const loginButton = $('login-button');
 const signoutButton = $('signout');
-const accountName = $('account-name');
-const status = $('auth-status');
+const loginStatus = $('auth-status');
+const workspaceStatus = $('workspace-status');
+const workspace = createWorkspace();
 const config = __SUPABASE_CONFIG__;
 
 let busy = false;
@@ -25,6 +27,10 @@ function setBusy(value) {
 }
 
 function showStatus(message = '', error = false) {
+  const inWorkspace = workspace.isOpen();
+  const status = inWorkspace ? workspaceStatus : loginStatus;
+  const inactiveStatus = inWorkspace ? loginStatus : workspaceStatus;
+  inactiveStatus.textContent = '';
   status.textContent = message;
   status.classList.toggle('auth-error', error);
 }
@@ -37,30 +43,17 @@ function showPassword(visible) {
 }
 
 function showLogin(focus = false) {
-  homeView.hidden = true;
-  loginView.hidden = false;
-  accountName.hidden = true;
-  accountName.textContent = '';
-  accountName.style.removeProperty('color');
+  workspace.close();
+  entrance.hidden = false;
   document.title = 'Log in · Color Safari';
   if (focus) loginView.querySelector('h1').focus();
 }
 
-function showHome(user, focus = false) {
-  const { username, username_color: color } = user.user_metadata ?? {};
-  if (typeof username === 'string' && username.trim()) {
-    accountName.textContent = username.trim().slice(0, 40);
-    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
-      accountName.style.color = color;
-    }
-    accountName.hidden = false;
-  }
+function showHome(user, animate = false) {
   loginForm.reset();
   showPassword(false);
-  loginView.hidden = true;
-  homeView.hidden = false;
-  document.title = 'Color Safari';
-  if (focus) homeView.querySelector('h1').focus();
+  entrance.hidden = true;
+  workspace.open(user, animate);
 }
 
 function loginError(error) {
@@ -82,7 +75,7 @@ async function connectAuth(auth) {
   auth.onAuthStateChange(event => {
     if (event === 'SIGNED_OUT') {
       signoutRevision += 1;
-      if (!homeView.hidden) showLogin(true);
+      if (workspace.isOpen()) showLogin(true);
     }
   });
 
@@ -114,12 +107,12 @@ async function connectAuth(auth) {
     try {
       const { error } = await auth.signOut({ scope: 'local' });
       if (error) throw error;
-      if (!homeView.hidden) showLogin(true);
+      if (workspace.isOpen()) showLogin(true);
       showStatus();
     } catch {
-      showStatus(homeView.hidden
-        ? 'Signed out in this browser. Supabase couldn’t confirm session revocation.'
-        : 'We couldn’t sign you out. Try again.', true);
+      showStatus(workspace.isOpen()
+        ? 'We couldn’t sign you out. Try again.'
+        : 'Signed out in this browser. Supabase couldn’t confirm session revocation.', true);
     } finally {
       setBusy(false);
     }

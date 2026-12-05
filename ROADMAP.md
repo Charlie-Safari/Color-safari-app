@@ -6,13 +6,13 @@ Prepared December 2, 2026. This is a proposed sequence, not a completed checklis
 
 Confirmed December 3, 2026: **browser-first, with native mobile considered later**. Build a small local drawing/fill prototype before selecting the full app architecture. Evaluate responsiveness, pressure, palm rejection, erasing, and basic textures. Report limitations and pending real-device checks before architecture commitment. The first milestone remains one authorized book that can be colored, saved, reopened, and printed.
 
-## Current small step - real sign-in
+## Current small step - sign-in and Home
 
-- Use the dedicated Color Safari Supabase project for existing-user email/password login, session restore, and sign-out in the current browser.
-- Show a simple signed-in landing screen. Keep the approved signup design in `design/onboarding/` for the later registration step.
-- The next app screen is the pencil/logo intro and home navigation. Public signup has separate work for the user agreement and the child-account model.
+- Confirm successful login, session restore, and sign-out using a test account in the dedicated Color Safari Supabase project. Invalid credentials have already been checked.
+- On fresh sign-in, play the pencil/logo intro and open Home. A restored session goes directly to Home.
+- Show the empty community feed and five bottom destinations in this review pass. Next, build Explore around one sample book with two free pages and the planned Coming soon purchase buttons. Public signup has separate work for the user agreement and the child-account model.
 
-Requested later home/navigation: other people's posts; Profile avatar with Gallery/Stats/Follow dropdown emphasis of 70/15/15, stars instead of likes, favorite/follow star and envelope messaging; Explore compass with new releases and full catalog; central Draw easel for single pages; Read for owned full books, printing/drawing pages, reading the colored version, and later personalized paperback ordering. These requests are recorded, not built by this step. The first one-book milestone and the other deferred commerce features remain unchanged.
+Requested later home/navigation: other people's posts; Profile avatar with Gallery/Stats/Follow dropdown emphasis of 70/15/15, stars instead of likes, favorite/follow star and consent-based email requests; Explore compass with new releases and full catalog; central Draw easel for single pages; Read for owned full books, printing/drawing pages, reading the colored version, and later personalized paperback ordering. These requests are recorded, not built by this step. The first one-book milestone and the other deferred commerce features remain unchanged.
 
 ## Phase 1 — product outline and independent project
 
@@ -97,7 +97,7 @@ Outcome: finished products and accurate listings, rather than placeholder catalo
 - Run a focused pilot with the intended devices and account types before taking a broad public launch.
 - Link Pinterest and other social marketing pages to actual book/app destinations.
 - Add a public coloring gallery/club when adult approval, moderation, reporting, and blocking are operational.
-- Implement the latest explicitly requested feed, stars, favorite/follow actions, and envelope messaging only through their own scoped steps with moderation and child-access decisions. The earlier proposal to omit messaging does not override the new request.
+- Connect the feed, stars, and favorite/follow actions in small steps with moderation and child-access decisions. Allow people to request another user’s email through Notifications. Share it privately with the requester only if the recipient accepts.
 
 Outcome: a working public product and an appropriately managed community. UX work begins in Phase 1; public social infrastructure can follow the core product.
 

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="entrance">
+  <main id="entrance-view" class="entrance">
     <section class="brand" aria-label="Color Safari">
       <img src="assets/logo.png" width="1254" height="1254" alt="Color Safari rainbow logo">
       <p class="brand-line">A place for your imagination.</p>
@@ -31,17 +31,90 @@
         <p class="field-note">New account registration is coming soon.</p>
       </div>
 
-      <div id="home-view" hidden>
-        <h1 tabindex="-1">Welcome to Color Safari.</h1>
-        <p id="account-name" class="username" hidden></p>
-        <p>You’re signed in.</p>
-        <button type="button" id="signout" class="primary">Sign out</button>
-      </div>
       <p id="auth-status" class="field-note" role="status"></p>
       <noscript><p class="field-note">Enable JavaScript to log in.</p></noscript>
       <footer>colorsafari.app</footer>
     </section>
   </main>
+  <section id="logo-intro" class="logo-intro" aria-label="Color Safari opening animation" hidden>
+    <img src="assets/logo.png" width="1254" height="1254" alt="" data-intro-logo hidden>
+    <canvas class="logo-intro-art" width="1254" height="1254" aria-hidden="true"></canvas>
+    <button type="button" class="logo-intro-skip" data-intro-skip>Skip intro</button>
+  </section>
+  <section id="workspace-view" class="workspace-view" aria-label="Color Safari" hidden>
+    <header class="workspace-header">
+      <img class="workspace-logo" src="assets/logo.png" width="1254" height="1254" alt="Color Safari">
+    </header>
+
+    <div class="workspace-main" role="main">
+      <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
+        <h1 id="home-heading" tabindex="-1">Home</h1>
+        <div class="empty-feed">
+          <div class="empty-feed-art" aria-hidden="true">
+            <span class="paper-sheet paper-sheet-back"></span>
+            <span class="paper-sheet paper-sheet-front">
+              <svg width="50" height="46" viewBox="0 0 50 46" fill="none">
+                <path d="M6 36c8-4 8-18 17-22 10-4 4 17 12 17 4 0 6-5 9-9" stroke="#087764" stroke-width="2.75" stroke-linecap="round"/>
+                <path d="M34 9h8m-4-4v8" stroke="#c66912" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+          </div>
+          <h2>No posts yet</h2>
+          <p>Coloring creations will appear here when people share them.</p>
+        </div>
+      </section>
+
+      <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
+        <h1 id="explore-heading" tabindex="-1">Explore</h1>
+        <p>New releases and the coloring book catalog will appear here.</p>
+      </section>
+
+      <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
+        <h1 id="draw-heading" tabindex="-1">Draw</h1>
+        <p>Choose a coloring page here when the studio is ready.</p>
+      </section>
+
+      <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
+        <h1 id="read-heading" tabindex="-1">Read</h1>
+        <p>Your owned coloring books will appear here.</p>
+      </section>
+
+      <section id="profile-panel" class="workspace-section" data-panel="profile" aria-labelledby="profile-heading" hidden>
+        <h1 id="profile-heading" tabindex="-1">Profile</h1>
+        <p id="account-name" class="username" hidden></p>
+        <button type="button" id="signout" class="primary">Sign out</button>
+        <p id="workspace-status" class="field-note" role="status"></p>
+      </section>
+    </div>
+
+    <nav class="workspace-nav" aria-label="Main navigation">
+      <div class="workspace-nav-inner">
+        <button type="button" class="nav-button" data-destination="home" aria-controls="home-panel" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 11 8.5-7 8.5 7v8a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
+          Home
+        </button>
+        <button type="button" class="nav-button" data-destination="explore" aria-controls="explore-panel">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+          Explore
+        </button>
+        <button type="button" class="nav-button nav-draw" data-destination="draw" aria-controls="draw-panel">
+          <span class="nav-icon-frame"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v9H6zM12 6V3m-4 12-3 6m11-6 3 6m-7-6v4"/><path d="m8.5 12 2-2 2 2 2.5-2"/></svg></span>
+          Draw
+        </button>
+        <button type="button" class="nav-button" data-destination="read" aria-controls="read-panel">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2.5-2-5.5-2-9-1v14c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V5c-3.5-1-6.5-1-9 1zm0 0v14"/></svg>
+          Read
+        </button>
+        <button type="button" class="nav-button" data-destination="profile" aria-controls="profile-panel">
+          <span class="nav-icon-frame nav-avatar" aria-hidden="true">
+            <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M6 19c0-3.4 2.7-5 6-5s6 1.6 6 5"/></svg>
+            <span id="profile-initial" hidden></span>
+          </span>
+          Profile
+        </button>
+      </div>
+    </nav>
+  </section>
   <script type="module" src="app.js"></script>
 </body>
 </html>

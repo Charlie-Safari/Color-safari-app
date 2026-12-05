@@ -7,7 +7,7 @@
 - The user wants a deliberate coding project, one small, reviewable step at a time. State the bounded step, complete it, explain what changed, and leave room for the user to steer the next step. Do not turn a single request into a full app build.
 - The existing `prototype/` is an early input experiment, not the selected production architecture. Its existence does not override the user's requested pace.
 - App domain selected by the user: `colorsafari.app`. The existing public storefront remains separate.
-- Current bounded step: real Supabase email/password login for existing users in `app/`. The approved signup design is in `design/onboarding/` and the drawing experiment is at `/lab/`. Public registration and subsequent screens are separate steps.
+- Current bounded step: verify existing-user Supabase sign-in and build the pencil intro and signed-in Home navigation. The approved signup design is in `design/onboarding/` and the drawing experiment is at `/lab/`. Public registration and the book catalog are separate steps.
 
 ## Read first
 
@@ -40,7 +40,7 @@ Newer user instructions and decisions take precedence over this snapshot. If the
 
 - Connect Supabase early enough that accounts, ownership, private saves, and publishing permissions guide the data model.
 - Use dedicated Color Safari infrastructure; do not attach unrelated product databases or credentials.
-- Keep private artwork and purchased source assets protected. The user now requests a home feed of other people's posts, stars, following/favorites, and messaging; these are future requested features, not a live community. Implement sharing and messaging with deliberate adult/child boundaries.
+- Keep private artwork and purchased source assets protected. The planned Home feed shows shared coloring, with stars, following, and notifications. Use consent-based email requests in place of direct messaging. Implement sharing and email requests with deliberate adult/child boundaries.
 - Use Supabase sessions to establish identity. The archived onboarding mock does not grant entry. Settle the production signup, consent, and age flow before enabling public registration.
 - Keep the user agreement link marked Coming soon and its checkbox as a preview acknowledgement, not acceptance of finished legal terms.
 - Avoid treating a shared printed code as secure proof of purchase. Verify what Amazon/KDP fulfillment and the selected app platforms permit.

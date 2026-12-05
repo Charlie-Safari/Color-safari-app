@@ -94,20 +94,21 @@ This feature belongs to the later page viewer/printing and author-dashboard step
 
 ### Opening experience and community - latest requested design
 
-After onboarding, the user wants a quick animation of the pencil-shaped letter in Color sketching the logo, then returning to its position. The home screen then loads a feed of other people's posts. The supplied source logo is `/Users/charliesafari/coloring-book/logo-2.png`; this step intentionally copies it into the app for static display. The animation and feed are not implemented in the onboarding step.
+After a fresh verified sign-in, the pencil in the supplied logo reveals both rows of the mark and returns to its original position. The intro has a Skip control and respects reduced motion. A restored session opens Home directly. The Home screen has an empty feed until sharing is implemented.
 
-The fixed bottom icon bar is requested as follows:
+The first fixed bottom navigation places Draw at the center, with Home, Explore, Read, and Profile around it. Explore, Draw, Read, and Profile show their destination screens while their content is developed. The intended behavior for each destination follows.
 
 | Tab | Requested behavior |
 | --- | --- |
-| **Profile** | A circle showing the user's profile picture opens their page. Three dropdown areas: **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and an envelope send-message button. Exact responsive layout remains to be designed. |
+| **Home** | Return to the community feed. |
+| **Profile** | A circle showing the user's profile picture opens their page. Three dropdown areas: **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
 | **Explore** | Compass icon; discovery focuses on new releases while exposing the full catalog/library. |
 | **Draw** | An emphasized center easel button for quick access to individual pages. |
 | **Read** | Owned books only: open a whole book, access pages to print or draw, and read the user's completed colored version. Personalized colored-paperback ordering is future work. |
 
-Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The latest explicit feed and messaging request supersedes the earlier proposal to omit messaging and defer the feed by default; it does not make those features implemented or release-ready. Home-feed access from the four-tab navigation still needs a small design decision.
+Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The Home tab returns to the empty feed. The future email request goes to the recipient’s Notifications. They can accept to share their email privately with the requester or decline without sharing it.
 
-Sharing, messaging, moderation, reporting/blocking, and the adult/child privacy boundary need their own implementation steps. Private artwork, minimal public profile data, and adult approval for child sharing remain prudent proposals to reconcile with the user before a live community.
+Sharing, email requests, moderation, reporting/blocking, and the adult/child privacy boundary need their own implementation steps. Private artwork, minimal public profile data, and adult approval for child sharing remain prudent proposals to reconcile with the user before a live community.
 
 ### Later commercial features — deliberately deferred
 

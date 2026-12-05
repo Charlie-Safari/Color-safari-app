@@ -14,7 +14,7 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 
 ## Sign-in
 
-Existing Color Safari Supabase users can log in with email and password. The app checks the identity with Supabase, remembers the session in the browser, and signs out of the current browser. The first signed-in screen confirms the session. The logo animation and home feed are future steps.
+Existing Color Safari Supabase users can log in with email and password. The app checks the identity with Supabase, remembers the session in the browser, and signs out of the current browser. A fresh login plays the skippable pencil intro before opening Home. A restored session goes directly to Home. The bottom navigation switches among Home, Explore, Draw, Read, and Profile. Home is ready for future posts and Profile contains sign-out.
 
 Public registration remains pending. The approved signup design is kept in `design/onboarding/`, outside the served app. Resolve the real user agreement and child-account flow before enabling signup. Use email to log in for now. A username remains a display preference.
 
