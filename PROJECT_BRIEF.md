@@ -16,6 +16,7 @@ First milestone: **one book that a user can own, color, save, reopen, and print.
 - GitHub remote: `https://github.com/Charlie-Safari/Color-safari-app.git`. The local `main` branch has an initial commit and tracks `origin/main`.
 - The user reports the initial push and Vercel connection are set up and has selected `colorsafari.app` as the app domain. No new live deployment or DNS check was requested for this step.
 - The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. Public signup and profile creation remain future steps.
+- The first Explore review uses one clearly labeled sample book, Jungle Safari, with two free pages. Guests can open Explore from the login screen. Purchase buttons show Coming soon.
 - Local runtime: `npm run dev` serves sign-in at `/` and the separate drawing experiment at `/lab/`. `npm run build` prepares static output for the existing Vercel workflow.
 
 ## Product purpose
@@ -29,9 +30,9 @@ The app is a separate project from the existing Color Safari marketing website. 
 ### Accounts, age entry, and library
 
 - Use Supabase for real signup/login and app data in a separate implementation step.
-- Signup starts with a numeric age picker. All ages can start signup and the flow shows the account tier. The user-agreement link shows **Coming soon**, with an OK checkbox to continue.
-- The user wants login remembered until signout, rather than repeated at every opening. The app uses Supabase sessions for remembered sign-in. The first implementation signs in existing users by email; usernames remain for display.
-- Kinder and Explorer can try their nickname and username color locally, then continue to guest Home. Adventurer and Seeker use email confirmation and can visit Home while they wait. The welcome reads “Your safari adventure awaits.” Live under-13 account creation requires a consent flow before collecting personal information.
+- The entrance has **Get started**, **Log in**, and **Explore free previews**. Get started opens the easel age picker, then a screen for a username, password, password confirmation, and OK checkbox. The user-agreement link shows **Coming soon**. On successful signup, the disco giraffe plays for seven seconds, then Home opens with the new browser profile signed in.
+- Username and password sign-in works in the same browser. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
+- All four tiers use the same device-local signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
 - Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
 - Age 12 is assigned to Explorer for this pass because the requested ranges overlapped. Age-based access rules are pending. Younger tiers may have a separate feed and leave Groovy or psychedelic material out of their recommendations. The signup screens show the tier names.
 - Users have a library of books they can access, can open a book, and can flip its pages.
@@ -44,11 +45,11 @@ The app is a separate project from the existing Color Safari marketing website. 
 | 13–17 | Adventurer |
 | 18+ | Seeker |
 
-When a form asks for personal information from someone under 18, show a parent or guardian email field and permission checkbox at that point. The signup preview uses this prompt before an Adventurer enters their own email and discards the parent address after they continue. Under-13 guest access runs without collecting contact information. Use verifiable parental consent before live collection where required.
+When a future form asks for personal information from someone under 18, show a parent or guardian email field and permission checkbox at that point. The current browser-local username flow has no contact field. Use verifiable parental consent before live collection where required.
 
 At each future under-18 card checkout, use this prompt before opening the payment provider's form. Apply the same point-of-entry pattern to a real name or delivery address where needed. Default to a payment method entered for that purchase. Revisit the checkout experience if Apple Pay or another wallet is added.
 
-Use the looping pixel-art disco giraffe while a signup request or email confirmation is still loading. Show a still frame with reduced motion enabled.
+The easel starts with a blank canvas. The selected age enlarges in the center of the circular dial and the stick figure grows or shrinks. Visitors can turn or scroll the dial or use the arrows. On the age screen’s **Let’s go!**, the running giraffe follows a green arrow and trailing leaves into the username form. The pixel-art disco giraffe leads into Home after signup. Reduced motion uses a still frame.
 
 ### Device experiences
 

@@ -4,89 +4,122 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Log in or create a Color Safari account.">
-  <title>Log in · Color Safari</title>
+  <title>Color Safari</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main id="entrance-view" class="entrance">
     <section class="brand" aria-label="Color Safari">
-      <img src="assets/logo.png" width="1254" height="1254" alt="Color Safari rainbow logo">
+      <button id="entrance-home" type="button" class="logo-button brand-home" aria-label="Color Safari start page" aria-controls="landing-view">
+        <img src="assets/logo.png" width="1254" height="1254" alt="">
+      </button>
       <p class="brand-line">A place for your imagination.</p>
       <div class="color-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
 
     <section class="paper" aria-label="Color Safari account">
-      <div id="login-view">
-        <h1 tabindex="-1">Welcome back.</h1>
+      <div id="landing-view" class="landing-actions">
+        <button id="get-started" type="button" class="primary">Get started</button>
+        <button id="login-open" type="button" class="secondary">Log in</button>
+        <button id="explore-as-guest" type="button" class="guest-explore">Explore free previews</button>
+      </div>
+
+      <div id="login-view" hidden>
+        <h1 tabindex="-1">Log in</h1>
         <form id="login-form" method="post">
-          <label for="email">Email</label>
-          <input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="explorer@example.com" disabled>
+          <label id="login-identity-label" for="email">Username</label>
+          <input id="email" name="username" type="text" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username" disabled>
           <label for="password">Password</label>
           <div class="password-field">
-            <input id="password" type="password" required autocomplete="current-password" disabled>
+            <input id="password" name="password" type="password" required autocomplete="current-password" disabled>
             <button type="button" id="show-password" aria-label="Show password" aria-pressed="false" disabled>Show</button>
           </div>
           <button class="primary login-submit" type="submit" id="login-button" disabled>Log in</button>
         </form>
-        <button id="signup-open" type="button" class="secondary login-submit" disabled>Create an account</button>
+        <p id="username-login-note" class="field-note">Username accounts are saved in this browser.</p>
+        <button id="login-mode-toggle" type="button" class="guest-explore">Use email instead</button>
+        <div class="login-providers" role="group" aria-label="Other sign-in options">
+          <button id="login-apple" type="button" class="secondary">Continue with Apple</button>
+          <button id="login-google" type="button" class="secondary">Continue with Google</button>
+        </div>
+        <div class="login-links">
+          <button id="login-back" type="button" class="guest-explore">Back</button>
+          <button id="signup-open" type="button" class="guest-explore" disabled>Create an account</button>
+        </div>
       </div>
 
       <div id="signup-view" hidden>
-        <form id="signup-age-form" method="post">
+        <form id="signup-age-form" class="age-form" method="post">
           <h1 tabindex="-1">How old are you?</h1>
-          <label for="age">Age in years</label>
-          <select id="age" size="5" required>
-            <option value="" disabled selected>Choose your age</option>
-          </select>
-          <div class="button-row">
-            <button type="button" class="secondary" data-signup-login>Back to log in</button>
-            <button type="submit" class="primary">Next</button>
+          <div class="age-artboard">
+            <div class="age-easel" aria-hidden="true">
+              <img src="assets/age-easel.svg" width="340" height="300" alt="">
+              <div id="age-sketch" class="age-sketch" hidden>
+                <svg viewBox="0 0 218 177" focusable="false">
+                  <g class="age-stick-figure" fill="none" stroke="#344e3c" stroke-width="3.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M111 46c9 1 15 7 15 16 0 10-7 17-17 17-9 0-16-8-16-17 0-9 7-17 18-16Z"/>
+                    <path d="M104 62h.25m9.5 0h.25m-8 6q4 4 8 0M109 80l1 40m-23-20 22-11 24 10m-23 21-15 33-6 1m21-34 14 33 6 1"/>
+                    <path d="m89 46-8-3m48 1 7-6m-27 1v-6" stroke="#cb8e37" stroke-width="2.25"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="age-picker">
+              <div id="age-dial" class="age-dial" tabindex="0" role="group" aria-label="Age dial" aria-describedby="age-hint">
+                <div id="age-rim" class="age-rim" aria-hidden="true"></div>
+                <div class="age-dial-center">
+                  <span class="age-dial-label">Age</span>
+                  <output id="age" aria-label="Selected age">–</output>
+                </div>
+              </div>
+              <div class="age-arrows" role="group" aria-label="Adjust age">
+                <button type="button" id="age-previous" class="secondary" aria-label="Decrease age" aria-controls="age">←</button>
+                <button type="button" id="age-following" class="secondary" aria-label="Increase age" aria-controls="age">→</button>
+              </div>
+            </div>
+          </div>
+          <p id="age-hint" class="field-note age-hint">Spin the dial or use the arrows.</p>
+          <p id="age-error" class="field-note age-error" role="alert" hidden>Choose your age to continue.</p>
+          <div class="age-actions">
+            <button type="button" id="age-back" class="guest-explore" data-signup-login>Back</button>
+            <button type="submit" id="age-continue" class="age-continue">
+              <span id="age-continue-label">Let’s go!</span>
+              <span class="age-chase" aria-hidden="true">
+                <img src="assets/running-giraffe.svg" width="100" height="76" alt="">
+                <svg class="age-arrow-art" viewBox="0 0 84 44" focusable="false">
+                  <path d="M8 34c-7-2-7-7-4-12 5 2 8 6 4 12Zm9-14c-5-7-3-12 3-15 5 6 4 11-3 15Zm3 18c1-6 6-8 11-6-1 6-6 8-11 6Z" fill="#629e58"/>
+                  <path d="m36 22 44 0m-17-15 17 15-17 15" fill="none" stroke="#27803f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
           </div>
         </form>
 
         <form id="signup-details-form" method="post" hidden>
           <h1 id="signup-tier-heading" tabindex="-1">Create an account</h1>
+          <p class="field-note">Your account is saved in this browser.</p>
           <label for="signup-username">Username</label>
-          <input id="signup-username" type="text" minlength="3" maxlength="40" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Choose a nickname">
-          <div id="signup-password-row">
-            <label for="signup-password">Password</label>
-            <div class="password-field">
-              <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="signup-password-note">
-              <button type="button" id="signup-show-password" aria-label="Show password" aria-pressed="false">Show</button>
-            </div>
-            <p class="field-note" id="signup-password-note">Use at least 8 characters.</p>
+          <input id="signup-username" name="username" type="text" minlength="3" maxlength="40" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a nickname">
+          <details id="signup-color-options" class="signup-color-options">
+            <summary>Username color</summary>
+            <label for="username-hue" class="sr-only">Choose your favorite color</label>
+            <input id="username-hue" type="range" min="0" max="359" value="180">
+            <div class="username-sample"><output id="username-preview" class="username" for="signup-username username-hue">Your username</output></div>
+          </details>
+          <label for="signup-password">Password</label>
+          <div class="password-field">
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="signup-password-note">
+            <button type="button" id="signup-show-password" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
-          <label for="username-hue">Choose your favorite color</label>
-          <input id="username-hue" type="range" min="0" max="359" value="180" aria-describedby="username-color-note">
-          <div class="username-sample"><output id="username-preview" class="username" for="signup-username username-hue">Your username</output></div>
-          <p class="field-note" id="username-color-note">Your username will appear in this color throughout the app.</p>
-          <fieldset id="signup-parent-permission" class="parent-note" hidden disabled>
-            <legend>Parent or guardian</legend>
-            <label for="signup-parent-email">Parent or guardian email</label>
-            <input id="signup-parent-email" type="email" required maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false">
-            <label class="checkbox-line" for="signup-parent-check">
-              <input id="signup-parent-check" type="checkbox" required>
-              <span>I’m the parent or guardian and I give permission to continue.</span>
-            </label>
-          </fieldset>
-          <div id="signup-email-row">
-            <label for="signup-email">Email</label>
-            <input id="signup-email" type="email" maxlength="254" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="explorer@example.com">
-          </div>
-          <div class="button-row">
-            <button type="button" class="secondary" data-signup-login>Back to log in</button>
-            <button type="submit" class="primary" id="signup-details-next">Next</button>
-          </div>
-        </form>
-
-        <form id="signup-agreement-form" method="post" hidden>
-          <h1 tabindex="-1">One last thing.</h1>
-          <a class="agreement-link" id="signup-agreement-link" href="#signup-agreement-dialog" aria-haspopup="dialog">User agreement <span>Coming soon</span></a>
+          <p class="field-note" id="signup-password-note">Use at least 8 characters.</p>
+          <label for="signup-password-confirm">Confirm password</label>
+          <input id="signup-password-confirm" name="password-confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
           <label class="checkbox-line" for="signup-ok"><input type="checkbox" id="signup-ok" required><span>OK, continue.</span></label>
           <div class="button-row">
             <button type="button" class="secondary" id="signup-edit">Back</button>
-            <button type="submit" class="primary" id="signup-finish">Create account</button>
+            <button type="submit" class="primary" id="signup-finish">Let’s go!</button>
           </div>
+          <a class="agreement-link signup-agreement" id="signup-agreement-link" href="#signup-agreement-dialog" aria-haspopup="dialog">User agreement <span>Coming soon</span></a>
         </form>
       </div>
 
@@ -106,19 +139,22 @@
   </dialog>
   <section id="logo-intro" class="logo-intro" aria-label="Color Safari opening animation" hidden>
     <img src="assets/logo.png" width="1254" height="1254" alt="" data-intro-logo hidden>
-    <canvas class="logo-intro-art" width="1254" height="1254" aria-hidden="true"></canvas>
+    <button type="button" class="logo-button logo-intro-home" aria-label="Color Safari home" data-intro-home>
+      <canvas class="logo-intro-art" width="1254" height="1254" aria-hidden="true"></canvas>
+    </button>
     <button type="button" class="logo-intro-skip" data-intro-skip>Skip intro</button>
   </section>
   <section id="workspace-view" class="workspace-view" aria-label="Color Safari" hidden>
     <header class="workspace-header">
-      <img class="workspace-logo" src="assets/logo.png" width="1254" height="1254" alt="Color Safari">
+      <button id="workspace-home" type="button" class="logo-button" aria-label="Color Safari home">
+        <img class="workspace-logo" src="assets/logo.png" width="1254" height="1254" alt="">
+      </button>
       <button id="guest-login" type="button" class="secondary workspace-login" hidden>Log in</button>
     </header>
 
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
-        <p id="home-confirmation" class="field-note" hidden>Check your email for the confirmation link to finish creating your account.</p>
         <div class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
@@ -136,7 +172,21 @@
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
-        <p>New releases and the coloring book catalog will appear here.</p>
+        <article class="explore-book" aria-labelledby="jungle-book-title">
+          <div class="book-cover">
+            <img src="assets/jungle-cover.jpg" width="1080" height="720" loading="lazy" alt="A colorful jungle with a toucan, a waterfall, and an explorer hiding among the leaves">
+          </div>
+          <div class="book-details">
+            <p class="book-category">Adventures · Sample book</p>
+            <h2 id="jungle-book-title">Jungle Safari</h2>
+            <p>Find Charlie Safari among jungle leaves, waterfalls, and hidden wildlife.</p>
+            <button type="button" id="book-preview-open" class="primary" aria-haspopup="dialog">Preview 2 free pages</button>
+            <div class="book-formats" role="group" aria-label="Book formats">
+              <button type="button" id="book-buy-digital" class="secondary" aria-haspopup="dialog">Buy digital book</button>
+              <button type="button" id="book-buy-paperback" class="secondary" aria-haspopup="dialog">Buy paperback</button>
+            </div>
+          </div>
+        </article>
       </section>
 
       <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
@@ -152,6 +202,7 @@
       <section id="profile-panel" class="workspace-section" data-panel="profile" aria-labelledby="profile-heading" hidden>
         <h1 id="profile-heading" tabindex="-1">Profile</h1>
         <p id="account-name" class="username" hidden></p>
+        <p id="device-profile-note" class="field-note" hidden>This account is saved in this browser.</p>
         <button type="button" id="signout" class="primary">Sign out</button>
         <p id="workspace-status" class="field-note" role="status"></p>
       </section>
@@ -185,6 +236,35 @@
       </div>
     </nav>
   </section>
+  <dialog id="book-preview-dialog" class="book-preview-dialog" aria-labelledby="book-preview-title">
+    <header class="book-dialog-header">
+      <h2 id="book-preview-title">Jungle Safari preview</h2>
+      <button type="button" id="book-preview-close" class="secondary">Close</button>
+    </header>
+    <div class="book-page-choices" role="group" aria-label="Preview pages">
+      <button type="button" id="book-page-one" aria-controls="book-page-one-art" aria-pressed="true">Page 1</button>
+      <button type="button" id="book-page-two" aria-controls="book-page-two-art" aria-pressed="false">Page 2</button>
+      <button type="button" id="book-page-locked" aria-controls="book-locked-view" aria-pressed="false">Full book · Locked</button>
+    </div>
+    <figure id="book-page-one-art" class="book-page">
+      <img src="assets/jungle-sample.jpg" width="1320" height="880" loading="lazy" alt="Coloring page of a jungle waterfall, wildlife, and Charlie Safari hiding among the leaves">
+      <figcaption>Page 1 of 2 · Jungle hide-and-seek</figcaption>
+    </figure>
+    <figure id="book-page-two-art" class="book-page" hidden>
+      <img src="assets/canopy-sample.jpg" width="1200" height="800" loading="lazy" alt="Coloring page of a toucan on a branch over a stream, with vines and tropical flowers">
+      <figcaption>Page 2 of 2 · Toucan by the stream</figcaption>
+    </figure>
+    <div id="book-locked-view" class="book-locked-view" hidden>
+      <h3>More pages in the full book</h3>
+      <p>Pages after the free preview require full-book access.</p>
+      <button type="button" id="book-see-formats" class="primary">See purchase options</button>
+    </div>
+  </dialog>
+  <dialog id="book-offer-dialog" aria-labelledby="book-offer-title" aria-describedby="book-offer-message">
+    <h2 id="book-offer-title">Coming soon</h2>
+    <p id="book-offer-message"></p>
+    <button type="button" id="book-offer-close" class="primary">Close</button>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

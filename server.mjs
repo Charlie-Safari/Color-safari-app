@@ -4,8 +4,12 @@ import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
 
 const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif' };
-const appFiles = new Set(['index.html', 'app.js', 'style.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png']);
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const appFiles = new Set([
+  'index.html', 'app.js', 'style.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
+  'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
+  'assets/age-easel.svg', 'assets/running-giraffe.svg',
+]);
 const labFiles = new Set(['index.html', 'app.js', 'style.css']);
 const config = supabaseConfig();
 const appBundle = await bundleApp(config);

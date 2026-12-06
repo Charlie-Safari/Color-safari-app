@@ -65,6 +65,7 @@ export function playIntro(element, onFinish) {
   const canvas = element.querySelector('canvas');
   const logo = element.querySelector('[data-intro-logo]');
   const skip = element.querySelector('[data-intro-skip]');
+  const home = element.querySelector('[data-intro-home]');
   const ctx = canvas.getContext('2d');
   let active = true;
   let frame;
@@ -75,6 +76,7 @@ export function playIntro(element, onFinish) {
     cancelAnimationFrame(frame);
     clearTimeout(loadTimeout);
     skip.removeEventListener('click', finish);
+    home.removeEventListener('click', finish);
   }
 
   function finish() {
@@ -84,6 +86,7 @@ export function playIntro(element, onFinish) {
   }
 
   skip.addEventListener('click', finish);
+  home.addEventListener('click', finish);
   ctx?.clearRect(0, 0, size, size);
   if (!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     queueMicrotask(finish);

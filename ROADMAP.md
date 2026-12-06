@@ -6,12 +6,20 @@ Prepared December 2, 2026. This is a proposed sequence, not a completed checklis
 
 Confirmed December 3, 2026: **browser-first, with native mobile considered later**. Build a small local drawing/fill prototype before selecting the full app architecture. Evaluate responsiveness, pressure, palm rejection, erasing, and basic textures. Report limitations and pending real-device checks before architecture commitment. The first milestone remains one authorized book that can be colored, saved, reopened, and printed.
 
-## Current small step - create an account
+## Current small step - first-visit experience
 
-- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits.” Kinder and Explorer enter as guests. Adventurer and Seeker can visit as guests pending email confirmation. Verify confirmation email, account creation, session restore, and sign-out for the Supabase signup path. Keep the user agreement marked Coming soon.
-- Preview the parent email and checkbox at the point an Adventurer would enter personal information. Use the disco giraffe only on a real signup or confirmation wait. Configure custom SMTP before public email signup. Finish the under-13 account consent flow before collecting personal information for those accounts.
+- Review the logo entrance, easel age dial, username and password form, and seven-second giraffe transition into signed-in Home. Accounts and sessions created here stay in this browser. Existing Supabase email sign-in is available under **Use email instead**. Shared username accounts and recovery remain separate.
+
+## Explore book preview
+
+- Review Jungle Safari as the first sample book. Explore shows the cover, two free preview pages, and a locked full-book view. The format buttons show **Coming soon**. Guests can reach the sample directly from the entrance.
+
+## Signup and opening experience
+
+- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a browser-local account. Keep the user agreement marked Coming soon.
+- Build the consent prompt where later features request under-18 personal information. Set up server-side shared accounts, abuse controls, and password recovery before public username signup. Configure custom SMTP before public email signup.
 - On fresh sign-in, play the pencil/logo intro and open Home. A restored session goes directly to Home.
-- Show the empty community feed and five bottom destinations in this review pass. Next, build Explore around one sample book with two free pages and the planned Coming soon purchase buttons. Public signup has separate work for the user agreement and the child-account model.
+- The opening screen shows the empty community feed and five bottom destinations. Public signup has separate work for the user agreement and the child-account model.
 
 Requested later home/navigation: other people's posts; Profile avatar with Gallery/Stats/Follow dropdown emphasis of 70/15/15, stars instead of likes, favorite/follow star and consent-based email requests; Explore compass with new releases and full catalog; central Draw easel for single pages; Read for owned full books, printing/drawing pages, reading the colored version, and later personalized paperback ordering. These requests are recorded, not built by this step. The first one-book milestone and the other deferred commerce features remain unchanged.
 

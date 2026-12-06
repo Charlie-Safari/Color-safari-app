@@ -10,21 +10,27 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 2. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`, using `.env.example` for the names.
 3. Run `npm run dev` and open http://localhost:5173. The drawing lab is at http://localhost:5173/lab/.
 
-`npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. Set the same two variables in Vercel before building there. If both values are absent, the app displays a disabled login form. Browser sign-in requires localhost or HTTPS.
+`npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. The two Supabase variables enable existing email accounts on a given deployment. Browser sign-in and signup require localhost or HTTPS.
 
-## Sign-in
+## Entrance and sign-in
 
-Existing Color Safari Supabase users can log in with email and password. The app checks the identity with Supabase, remembers the session in the browser, and signs out of the current browser. A fresh login plays the skippable pencil intro before opening Home. A restored session goes directly to Home. The bottom navigation switches among Home, Explore, Draw, Read, and Profile. Home is ready for future posts and Profile contains sign-out.
+**Get started** opens the easel age dial. Turn or scroll it or use the arrows. **Let’s go!** opens the username, password, confirmation, and acknowledgment form. After signup, the disco giraffe plays for seven seconds and Home opens signed in. Reduced motion uses a still giraffe for the same duration.
 
-**Create an account** starts with age entry. The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). The exact age stays on the page. Adventurer and Seeker signup sends email, password, username, username color, and the self-reported signup tier to Supabase. Use server-managed facts for future access rules.
+Username accounts and their remembered sessions are stored in IndexedDB in the current browser. Passwords are verified locally using individually salted PBKDF2. These accounts work without Supabase. They stay in this browser and clear if the visitor clears site data. Profile contains sign-out.
 
-Kinder and Explorer can choose a nickname and username color in the local flow, then continue to guest Home. The app clears the form without sending those details to Supabase. Adventurer and Seeker also reach Home after submitting signup and see an email confirmation reminder until they sign in. The **User agreement** link shows **Coming soon** and the OK checkbox acknowledges that screen.
+The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). The local account keeps the tier and clears the exact age. The **User agreement** link shows **Coming soon** and the checkbox acknowledges that screen.
 
-Adventurer signup shows the parent or guardian email and permission checkbox before opening the account email field. The prompt checks email format and discards the parent address on continue. Live verifiable consent and commerce are later steps. A looping disco giraffe plays during signup and confirmation waits over 250 ms, with a still frame for reduced motion.
+Existing Color Safari Supabase users can select **Use email instead**. A verified email login plays the skippable pencil intro, and a restored session opens Home directly. Apple and Google remain preview options.
 
-Enable email signup and **Confirm email** in Supabase. Set the auth Site URL to `https://www.colorsafari.app/`. Add the exact local or preview origin to **Redirect URLs** when testing the confirmation link there. A confirmation link opened in the browser that requested it can log in automatically. In another browser, confirm the address and log in with the account’s email and password.
+Shared username accounts need server-side signup and recovery. Implement age-appropriate consent before features collect personal information from children.
 
-Before public signup, configure custom SMTP in Supabase and verify delivery to an address outside the project team. The deployed login screen still shows the signup placeholder until these changes reach Vercel.
+For any future public email signup, configure custom SMTP in Supabase and verify confirmation delivery. Keep **Confirm email** enabled and set the auth Site URL to `https://www.colorsafari.app/`.
+
+## Explore sample
+
+Select **Explore free previews** from the entrance or **Explore** from the app navigation. Jungle Safari is the sample book for this review. Open **Preview 2 free pages** to switch between the jungle hide-and-seek artwork and the toucan page. **Full book · Locked** leads back to the book formats. Both purchase buttons open a **Coming soon** dialog.
+
+The cover and first page come from the existing Color Safari jungle artwork. The second page was generated as a sample illustration. The preview serves just those two interior images.
 
 ## Existing coloring prototype
 

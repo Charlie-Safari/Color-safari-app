@@ -1,10 +1,11 @@
+import { createAgeDial } from './age-dial.js';
+
 const ageTiers = [
   { maxAge: 6, label: 'Kinder', key: 'kinder' },
   { maxAge: 12, label: 'Explorer', key: 'explorer' },
   { maxAge: 17, label: 'Adventurer', key: 'adventurer' },
   { maxAge: Infinity, label: 'Seeker', key: 'seeker' },
 ];
-const lastListedAge = 120;
 
 // Use the selected hue at a readable shade on the light backgrounds.
 function usernameColorForHue(hue) {
@@ -25,28 +26,25 @@ function usernameColorForHue(hue) {
   return '#244b38';
 }
 
-export function createSignup({ onSubmit, onContinueAsGuest, onBack, onOpen }) {
+export function createSignup({ onSubmit, onBack, onOpen }) {
   const get = id => document.getElementById(id);
   const view = get('signup-view');
   const open = get('signup-open');
+  const getStarted = get('get-started');
   const ageForm = get('signup-age-form');
-  const age = get('age');
+  const ageError = get('age-error');
+  const ageDial = createAgeDial(() => { ageError.hidden = true; });
+  const ageNext = get('age-continue');
+  const ageBack = get('age-back');
   const details = get('signup-details-form');
   const tierHeading = get('signup-tier-heading');
-  const agreement = get('signup-agreement-form');
   const username = get('signup-username');
   const password = get('signup-password');
-  const passwordRow = get('signup-password-row');
+  const confirmPassword = get('signup-password-confirm');
   const passwordToggle = get('signup-show-password');
-  const email = get('signup-email');
-  const emailRow = get('signup-email-row');
-  const parentPermission = get('signup-parent-permission');
-  const parentEmail = get('signup-parent-email');
-  const parentCheckbox = get('signup-parent-check');
-  const detailsNext = get('signup-details-next');
   const hue = get('username-hue');
   const sample = get('username-preview');
-  const colorNote = get('username-color-note');
+  const colorOptions = get('signup-color-options');
   const ok = get('signup-ok');
   const edit = get('signup-edit');
   const finish = get('signup-finish');
@@ -54,20 +52,12 @@ export function createSignup({ onSubmit, onContinueAsGuest, onBack, onOpen }) {
   const dialog = get('signup-agreement-dialog');
 
   let tier;
-  let isUnder13 = false;
-  let needsParentPrompt = false;
-
-  for (let value = 0; value <= lastListedAge; value += 1) {
-    const option = document.createElement('option');
-    option.value = String(value);
-    option.textContent = value === lastListedAge ? `${value} or older` : option.value;
-    age.append(option);
-  }
+  let fromLanding;
+  let ageTransition;
 
   function show(step) {
-    for (const panel of [ageForm, details, agreement]) {
-      panel.hidden = panel !== step;
-    }
+    ageForm.hidden = step !== ageForm;
+    details.hidden = step !== details;
     step.querySelector('h1').focus();
   }
 
@@ -82,58 +72,72 @@ export function createSignup({ onSubmit, onContinueAsGuest, onBack, onOpen }) {
   }
 
   function showPassword(visible) {
-    password.type = visible ? 'text' : 'password';
+    password.type = confirmPassword.type = visible ? 'text' : 'password';
     passwordToggle.textContent = visible ? 'Hide' : 'Show';
     passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
     passwordToggle.setAttribute('aria-pressed', String(visible));
   }
 
-  function showContactFields() {
-    parentPermission.hidden = parentPermission.disabled = !needsParentPrompt;
-    emailRow.hidden = email.disabled = isUnder13 || needsParentPrompt;
-    detailsNext.textContent = needsParentPrompt ? 'Continue' : 'Next';
+  function setAgeLaunching(launching) {
+    ageNext.disabled = ageBack.disabled = launching;
+    ageDial.setLocked(launching);
+    ageForm.classList.toggle('age-launching', launching);
   }
 
   function reset() {
+    window.clearTimeout(ageTransition);
+    ageTransition = undefined;
+    setAgeLaunching(false);
     tier = undefined;
-    isUnder13 = false;
-    needsParentPrompt = false;
     view.hidden = true;
-    ageForm.reset();
-    age.setCustomValidity('');
+    ageError.hidden = true;
+    ageDial.reset();
     details.reset();
-    agreement.reset();
+    colorOptions.open = false;
     username.setCustomValidity('');
+    confirmPassword.setCustomValidity('');
     showPassword(false);
     updatePreview();
     if (dialog.open) dialog.close();
   }
 
-  open.addEventListener('click', () => {
+  function openAge(startedFromLanding) {
+    fromLanding = startedFromLanding;
     onOpen();
+    ageBack.textContent = fromLanding ? 'Back' : 'Back to log in';
     view.hidden = false;
     show(ageForm);
-  });
+  }
 
-  age.addEventListener('change', () => age.setCustomValidity(''));
+  getStarted.addEventListener('click', () => openAge(true));
+  open.addEventListener('click', () => openAge(false));
+  ageBack.addEventListener('click', () => onBack(fromLanding));
+  edit.addEventListener('click', () => show(ageForm));
+
   ageForm.addEventListener('submit', event => {
     event.preventDefault();
-    const value = Number(age.value);
-    const valid = age.value !== '' && Number.isInteger(value) && value >= 0 && value <= lastListedAge;
-    age.setCustomValidity(valid ? '' : 'Choose your age to continue.');
-    if (!valid || !ageForm.reportValidity()) return;
+    if (ageTransition !== undefined) return;
+    const value = ageDial.read();
+    if (value === null) {
+      ageError.hidden = false;
+      ageDial.focus();
+      return;
+    }
+
     tier = ageTiers.find(({ maxAge }) => value <= maxAge);
-    isUnder13 = value < 13;
-    needsParentPrompt = !isUnder13 && value < 18;
     tierHeading.textContent = `${tier.label} account`;
-    passwordRow.hidden = password.disabled = isUnder13;
-    showContactFields();
-    finish.textContent = isUnder13 ? 'Continue' : 'Create account';
-    colorNote.textContent = isUnder13
-      ? 'See how your nickname looks in your favorite color.'
-      : 'Your username will appear in this color throughout the app.';
     updatePreview();
-    show(details);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show(details);
+      return;
+    }
+
+    setAgeLaunching(true);
+    ageTransition = window.setTimeout(() => {
+      ageTransition = undefined;
+      show(details);
+      setAgeLaunching(false);
+    }, 420);
   });
 
   username.addEventListener('input', () => {
@@ -142,62 +146,38 @@ export function createSignup({ onSubmit, onContinueAsGuest, onBack, onOpen }) {
   });
   hue.addEventListener('input', updatePreview);
   passwordToggle.addEventListener('click', () => showPassword(password.type === 'password'));
-
-  details.addEventListener('submit', event => {
-    event.preventDefault();
-    username.setCustomValidity(username.value.trim().length >= 3 ? '' : 'Enter a username with at least 3 characters.');
-    if (!tier || !details.reportValidity()) return;
-    showPassword(false);
-    if (needsParentPrompt) {
-      parentEmail.value = '';
-      parentCheckbox.checked = false;
-      needsParentPrompt = false;
-      showContactFields();
-      email.focus();
-      return;
-    }
-    show(agreement);
-  });
-
-  edit.addEventListener('click', () => show(details));
-
+  for (const field of [password, confirmPassword]) {
+    field.addEventListener('input', () => confirmPassword.setCustomValidity(''));
+  }
   agreementLink.addEventListener('click', event => {
     event.preventDefault();
     dialog.showModal();
   });
 
-  agreement.addEventListener('submit', event => {
+  details.addEventListener('submit', event => {
     event.preventDefault();
-    if (!tier || needsParentPrompt || !agreement.reportValidity()) return;
-    if (isUnder13) {
-      onContinueAsGuest();
-      return;
-    }
-    onSubmit({
-      email: email.value.trim(),
-      password: password.value,
-      options: {
-        data: {
-          signup_age_tier: tier.key,
-          username: username.value.trim(),
-          username_color: usernameColorForHue(Number(hue.value)),
-        },
-        emailRedirectTo: new URL('/', window.location.href).href,
-      },
-    });
-  });
+    username.setCustomValidity(username.value.trim().length >= 3 ? '' : 'Enter a nickname with at least 3 characters.');
+    confirmPassword.setCustomValidity(password.value === confirmPassword.value ? '' : 'The passwords must match.');
+    if (!tier || !details.reportValidity()) return;
 
-  for (const button of view.querySelectorAll('[data-signup-login]')) {
-    button.addEventListener('click', onBack);
-  }
+    const credentials = {
+      username: username.value.trim(),
+      password: password.value,
+      color: usernameColorForHue(Number(hue.value)),
+      tier: tier.key,
+    };
+    password.value = confirmPassword.value = '';
+    showPassword(false);
+    onSubmit(credentials);
+  });
 
   return {
     reset,
     setBusy(value) {
-      for (const control of [open, ok, edit, finish]) {
+      for (const control of [getStarted, open, username, password, confirmPassword, passwordToggle, hue, ok, edit, finish]) {
         control.disabled = value;
       }
-      agreement.setAttribute('aria-busy', String(value));
+      details.setAttribute('aria-busy', String(value));
     },
   };
 }

@@ -1,14 +1,17 @@
 import { playIntro } from './intro.js';
+import { createBookPreview } from './book-preview.js';
 
-export function createWorkspace(onLogin) {
+export function createWorkspace({ onLogin, onStartPage }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
   const accountName = document.getElementById('account-name');
   const profileInitial = document.getElementById('profile-initial');
   const guestLogin = document.getElementById('guest-login');
-  const confirmation = document.getElementById('home-confirmation');
+  const homeLogo = document.getElementById('workspace-home');
+  const deviceNote = document.getElementById('device-profile-note');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
+  const bookPreview = createBookPreview();
   let cancelIntro = () => {};
   let signedIn = false;
 
@@ -37,14 +40,19 @@ export function createWorkspace(onLogin) {
     });
   }
   guestLogin.addEventListener('click', onLogin);
+  homeLogo.addEventListener('click', () => {
+    if (signedIn) showPanel('home', true);
+    else onStartPage();
+  });
 
   function close() {
     cancelIntro();
+    bookPreview.close();
     intro.hidden = true;
     workspace.hidden = true;
     signedIn = false;
     guestLogin.hidden = true;
-    confirmation.hidden = true;
+    deviceNote.hidden = true;
     accountName.textContent = '';
     accountName.hidden = true;
     accountName.style.removeProperty('color');
@@ -52,11 +60,12 @@ export function createWorkspace(onLogin) {
     profileInitial.hidden = true;
   }
 
-  function open(user, { animate = false, awaitingConfirmation = false } = {}) {
+  function open(user, { animate = false, focus = false, deviceProfile = false, destination = 'home' } = {}) {
     close();
     signedIn = Boolean(user);
+    homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;
-    confirmation.hidden = signedIn || !awaitingConfirmation;
+    deviceNote.hidden = !signedIn || !deviceProfile;
     const { username, username_color: color } = user?.user_metadata ?? {};
     const name = typeof username === 'string' ? username.trim().slice(0, 40) : '';
     if (name) {
@@ -68,14 +77,14 @@ export function createWorkspace(onLogin) {
       profileInitial.hidden = false;
     }
 
-    function revealHome() {
+    function revealWorkspace() {
       intro.hidden = true;
       workspace.hidden = false;
-      showPanel('home', animate || !signedIn);
+      showPanel(destination, focus || animate || !signedIn);
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      revealHome();
+      revealWorkspace();
       return;
     }
 
@@ -83,13 +92,12 @@ export function createWorkspace(onLogin) {
     document.title = 'Color Safari';
     window.scrollTo(0, 0);
     intro.querySelector('button').focus({ preventScroll: true });
-    cancelIntro = playIntro(intro, revealHome);
+    cancelIntro = playIntro(intro, revealWorkspace);
   }
 
   return {
     open,
     close,
     isOpen: () => !workspace.hidden || !intro.hidden,
-    isSignedIn: () => signedIn,
   };
 }
