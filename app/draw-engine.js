@@ -1,0 +1,517 @@
+import { materials, materialMask, markNib, tileSize } from './materials.js';
+
+const eraser = { width: 36, opacity: 1, erase: true };
+const softEraser = { ...eraser, opacity: .45 };
+const undoByteLimit = 16 * 1024 * 1024;
+const inkThreshold = 160;
+
+function createLayer(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return { canvas, context: canvas.getContext('2d') };
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Coloring page could not load.'));
+    image.src = url;
+  });
+}
+
+function indexRegions({ data, width, height }) {
+  const count = width * height;
+  const labels = new Int32Array(count);
+  const barrier = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const pixel = i * 4;
+    const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
+    if (luma < inkThreshold) barrier[i] = 1;
+  }
+  for (let i = 0; i < count; i++) {
+    const x = i % width;
+    // A one-pixel break between two ink pixels still belongs to the outline.
+    const closedAcross = x > 0 && x < width - 1 && barrier[i - 1] && barrier[i + 1];
+    const closedDown = i >= width && i < count - width && barrier[i - width] && barrier[i + width];
+    if (barrier[i] || closedAcross || closedDown) labels[i] = -1;
+  }
+
+  const regions = [null];
+  const queue = new Int32Array(count);
+  for (let start = 0; start < count; start++) {
+    if (labels[start] !== 0) continue;
+    const label = regions.length;
+    let tail = 1;
+    labels[start] = label;
+    queue[0] = start;
+    let left = width;
+    let top = height;
+    let right = 0;
+    let bottom = 0;
+
+    function enqueue(index) {
+      if (labels[index] !== 0) return;
+      labels[index] = label;
+      queue[tail++] = index;
+    }
+
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+      if (x > 0) enqueue(index - 1);
+      if (x < width - 1) enqueue(index + 1);
+      if (y > 0) enqueue(index - width);
+      if (y < height - 1) enqueue(index + width);
+    }
+    regions.push({ left, top, right, bottom });
+  }
+  return { labels, regions };
+}
+
+function createPage(image) {
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const fills = createLayer(width, height);
+  fills.context.drawImage(image, 0, 0);
+  const { labels, regions } = indexRegions(fills.context.getImageData(0, 0, width, height));
+  fills.context.clearRect(0, 0, width, height);
+  return {
+    image, width, height, labels, regions, fills,
+    fillStyles: new Map(),
+    ink: createLayer(width, height),
+    undo: null,
+  };
+}
+
+function colorChannels(color) {
+  const hex = color.slice(1);
+  const expanded = hex.length === 3 ? hex.replace(/./g, digit => digit + digit) : hex;
+  const value = Number.parseInt(expanded, 16);
+  return [value >> 16 & 255, value >> 8 & 255, value & 255];
+}
+
+// First-generation drafts saved material names instead of raster fills.
+const legacyFills = { pencil: [.78, 105], paint: [.74, 38], pen: [1, 0], crayon: [.88, 137] };
+function legacyGrain(x, y) {
+  const mixed = Math.imul(x ^ 137, 374761393) ^ Math.imul(y ^ 271, 668265263);
+  return ((mixed ^ (mixed >>> 13)) & 255) / 255;
+}
+
+function sameColorChannel(current, target, alpha) {
+  // Canvas stores premultiplied channels and unpremultiplies on readback.
+  return Math.round(current * alpha / 255) === Math.round(target * alpha / 255);
+}
+
+function nearRegionEdge(page, label, bounds, x, y, distance) {
+  if (x - bounds.left < distance || bounds.right - x < distance ||
+      y - bounds.top < distance || bounds.bottom - y < distance) return true;
+  const i = y * page.width + x;
+  const row = distance * page.width;
+  return page.labels[i - distance] !== label || page.labels[i + distance] !== label ||
+    page.labels[i - row] !== label || page.labels[i + row] !== label;
+}
+
+function paintRegion(page, label, fill, recordUndo = true) {
+  // Track the last known whole-region fill. Canvas readback can round or dither
+  // translucent pixels, even when the user taps the same swatch twice.
+  const style = fill ? fill.brush + ':' + fill.color.toLowerCase() : 'empty';
+  if (recordUndo && page.fillStyles.get(label) === style) return false;
+  const bounds = page.regions[label];
+  const { left, top, right, bottom } = bounds;
+  const width = right - left + 1;
+  const height = bottom - top + 1;
+  const context = page.fills.context;
+  const before = context.getImageData(left, top, width, height);
+  const result = new ImageData(new Uint8ClampedArray(before.data), width, height);
+  const pixels = result.data;
+  const [red, green, blue] = fill ? colorChannels(fill.color) : [0, 0, 0];
+  const material = fill?.brush;
+  const legacy = fill && !recordUndo && legacyFills[material];
+  const texture = material && !legacy ? materialMask(material) : null;
+  const offsetX = (label * 73) % tileSize;
+  const offsetY = (label * 29) % tileSize;
+  let changed = false;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      if (page.labels[y * page.width + x] !== label) continue;
+      const i = ((y - top) * width + x - left) * 4;
+      let alpha = fill ? 255 : 0;
+      if (legacy) {
+        alpha = Math.round(255 * legacy[0] - legacy[1] * legacyGrain(x, y));
+      } else if (texture) {
+        alpha = texture[((y + offsetY) % tileSize) * tileSize + (x + offsetX) % tileSize];
+        // A wash dries with a little more pigment near the outline.
+        if (material === 'paint' && nearRegionEdge(page, label, bounds, x, y, 2)) {
+          alpha += Math.round((255 - alpha) * .48);
+        } else if (material === 'watercolor') {
+          let wash = .65;
+          if (nearRegionEdge(page, label, bounds, x, y, 4)) {
+            wash = nearRegionEdge(page, label, bounds, x, y, 2) ? .95 : .77;
+          }
+          alpha = Math.round(alpha * wash);
+        }
+      }
+      if (pixels[i + 3] === alpha && sameColorChannel(pixels[i], red, alpha) &&
+          sameColorChannel(pixels[i + 1], green, alpha) && sameColorChannel(pixels[i + 2], blue, alpha)) continue;
+      pixels[i] = red;
+      pixels[i + 1] = green;
+      pixels[i + 2] = blue;
+      pixels[i + 3] = alpha;
+      changed = true;
+    }
+  }
+  if (recordUndo) {
+    const previousStyle = page.fillStyles.get(label);
+    page.fillStyles.set(label, style);
+    if (changed) remember(page, { fills: before, left, top, label, previousStyle });
+  }
+  if (!changed) return false;
+  context.putImageData(result, left, top);
+  return true;
+}
+
+function remember(page, entry) {
+  const bytes = (entry.ink?.data.byteLength ?? 0) + (entry.fills?.data.byteLength ?? 0);
+  page.undo = bytes <= undoByteLimit ? entry : null;
+}
+
+function pressureScale(pressure) {
+  if (!Number.isFinite(pressure)) return 1;
+  return .48 + .9 * Math.max(0, Math.min(1, pressure));
+}
+
+export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
+  const display = canvas.getContext('2d');
+  const scratch = createLayer(1, 1);
+  let previewInk;
+  let texturedInk;
+  let wetInterior;
+  const pages = new Map();
+  const patterns = new Map();
+  let page;
+  let stroke;
+  let frame;
+  let loadRevision = 0;
+
+  function render(target = page, output = display) {
+    if (!target) return;
+    output.clearRect(0, 0, target.width, target.height);
+    output.drawImage(target.fills.canvas, 0, 0);
+    if (stroke?.brush.erase) {
+      // Fade each user layer exactly as it will be committed on pointerup.
+      applyStroke(output);
+      if (!previewInk || previewInk.canvas.width !== target.width || previewInk.canvas.height !== target.height) {
+        previewInk = createLayer(target.width, target.height);
+      }
+      previewInk.context.clearRect(0, 0, target.width, target.height);
+      previewInk.context.drawImage(target.ink.canvas, 0, 0);
+      applyStroke(previewInk.context);
+      output.drawImage(previewInk.canvas, 0, 0);
+    } else {
+      output.drawImage(target.ink.canvas, 0, 0);
+      if (stroke) applyStroke(output);
+    }
+    output.globalCompositeOperation = 'destination-over';
+    output.fillStyle = '#fff';
+    output.fillRect(0, 0, target.width, target.height);
+    // White paper lets color through while dark outlines stay on top.
+    output.globalCompositeOperation = 'multiply';
+    output.drawImage(target.image, 0, 0);
+    output.globalCompositeOperation = 'source-over';
+  }
+
+  function schedule() {
+    if (frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      render();
+    });
+  }
+
+  function getPattern(color, material) {
+    const mask = materialMask(material);
+    if (!mask) return null;
+    const key = material + color;
+    if (!patterns.has(key)) {
+      const tile = createLayer(tileSize, tileSize);
+      const pixels = tile.context.createImageData(tileSize, tileSize);
+      const [red, green, blue] = colorChannels(color);
+      for (let i = 0; i < mask.length; i++) {
+        const at = i * 4;
+        pixels.data[at] = red;
+        pixels.data[at + 1] = green;
+        pixels.data[at + 2] = blue;
+        pixels.data[at + 3] = mask[i];
+      }
+      tile.context.putImageData(pixels, 0, 0);
+      if (patterns.size >= 16) patterns.delete(patterns.keys().next().value);
+      patterns.set(key, scratch.context.createPattern(tile.canvas, 'repeat'));
+    }
+    return patterns.get(key);
+  }
+
+  function drawSegment(point) {
+    const previous = stroke.last;
+    const tip = { x: point.x, y: point.y, size: stroke.brush.width * pressureScale(point.pressure) };
+    if (previous && previous.x === tip.x && previous.y === tip.y && previous.size === tip.size) return;
+    const start = previous ?? tip;
+    const margin = Math.max(start.size, tip.size) * .65 + 2;
+    const left = Math.max(0, Math.floor(Math.min(start.x, tip.x) - margin));
+    const top = Math.max(0, Math.floor(Math.min(start.y, tip.y) - margin));
+    const right = Math.min(page.width, Math.ceil(Math.max(start.x, tip.x) + margin));
+    const bottom = Math.min(page.height, Math.ceil(Math.max(start.y, tip.y) + margin));
+    for (const bounds of [stroke, stroke.dirty]) {
+      bounds.left = Math.min(bounds.left, left);
+      bounds.top = Math.min(bounds.top, top);
+      bounds.right = Math.max(bounds.right, right);
+      bounds.bottom = Math.max(bounds.bottom, bottom);
+    }
+    markNib(scratch.context, stroke.material, previous, tip);
+    if (stroke.material === 'watercolor') {
+      // A smaller footprint tracks the wet interior independently of event
+      // frequency. Only the outside perimeter of a continuous wash dries dark.
+      const innerTip = { ...tip, size: Math.max(1, tip.size * .93 - 2) };
+      markNib(wetInterior.context, 'watercolor', stroke.innerTip, innerTip);
+      stroke.innerTip = innerTip;
+    }
+    stroke.last = tip;
+    schedule();
+  }
+
+  function emptyBounds() {
+    return { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  }
+
+  function strokeLayer() {
+    if (!stroke.pattern) return scratch.canvas;
+    if (!texturedInk || texturedInk.canvas.width !== page.width || texturedInk.canvas.height !== page.height) {
+      texturedInk = createLayer(page.width, page.height);
+    }
+    const { left, top, right, bottom } = stroke.dirty;
+    if (right > left && bottom > top) {
+      const width = right - left;
+      const height = bottom - top;
+      const context = texturedInk.context;
+      // Put the pigment on the paper just once per pixel. Overlapping pointer
+      // samples within one gesture must not plug the gaps in the crayon wax.
+      context.save();
+      context.beginPath();
+      context.rect(left, top, width, height);
+      context.clip();
+      context.clearRect(left, top, width, height);
+      context.drawImage(scratch.canvas, left, top, width, height, left, top, width, height);
+      if (stroke.material === 'watercolor') {
+        context.globalCompositeOperation = 'destination-out';
+        context.globalAlpha = .35;
+        context.drawImage(wetInterior.canvas, left, top, width, height, left, top, width, height);
+        context.globalAlpha = 1;
+      }
+      context.globalCompositeOperation = 'source-in';
+      context.fillStyle = stroke.pattern;
+      context.fillRect(left, top, width, height);
+      context.restore();
+      stroke.dirty = emptyBounds();
+    }
+    return texturedInk.canvas;
+  }
+
+  function applyStroke(context, left = 0, top = 0, width = page.width, height = page.height) {
+    context.save();
+    context.globalAlpha = stroke.brush.opacity;
+    if (stroke.brush.erase) context.globalCompositeOperation = 'destination-out';
+    context.drawImage(strokeLayer(), left, top, width, height, left, top, width, height);
+    context.restore();
+  }
+
+  function endStroke() {
+    if (!stroke) return;
+    const left = Math.max(0, Math.floor(stroke.left));
+    const top = Math.max(0, Math.floor(stroke.top));
+    const right = Math.min(page.width, Math.ceil(stroke.right));
+    const bottom = Math.min(page.height, Math.ceil(stroke.bottom));
+    const width = right - left;
+    const height = bottom - top;
+    if (width > 0 && height > 0) {
+      const entry = { left, top, ink: page.ink.context.getImageData(left, top, width, height) };
+      if (stroke.brush.erase) {
+        entry.fills = page.fills.context.getImageData(left, top, width, height);
+        // An eraser can partially lift more than one region in a gesture.
+        page.fillStyles.clear();
+        applyStroke(page.fills.context, left, top, width, height);
+      }
+      remember(page, entry);
+      applyStroke(page.ink.context, left, top, width, height);
+      scratch.context.clearRect(left, top, width, height);
+      if (stroke.pattern) texturedInk.context.clearRect(left, top, width, height);
+      if (stroke.material === 'watercolor') wetInterior.context.clearRect(left, top, width, height);
+    }
+    stroke = undefined;
+    schedule();
+    onChange();
+  }
+
+  function clearPage() {
+    page.fillStyles.clear();
+    page.fills.context.clearRect(0, 0, page.width, page.height);
+    page.ink.context.clearRect(0, 0, page.width, page.height);
+    page.undo = null;
+  }
+
+  return {
+    async loadPage(url) {
+      const revision = ++loadRevision;
+      endStroke();
+      page = undefined;
+      onChange();
+      let draft = pages.get(url);
+      if (!draft) {
+        try {
+          const image = await loadImage(url);
+          if (revision !== loadRevision) return false;
+          draft = createPage(image);
+          pages.set(url, draft);
+        } catch (error) {
+          if (revision !== loadRevision) return false;
+          throw error;
+        }
+      }
+      page = draft;
+      canvas.width = scratch.canvas.width = draft.width;
+      canvas.height = scratch.canvas.height = draft.height;
+      render();
+      onChange();
+      return true;
+    },
+
+    fill(point, color, brush = 'pen') {
+      if (!page || stroke || !(Object.hasOwn(materials, brush) || brush === 'eraser')) return false;
+      const x = Math.floor(point.x);
+      const y = Math.floor(point.y);
+      if (!(x >= 0 && x < page.width && y >= 0 && y < page.height)) return false;
+      const label = page.labels[y * page.width + x];
+      if (label <= 0) return false;
+      const fill = brush === 'eraser' ? null : { color, brush };
+      if (!paintRegion(page, label, fill)) return false;
+      schedule();
+      onChange();
+      return true;
+    },
+
+    startStroke(point, color, material, mode) {
+      if (!page || stroke || !(point.x >= 0 && point.x <= page.width && point.y >= 0 && point.y <= page.height)) return false;
+      let brush = materials[material];
+      if (material === 'eraser') brush = mode === 'highlight' ? softEraser : eraser;
+      else if (!Object.hasOwn(materials, material)) return false;
+      else if (mode === 'highlight') brush = { width: brush.highlightWidth, opacity: brush.highlightOpacity };
+      if (material === 'watercolor' &&
+          (!wetInterior || wetInterior.canvas.width !== page.width || wetInterior.canvas.height !== page.height)) {
+        wetInterior = createLayer(page.width, page.height);
+        wetInterior.context.lineCap = 'round';
+        wetInterior.context.lineJoin = 'round';
+      }
+      const pattern = brush.erase ? null : getPattern(color, material);
+      stroke = { brush, material, pattern, ...emptyBounds(), dirty: emptyBounds() };
+      const context = scratch.context;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.fillStyle = context.strokeStyle = pattern || brush.erase ? '#000' : color;
+      drawSegment(point);
+      onChange();
+      return true;
+    },
+
+    moveStroke(point) {
+      if (stroke && Number.isFinite(point.x) && Number.isFinite(point.y)) drawSegment(point);
+    },
+
+    endStroke,
+
+    undo() {
+      if (!page || stroke) return false;
+      const entry = page.undo;
+      if (!entry) return false;
+      if (entry.ink) page.ink.context.putImageData(entry.ink, entry.left, entry.top);
+      if (entry.fills) {
+        page.fills.context.putImageData(entry.fills, entry.left, entry.top);
+        if (entry.label === undefined) page.fillStyles.clear();
+        else if (entry.previousStyle === undefined) page.fillStyles.delete(entry.label);
+        else page.fillStyles.set(entry.label, entry.previousStyle);
+      }
+      page.undo = null;
+      schedule();
+      onChange();
+      return true;
+    },
+
+    canUndo() {
+      return Boolean(page?.undo && !stroke);
+    },
+
+    clear() {
+      if (!page || stroke) return;
+      clearPage();
+      schedule();
+      onChange();
+    },
+
+    snapshot(url) {
+      const target = url ? pages.get(url) : page;
+      if (!target || stroke) return null;
+      const output = target === page ? display : createLayer(target.width, target.height).context;
+      render(target, output);
+      return {
+        art: output.canvas.toDataURL('image/jpeg', .92),
+        ink: target.ink.canvas.toDataURL('image/png'),
+        fills: target.fills.canvas.toDataURL('image/png'),
+      };
+    },
+
+    async restore(snapshot) {
+      if (!page || stroke) return false;
+      const target = page;
+      const revision = loadRevision;
+      const [ink, fills] = await Promise.all([
+        loadImage(snapshot.ink),
+        typeof snapshot.fills === 'string' ? loadImage(snapshot.fills) : null,
+      ]);
+      if (page !== target || revision !== loadRevision) return false;
+      clearPage();
+      page.ink.context.drawImage(ink, 0, 0);
+      if (fills) {
+        page.fills.context.drawImage(fills, 0, 0);
+      } else {
+        // Older drafts store a material and color per filled region.
+        for (const [label, fill] of snapshot.fills) {
+          if (page.regions[label] && Object.hasOwn(materials, fill.brush)) paintRegion(page, label, fill, false);
+        }
+      }
+      render();
+      return true;
+    },
+
+    reset() {
+      loadRevision += 1;
+      page = undefined;
+      stroke = undefined;
+      previewInk = undefined;
+      texturedInk = undefined;
+      wetInterior = undefined;
+      pages.clear();
+      patterns.clear();
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+        frame = undefined;
+      }
+      canvas.width = scratch.canvas.width = 1;
+      canvas.height = scratch.canvas.height = 1;
+      onChange();
+    },
+  };
+}

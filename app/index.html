@@ -6,6 +6,10 @@
   <meta name="description" content="Log in or create a Color Safari account.">
   <title>Color Safari</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studio-palettes.css">
+  <link rel="stylesheet" href="mixing-slab.css">
+  <link rel="stylesheet" href="full-screen.css">
+  <link rel="stylesheet" href="drawing-guides.css">
 </head>
 <body>
   <main id="entrance-view" class="entrance">
@@ -155,7 +159,7 @@
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
-        <div class="empty-feed">
+        <div id="home-empty-feed" class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
             <span class="paper-sheet paper-sheet-front">
@@ -168,6 +172,8 @@
           <h2>No posts yet</h2>
           <p>Coloring creations will appear here when people share them.</p>
         </div>
+        <div id="home-artwork" class="home-artwork" aria-label="Coloring posts" hidden></div>
+        <p id="home-feed-status" class="field-note" role="status"></p>
       </section>
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
@@ -178,7 +184,7 @@
           </div>
           <div class="book-details">
             <p class="book-category">Adventures · Sample book</p>
-            <h2 id="jungle-book-title">Jungle Safari</h2>
+            <h2 id="jungle-book-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
             <p>Find Charlie Safari among jungle leaves, waterfalls, and hidden wildlife.</p>
             <button type="button" id="book-preview-open" class="primary" aria-haspopup="dialog">Preview 2 free pages</button>
             <div class="book-formats" role="group" aria-label="Book formats">
@@ -191,7 +197,22 @@
 
       <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
         <h1 id="draw-heading" tabindex="-1">Draw</h1>
-        <p>Choose a coloring page here when the studio is ready.</p>
+        <section class="draw-book" aria-labelledby="draw-book-title">
+          <header class="draw-book-header">
+            <img src="assets/jungle-cover.jpg" width="1080" height="720" loading="lazy" alt="">
+            <h2 id="draw-book-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
+          </header>
+          <div class="draw-pages" role="group" aria-label="Choose a coloring page">
+            <button type="button" data-draw-page="0" aria-haspopup="dialog">
+              <img src="assets/jungle-sample.jpg" alt="" width="1320" height="880" loading="lazy">
+              Page 1
+            </button>
+            <button type="button" data-draw-page="1" aria-haspopup="dialog">
+              <img src="assets/canopy-sample.jpg" alt="" width="1200" height="800" loading="lazy">
+              Page 2
+            </button>
+          </div>
+        </section>
       </section>
 
       <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
@@ -203,6 +224,11 @@
         <h1 id="profile-heading" tabindex="-1">Profile</h1>
         <p id="account-name" class="username" hidden></p>
         <p id="device-profile-note" class="field-note" hidden>This account is saved in this browser.</p>
+        <details id="profile-drafts" class="profile-drafts">
+          <summary>Drafts</summary>
+          <p id="profile-drafts-status" class="field-note" role="status">No drafts yet.</p>
+          <div id="profile-draft-list" class="profile-draft-list"></div>
+        </details>
         <button type="button" id="signout" class="primary">Sign out</button>
         <p id="workspace-status" class="field-note" role="status"></p>
       </section>
@@ -236,28 +262,155 @@
       </div>
     </nav>
   </section>
-  <dialog id="book-preview-dialog" class="book-preview-dialog" aria-labelledby="book-preview-title">
-    <header class="book-dialog-header">
-      <h2 id="book-preview-title">Jungle Safari preview</h2>
-      <button type="button" id="book-preview-close" class="secondary">Close</button>
+  <dialog id="draw-studio" class="draw-studio" aria-labelledby="studio-title">
+    <header class="studio-header">
+      <button id="studio-home" class="logo-button studio-home" type="button" aria-label="Color Safari home">
+        <img src="assets/logo.png" width="1254" height="1254" alt="">
+      </button>
+      <nav class="studio-pages" aria-label="Coloring pages">
+        <button id="studio-previous" class="studio-page-button" type="button" aria-label="Previous page" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
+        <span id="studio-page-number" aria-live="polite" aria-atomic="true">Page 1</span>
+        <button id="studio-next" class="studio-page-button" type="button" aria-label="Next page">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>
+        </button>
+      </nav>
+      <div class="studio-header-actions">
+        <button type="button" id="studio-close" class="studio-close" aria-label="Close Draw">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
     </header>
-    <div class="book-page-choices" role="group" aria-label="Preview pages">
-      <button type="button" id="book-page-one" aria-controls="book-page-one-art" aria-pressed="true">Page 1</button>
-      <button type="button" id="book-page-two" aria-controls="book-page-two-art" aria-pressed="false">Page 2</button>
-      <button type="button" id="book-page-locked" aria-controls="book-locked-view" aria-pressed="false">Full book · Locked</button>
+    <div class="studio-layout">
+      <div id="studio-paper" class="studio-paper">
+        <div class="studio-title-row">
+          <h2 id="studio-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
+          <button type="button" id="studio-fullscreen" class="studio-close" aria-label="Enter full screen" title="Full screen" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+          </button>
+        </div>
+        <div class="studio-sheet">
+          <div class="guide-canvas-wrap">
+            <canvas id="studio-canvas" width="1200" height="800" aria-label="Coloring page"></canvas>
+          </div>
+        </div>
+        <div class="studio-feedback">
+          <p id="studio-status" role="status"></p>
+          <button id="studio-retry" type="button" class="secondary" hidden>Try again</button>
+        </div>
+      </div>
+      <aside id="studio-tools" class="studio-tools" aria-label="Coloring tools">
+        <button type="button" id="studio-undo" class="studio-undo" aria-label="Undo the last edit" title="Undo the last edit" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
+        </button>
+        <details class="studio-toolbox" id="studio-palette-section" open>
+          <summary>Palette</summary>
+          <div class="studio-section-content">
+            <div id="studio-palettes" class="studio-palette"></div>
+            <section id="studio-guides" aria-label="Drawing guides" hidden></section>
+          </div>
+        </details>
+        <details class="studio-toolbox" id="studio-brush-section" open>
+          <summary>Brushes</summary>
+          <div class="studio-section-content">
+            <div class="studio-brushes" role="group" aria-label="Brushes">
+              <button type="button" data-studio-brush="pencil" aria-pressed="true"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pencil</span></button>
+              <button type="button" data-studio-brush="paint" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Paint</span></button>
+              <button type="button" data-studio-brush="watercolor" aria-label="Water Color" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Water<br>Color</span></button>
+              <button type="button" data-studio-brush="pen" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pen</span></button>
+              <button type="button" data-studio-brush="crayon" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Crayon</span></button>
+              <button type="button" data-studio-brush="eraser" aria-pressed="false"><span class="studio-brush-icon"><span class="studio-brush-label">Eraser</span></span></button>
+            </div>
+            <div class="studio-modes" role="group" aria-label="Coloring mode">
+              <button type="button" data-studio-mode="fill" aria-pressed="true">Fill</button>
+              <button type="button" data-studio-mode="draw" aria-pressed="false">Draw</button>
+              <button type="button" data-studio-mode="highlight" aria-pressed="false">Highlight</button>
+            </div>
+          </div>
+        </details>
+        <button id="studio-refresh" class="studio-refresh" type="button" aria-haspopup="dialog" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7m2-14v7h-7"/></svg>
+          Refresh
+        </button>
+        <div>
+          <div class="studio-save-actions">
+            <button id="studio-share" type="button" class="primary studio-share" aria-haspopup="dialog" disabled>Post to Home feed</button>
+            <button id="studio-save-direct" type="button" class="secondary" disabled>Save to drafts?</button>
+          </div>
+          <p id="studio-draft-status" class="studio-save-status" role="status"></p>
+        </div>
+      </aside>
+      <div id="studio-focus-controls" class="studio-focus-controls" hidden>
+        <div id="studio-mini-menu" class="studio-mini-menu" hidden>
+          <div class="studio-mini-group" role="group" aria-label="Medium" data-mini-group="brush"></div>
+          <div class="studio-mini-group" role="group" aria-label="Coloring mode" data-mini-group="mode"></div>
+          <div id="studio-mini-guides" hidden></div>
+        </div>
+        <div class="studio-focus-bar">
+          <button type="button" id="studio-fullscreen-exit" class="focus-circle" aria-label="Exit full screen" title="Exit full screen">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg>
+          </button>
+          <button type="button" id="studio-fullscreen-undo" class="focus-circle" aria-label="Undo the last edit" title="Undo the last edit" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
+          </button>
+          <input id="studio-spectrum" type="range" min="0" max="255" step="1" aria-label="Color spectrum">
+          <button type="button" id="studio-mini-toggle" class="focus-circle" aria-label="Show drawing tools" title="Show drawing tools" aria-expanded="false" aria-controls="studio-mini-menu">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="studio-locked" class="studio-locked" hidden>
+        <div class="studio-lock-card">
+          <h3>The rest of Jungle Safari</h3>
+          <button type="button" id="studio-unlock" class="primary">Unlock full book</button>
+          <button type="button" id="studio-back-to-free" class="secondary">Back to page 2</button>
+        </div>
+      </div>
     </div>
-    <figure id="book-page-one-art" class="book-page">
-      <img src="assets/jungle-sample.jpg" width="1320" height="880" loading="lazy" alt="Coloring page of a jungle waterfall, wildlife, and Charlie Safari hiding among the leaves">
-      <figcaption>Page 1 of 2 · Jungle hide-and-seek</figcaption>
-    </figure>
-    <figure id="book-page-two-art" class="book-page" hidden>
-      <img src="assets/canopy-sample.jpg" width="1200" height="800" loading="lazy" alt="Coloring page of a toucan on a branch over a stream, with vines and tropical flowers">
-      <figcaption>Page 2 of 2 · Toucan by the stream</figcaption>
-    </figure>
-    <div id="book-locked-view" class="book-locked-view" hidden>
-      <h3>More pages in the full book</h3>
-      <p>Pages after the free preview require full-book access.</p>
-      <button type="button" id="book-see-formats" class="primary">See purchase options</button>
+  </dialog>
+  <dialog id="studio-exit-dialog" class="studio-refresh-dialog studio-exit-dialog" aria-labelledby="studio-exit-title">
+    <header>
+      <h2 id="studio-exit-title">Save to drafts?</h2>
+      <button type="button" id="studio-exit-cancel" class="studio-close" aria-label="Keep drawing">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="studio-dialog-actions">
+      <button type="button" id="studio-exit-save" class="primary" autofocus>Save</button>
+      <button type="button" id="studio-exit-wipe" class="secondary">Wipe</button>
+    </div>
+    <p id="studio-exit-status" class="studio-save-status" role="status"></p>
+  </dialog>
+  <dialog id="studio-refresh-dialog" class="studio-refresh-dialog" aria-labelledby="studio-refresh-title" aria-describedby="studio-refresh-note">
+    <img src="assets/giraffe-disco.png" width="100" height="100" alt="" loading="lazy">
+    <h2 id="studio-refresh-title">Are you sure?</h2>
+    <p id="studio-refresh-note">This clears all the color from this page.</p>
+    <div class="studio-dialog-actions">
+      <button type="button" id="studio-keep-color" class="secondary" autofocus>No</button>
+      <button type="button" id="studio-clear-color" class="primary">Yes</button>
+    </div>
+  </dialog>
+  <dialog id="studio-post-dialog" class="studio-post-dialog" aria-labelledby="studio-post-title">
+    <div class="studio-post-stage">
+      <header>
+        <h2 id="studio-post-title">Post to Home feed</h2>
+        <button type="button" id="studio-post-close" class="studio-close" aria-label="Back to drawing">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <figure class="studio-post-frame">
+        <img id="studio-post-art" width="1200" height="800" alt="Your finished coloring page">
+        <figcaption id="studio-post-caption"></figcaption>
+      </figure>
+      <footer>
+        <p id="studio-post-status" role="status"></p>
+        <div class="studio-dialog-actions">
+          <button type="button" id="studio-post-edit" class="secondary">Edit</button>
+          <button type="button" id="studio-save-draft" class="secondary">Save draft</button>
+          <button type="button" id="studio-post-send" class="primary">Post</button>
+        </div>
+      </footer>
     </div>
   </dialog>
   <dialog id="book-offer-dialog" aria-labelledby="book-offer-title" aria-describedby="book-offer-message">

@@ -28,9 +28,21 @@ For any future public email signup, configure custom SMTP in Supabase and verify
 
 ## Explore sample
 
-Select **Explore free previews** from the entrance or **Explore** from the app navigation. Jungle Safari is the sample book for this review. Open **Preview 2 free pages** to switch between the jungle hide-and-seek artwork and the toucan page. **Full book · Locked** leads back to the book formats. Both purchase buttons open a **Coming soon** dialog.
+Open **Preview 2 free pages** in Explore, or select a Jungle Safari page in **Draw**. The studio logo returns to Home. During the same session, selecting Draw from any tab reopens the last editable page and its coloring. Palette opens on the spectrum slider. Its icons also offer Basic, 33 colors, the 88-key color piano, Pastel shades as unwrapped oil pastel sticks, the mixing Slab, and Code. Code displays the current hex value and color chip. Palette and Brushes each fold closed. The Undo arrow sits above Palette and Refresh sits below Brushes. Basic includes black and white. Select Pencil, Paint, Water Color, Pen, or Crayon, and switch between Fill, Draw, and Highlight. In Fill mode, Eraser clears the tapped region’s fill. In Draw mode, it clears the color under your fingertip. In Highlight mode, each pass lifts 45% of the remaining opacity from the fill and freehand layers. **Refresh** clears the color from the current page after confirmation.
 
-The cover and first page come from the existing Color Safari jungle artwork. The second page was generated as a sample illustration. The preview serves just those two interior images.
+Pencil builds fine, crossed hatch marks. Paint leaves broad washes and visible bristles, Water Color builds translucent washes, Pen lays down even ink, and Crayon leaves patches of exposed paper between wax marks. Each medium carries its texture into Fill, Draw, and Highlight.
+
+The full-screen button above the artwork’s top-right corner expands the current coloring page. The spectrum slider changes the drawing color, and the circular arrow opens a compact medium and mode menu. Exit full screen to return to the palettes and page controls.
+
+On either free page, switch **Reference** on to see the full-color example directly on the page. Switch it off to resume your own coloring. **Color by number** shows matching numbers on the page and the palette. Select a numbered color to paint with the current medium. For a small shape, use **Pick number** and tap it to select its suggested color before painting. Both guides start off and can be switched independently. They stay out of saved and posted artwork.
+
+Use the page arrows to move between the two editable pages. The next page opens a blurred placeholder with **Unlock full book** and **Back to page 2**. Unlock and the two book-format buttons show **Coming soon**. The preview serves only the free pages and public cover art.
+
+**Save to drafts?** beside Post saves the current page and keeps the studio open. The studio’s X opens a Save or Wipe prompt. Save keeps the current page and any other edited pages in Profile → Drafts. Wipe discards unsaved changes. Both return to the Draw page picker.
+
+**Post to Home feed** previews the colored page under disco lights. **Edit** shows **Coming soon**. Signed-in users can publish to their local Home feed or reopen an editable save from **Profile → Drafts**. Posts and drafts are stored by account in this browser.
+
+Unsaved artwork and undo history stay in the current session while switching pages. The cover and first page use the existing Color Safari jungle artwork. The second is a generated sample illustration. Physical stylus pressure, palm rejection, and sustained drawing performance still need testing on a tablet.
 
 ## Existing coloring prototype
 

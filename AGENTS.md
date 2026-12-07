@@ -7,7 +7,7 @@
 - The user wants a deliberate coding project, one small, reviewable step at a time. State the bounded step, complete it, explain what changed, and leave room for the user to steer the next step. Do not turn a single request into a full app build.
 - The existing `prototype/` is an early input experiment, not the selected production architecture. Its existence does not override the user's requested pace.
 - App domain selected by the user: `colorsafari.app`. The existing public storefront remains separate.
-- Current bounded step: review the easel, username and password account setup, and giraffe transition into Home. Username accounts are browser-local for this review. Explore already has a sample book with two free pages.
+- Current bounded step: review the two editable Jungle Safari pages, illustrated drawing tools, and the browser-local draft and Home posting flow. Username accounts are browser-local for this review.
 
 ## Read first
 

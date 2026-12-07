@@ -16,7 +16,10 @@ First milestone: **one book that a user can own, color, save, reopen, and print.
 - GitHub remote: `https://github.com/Charlie-Safari/Color-safari-app.git`. The local `main` branch has an initial commit and tracks `origin/main`.
 - The user reports the initial push and Vercel connection are set up and has selected `colorsafari.app` as the app domain. No new live deployment or DNS check was requested for this step.
 - The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. Public signup and profile creation remain future steps.
-- The first Explore review uses one clearly labeled sample book, Jungle Safari, with two free pages. Guests can open Explore from the login screen. Purchase buttons show Coming soon.
+- The Jungle Safari sample includes two free, editable pages in the full-screen Draw preview. Guests can open Explore from the entrance. Purchase buttons show Coming soon.
+- Draw includes a pencil-illustrated palette, six tools including Eraser and Water Color, and a giraffe confirmation for clearing the current page. Undo reverses the last stroke, fill, or eraser action on that page and becomes available again after another edit. Its disco-lit post preview offers Edit (Coming soon), Post, and Save draft. Posts appear on the signed-in account's local Home feed, and editable drafts reopen from Profile → Drafts in the same browser.
+- The browser preview offers seven palettes in a collapsible Palette section. The spectrum slider opens by default. Other choices include Basic with black and white, 33 colors, an 88-key color piano, pastel sticks, a mixing slab, and hexadecimal entry. The Brushes section collapses independently. Full-screen drawing keeps the current medium and mode, with a color spectrum and a collapsible tool menu.
+- Both sample pages offer independent full-color and color-by-number guides. Guides start off, and the artist can use any color or medium with them enabled. Drafts and posts contain the user’s coloring only.
 - Local runtime: `npm run dev` serves sign-in at `/` and the separate drawing experiment at `/lab/`. `npm run build` prepares static output for the existing Vercel workflow.
 
 ## Product purpose

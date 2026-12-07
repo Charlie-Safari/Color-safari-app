@@ -12,14 +12,15 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Explore book preview
 
-- Review Jungle Safari as the first sample book. Explore shows the cover, two free preview pages, and a locked full-book view. The format buttons show **Coming soon**. Guests can reach the sample directly from the entrance.
+- Explore and Draw open the full-screen Jungle Safari studio for the first two pages. The illustrated palette and tools support Fill, Draw, Highlight, Eraser, and a confirmed reset. Page 3 displays a blurred lock screen and a return to page 2. Purchase actions show **Coming soon**. Guests can enter from the free-preview link.
+- Review the disco-lit post preview and editable drafts under Profile. The signed-in account's posts and drafts persist in the same browser. Cross-account posting and moderation are separate shared-data work.
 
 ## Signup and opening experience
 
 - Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a browser-local account. Keep the user agreement marked Coming soon.
 - Build the consent prompt where later features request under-18 personal information. Set up server-side shared accounts, abuse controls, and password recovery before public username signup. Configure custom SMTP before public email signup.
 - On fresh sign-in, play the pencil/logo intro and open Home. A restored session goes directly to Home.
-- The opening screen shows the empty community feed and five bottom destinations. Public signup has separate work for the user agreement and the child-account model.
+- New accounts start with an empty Home feed and five bottom destinations. Public signup has separate work for the user agreement and the child-account model.
 
 Requested later home/navigation: other people's posts; Profile avatar with Gallery/Stats/Follow dropdown emphasis of 70/15/15, stars instead of likes, favorite/follow star and consent-based email requests; Explore compass with new releases and full catalog; central Draw easel for single pages; Read for owned full books, printing/drawing pages, reading the colored version, and later personalized paperback ordering. These requests are recorded, not built by this step. The first one-book milestone and the other deferred commerce features remain unchanged.
 

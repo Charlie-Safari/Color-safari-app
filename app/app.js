@@ -148,7 +148,7 @@ function openWorkspace(user, { provider, ...options } = {}) {
   showPassword(false);
   signup.reset();
   entrance.hidden = true;
-  workspace.open(user, { ...options, deviceProfile: provider === 'device' });
+  workspace.open(user, { ...options, provider });
 }
 
 function loginError(error, withEmail) {
