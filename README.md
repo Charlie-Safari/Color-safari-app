@@ -14,7 +14,7 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 
 ## Cross-device accounts and saves
 
-1. Open the Color Safari Supabase project’s SQL Editor. Run `supabase/migrations/202612070001_artist_sync.sql` once, then run `supabase/migrations/202612070002_signup_limits.sql` once in a fresh query. Both are transactional. They set up account-private artwork, profile data, and registration controls.
+1. Open the Color Safari Supabase project’s SQL Editor. Run the files in `supabase/migrations/` once each in filename order, using a fresh query for each. They set up account-private artwork and profiles, registration controls, and artwork titles and tags.
 2. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the browser, and `SUPABASE_SECRET_KEY` for the signup server. Use the same project for all three. Store the values in the ignored `.env.local` for development and in the Color Safari Vercel project's environment variables for deployment. Keep the secret server-side. Restart local development or redeploy Vercel after changing these values.
 3. Open two independent browser profiles. Create a username in the first, color a page, press **Save progress**, and sign out after the save succeeds. In the other browser, log in with the same credentials and open **Profile → Continue coloring**. Edits, favorites and the animal avatar belong to the account. A separate artist should see only their own work.
 
@@ -50,7 +50,7 @@ Use the page arrows to move between the two editable pages. The next page opens 
 
 **Save progress** beside Post saves the current page and keeps the studio open. The studio’s X opens a Save or Wipe prompt. Save keeps the current page and any other edited pages in Profile → My artwork → In progress. Wipe discards unsaved changes. Both return to the Draw page picker.
 
-**Post to Home feed** previews the colored page under disco lights. **Edit** shows **Coming soon**. Signed-in users can publish to their personal Home feed or reopen an editable save from **Profile → My artwork → In progress**. Posts and editable pages are saved privately on the server for that account.
+**Post to Home feed** opens the framed art-studio preview. Add an optional title and tags, including suggestions for that page. Print, download, or email the finished page here or open **View artwork** from a completed gallery picture or a Home post. **Edit** shows **Coming soon**. Signed-in users can publish to their personal Home feed or reopen an editable save from **Profile → My artwork → In progress**. Posts and editable pages are saved privately on the server for that account.
 
 Profile opens the most recent unfinished saved picture under **Continue coloring**. Artists can mark pictures finished themselves, move them back to In progress, or star them for Favorites. Posting to Home leaves completion up to the artist. The statistics count distinct finished pages, explored books, and starred pictures. Edit profile changes the display name and animal avatar across devices. The original username still works for login.
 

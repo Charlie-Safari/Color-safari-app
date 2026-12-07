@@ -1,3 +1,4 @@
+import { artworkLabel } from './coloring-pages.js';
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
 import { createArtistSettings } from './artist-settings.js';
@@ -30,7 +31,22 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       }
     },
   });
+  async function previewSaved(item, feedback) {
+    const account = owner;
+    const request = ++draftRequest;
+    feedback.textContent = 'Opening artwork…';
+    try {
+      const full = await cloud.getArtwork(account, item.id);
+      if (account !== owner || request !== draftRequest) return;
+      feedback.textContent = '';
+      bookPreview.openSaved(full);
+    } catch {
+      if (account === owner && request === draftRequest) feedback.textContent = 'Your artwork couldn’t load. Try again.';
+    }
+  }
+
   const gallery = createProfileGallery({
+    previewSaved: item => previewSaved(item, document.getElementById('artist-gallery-status')),
     async openDraft(item) {
       const account = owner;
       const request = ++draftRequest;
@@ -66,7 +82,14 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       }
     },
     onHome: () => showPanel('home', true),
-    onFinish: () => showPanel('draw', true),
+    onFinish(bookId) {
+      if (bookId === 'awareness-and-support') {
+        showPanel('explore', false);
+        document.querySelector('.awareness-page').focus();
+      } else {
+        showPanel('draw', true);
+      }
+    },
     onArtworkSaved(kind) {
       if (kind === 'post') showPanel('home', true);
       void refreshArtwork(kind);
@@ -77,17 +100,28 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
     const card = document.createElement('article');
     const image = document.createElement('img');
     const caption = document.createElement('p');
-    const page = `Jungle Safari · Page ${item.page + 1}`;
+    const page = artworkLabel(item);
     card.className = 'artwork-card';
     image.src = item.art;
-    image.alt = `Colored artwork from page ${item.page + 1} of Jungle Safari`;
+    image.alt = item.title || page;
     image.loading = 'lazy';
-    caption.textContent = page;
+    caption.textContent = item.title ? item.title + ' · ' + page : page;
     const name = document.createElement('p');
     name.className = 'username';
     name.style.color = accountName.style.color;
     name.textContent = accountName.textContent;
     card.append(name, image, caption);
+    if (item.tags?.length) {
+      const tags = document.createElement('p');
+      tags.textContent = item.tags.map(tag => '#' + tag).join('  ');
+      card.append(tags);
+    }
+    const preview = document.createElement('button');
+    preview.type = 'button';
+    preview.className = 'secondary';
+    preview.textContent = 'View artwork';
+    preview.addEventListener('click', () => previewSaved(item, feedStatus));
+    card.append(preview);
     return card;
   }
 

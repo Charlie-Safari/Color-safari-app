@@ -1,3 +1,4 @@
+import { pagePosition } from './page-zoom.js';
 import { guideColors, pageGuides } from './page-guides.js';
 
 function makeButton(text, className) {
@@ -19,7 +20,8 @@ export function createDrawingGuides(studio, { onColor, finishStroke }) {
   const readout = document.createElement('span');
   readout.className = 'guide-readout';
   readout.hidden = true;
-  wrap.append(overlay, readout);
+  wrap.append(overlay);
+  wrap.parentElement.append(readout);
 
   const reference = document.createElement('img');
   reference.className = 'guide-reference';
@@ -154,9 +156,7 @@ export function createDrawingGuides(studio, { onColor, finishStroke }) {
 
   function trackPointer(event) {
     if (!page || !useNumbers || !event.isPrimary) return;
-    const bounds = canvas.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width;
-    const y = (event.clientY - bounds.top) / bounds.height;
+    const { x, y } = pagePosition(event, canvas);
     if (!(x >= 0 && y >= 0 && x < 1 && y < 1)) {
       clearReadout();
       return;
@@ -325,5 +325,9 @@ export function createDrawingGuides(studio, { onColor, finishStroke }) {
     setPage(null);
   }
   reset();
-  return { setPage, setColor, reset };
+  function cancelPick() {
+    if (pickPointer !== undefined) setPicking(false);
+    clearReadout();
+  }
+  return { setPage, setColor, reset, cancelPick };
 }

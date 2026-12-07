@@ -1,4 +1,10 @@
+.studio-viewport {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
 .guide-canvas-wrap {
+  transform-origin: top left;
   width: 100%;
   position: relative;
   isolation: isolate;

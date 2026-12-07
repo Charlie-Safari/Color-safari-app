@@ -1,17 +1,17 @@
+import { createArtDetails } from './art-details.js';
+import { connectArtworkExports } from './artwork-export.js';
+import { createPageZoom, pagePosition } from './page-zoom.js';
 import { createDrawEngine } from './draw-engine.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
-
-const freePages = [
-  { image: 'assets/jungle-sample.jpg', description: 'Jungle hide-and-seek coloring page' },
-  { image: 'assets/canopy-sample.jpg', description: 'Toucan by the stream coloring page' },
-];
+import { collections, defaultBookId, artworkLabel } from './coloring-pages.js';
 
 export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBookOpened, onHome, onFinish }) {
   const get = id => document.getElementById(id);
   const studio = get('draw-studio');
   const closeStudio = get('studio-close');
+  const heading = get('studio-title');
   const paper = get('studio-paper');
   const canvas = get('studio-canvas');
   const locked = get('studio-locked');
@@ -49,10 +49,22 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   let pageRequest = 0;
   let ready = false;
   let activePointer;
+  let activeTouch = false;
+  let pendingFill;
   let composer;
   let session;
   let writing = false;
-  let nextDraft;
+  let pendingOpen;
+
+  const details = createArtDetails(get, metadata => {
+    if (!composer || composer.saved || !session) return;
+    session.details.set(index, metadata);
+    markChanged();
+  });
+  connectArtworkExports({
+    getArtwork: () => composer && { art: composer.art, page: composer.page, title: details.value().title },
+    status: postStatus,
+  });
 
   const engine = createDrawEngine(canvas, { onChange: updateControls });
   const current = { color: '#df554a' };
@@ -63,6 +75,13 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     finishStroke,
   });
   const guides = createDrawingGuides(studio, { onColor: selectColor, finishStroke });
+  const zoom = createPageZoom(studio.querySelector('.studio-viewport'), {
+    canZoom: () => ready && !writing,
+    cancelInput(touchOnly) {
+      if (!touchOnly || activeTouch) finishStroke(true);
+      guides.cancelPick();
+    },
+  });
   const enterFullScreen = get('studio-fullscreen');
   selectColor(current.color);
 
@@ -78,7 +97,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     exitSave.disabled = writing || !ready || !getOwner();
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
-    next.disabled = writing || index === freePages.length;
+    const book = collections[session?.bookId ?? defaultBookId];
+    const lastPage = book.lockedPreview ? book.pages.length : book.pages.length - 1;
+    next.disabled = writing || index >= lastPage;
     fullScreenUndo.disabled = undo.disabled = share.disabled || !engine.canUndo();
   }
 
@@ -87,25 +108,53 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     draftStatus.textContent = '';
   }
 
-  function finishStroke() {
+  function finishStroke(cancel = false) {
     if (activePointer === undefined) return;
     const pointer = activePointer;
     activePointer = undefined;
-    engine.endStroke();
-    markChanged();
+    activeTouch = false;
+    if (pendingFill) {
+      pendingFill = undefined;
+    } else if (cancel) {
+      engine.cancelStroke();
+    } else {
+      engine.endStroke();
+      markChanged();
+    }
     if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
     updateControls();
   }
 
+  function showTitle(title) {
+    if (heading.getAttribute('aria-label') === title) return;
+    // Use the same illustrated lettering as the original book heading.
+    heading.setAttribute('aria-label', title);
+    heading.replaceChildren();
+    for (const word of title.split(' ')) {
+      const span = document.createElement('span');
+      span.setAttribute('aria-hidden', 'true');
+      for (const letter of word) {
+        const glyph = document.createElement('i');
+        glyph.textContent = letter;
+        span.append(glyph);
+      }
+      if (heading.childNodes.length) heading.append(' ');
+      heading.append(span);
+    }
+  }
+
   async function showPage(target, draft) {
     finishStroke();
+    zoom.reset();
     const request = ++pageRequest;
     index = target;
-    if (freePages[index]) session.page = index;
+    const book = collections[session.bookId];
+    const page = book.pages[index];
+    if (page) session.page = index;
+    showTitle(book.pages.length === 1 ? book.pages[0].title : book.title);
     draftStatus.textContent = '';
     ready = false;
     pageNumber.textContent = `Page ${index + 1}`;
-    const page = freePages[index];
     paper.hidden = !page;
     tools.hidden = !page;
     locked.hidden = Boolean(page);
@@ -129,11 +178,13 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
         const restored = await engine.restore(draft.drawing);
         if (request !== pageRequest || !restored) return;
         session.draftIds.set(target, { id: draft.id, revision: draft.revision });
+        session.details.set(target, { title: draft.title ?? '', tags: draft.tags ?? [] });
       }
+      studio.style.setProperty('--studio-page-ratio', String(canvas.width / canvas.height));
       ready = true;
       canvas.hidden = false;
       guides.setPage(page.image);
-      onBookOpened('jungle-safari');
+      onBookOpened(session.bookId);
       status.hidden = true;
       updateControls();
     } catch {
@@ -144,10 +195,10 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
 
   function point(event) {
-    const bounds = canvas.getBoundingClientRect();
+    const position = pagePosition(event, canvas);
     return {
-      x: (event.clientX - bounds.left) * canvas.width / bounds.width,
-      y: (event.clientY - bounds.top) * canvas.height / bounds.height,
+      x: position.x * canvas.width,
+      y: position.y * canvas.height,
       pressure: event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : undefined,
     };
   }
@@ -155,33 +206,51 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   canvas.addEventListener('pointerdown', event => {
     if (!ready || writing || activePointer !== undefined || !event.isPrimary || event.button !== 0) return;
     if (current.mode === 'fill') {
-      if (engine.fill(point(event), current.color, current.brush)) markChanged();
-      return;
-    }
-    if (!engine.startStroke(point(event), current.color, current.brush, current.mode)) return;
+      if (event.pointerType !== 'touch') {
+        if (engine.fill(point(event), current.color, current.brush)) markChanged();
+        return;
+      }
+      // A second finger can still turn this tap into a pinch.
+      pendingFill = { color: current.color, brush: current.brush };
+    } else if (!engine.startStroke(point(event), current.color, current.brush, current.mode)) return;
+    activeTouch = event.pointerType === 'touch';
     activePointer = event.pointerId;
     canvas.setPointerCapture(activePointer);
     updateControls();
   });
   canvas.addEventListener('pointermove', event => {
-    if (event.pointerId !== activePointer) return;
+    if (event.pointerId !== activePointer || pendingFill) return;
     const samples = event.getCoalescedEvents?.() ?? [];
     for (const sample of samples.length ? samples : [event]) engine.moveStroke(point(sample));
   });
   canvas.addEventListener('pointerup', event => {
     if (event.pointerId === activePointer) {
-      engine.moveStroke(point(event));
+      if (pendingFill) {
+        const radius = Math.min(12, 3 * canvas.width / canvas.getBoundingClientRect().width);
+        if (engine.fill(point(event), pendingFill.color, pendingFill.brush, radius)) markChanged();
+      } else {
+        engine.moveStroke(point(event));
+      }
       finishStroke();
     }
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
     canvas.addEventListener(type, event => {
-      if (event.pointerId === activePointer) finishStroke();
+      if (event.pointerId === activePointer) finishStroke(true);
     });
   }
 
-  function openPage(target, draft) {
-    if (!session) session = { page: target, draftIds: new Map(), changed: new Set() };
+  function openPage(target, draft, bookId = defaultBookId) {
+    if (!collections[bookId]?.pages[target]) throw new Error('This coloring page is unavailable.');
+    if (session && session.bookId !== bookId) {
+      if (session.changed.size) {
+        resume();
+        requestExit({ target, draft, bookId });
+        return;
+      }
+      resetSession();
+    }
+    if (!session) session = { bookId, page: target, draftIds: new Map(), details: new Map(), changed: new Set() };
     if (!studio.open) studio.showModal();
     void showPage(target, draft);
     closeStudio.focus();
@@ -195,15 +264,17 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
 
   function openDraft(draft) {
-    const open = session?.draftIds.get(draft.page);
+    const bookId = draft.bookId ?? defaultBookId;
+    const sameBook = session?.bookId === bookId;
+    const open = sameBook ? session.draftIds.get(draft.page) : null;
     if (open?.id === draft.id && (session.changed.has(draft.page) || open.revision === draft.revision)) {
-      openPage(draft.page);
-    } else if (session?.changed.has(draft.page)) {
+      openPage(draft.page, undefined, bookId);
+    } else if (sameBook && session.changed.has(draft.page)) {
       // Replacing this page from a draft would overwrite the current edits.
       resume();
-      requestExit(draft);
+      requestExit({ target: draft.page, draft, bookId });
     } else {
-      openPage(draft.page, draft);
+      openPage(draft.page, draft, bookId);
     }
   }
 
@@ -213,26 +284,41 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
 
   function setComposerBusy(busy) {
-    for (const button of [postClose, postEdit, postSend, draftSave]) button.disabled = busy;
+    for (const button of [postClose, postEdit, postSend, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
+    get('art-tags').inert = busy;
   }
 
   function openComposer() {
     if (!ready) return;
     const drawing = engine.snapshot();
     if (!drawing) return;
-    composer = { ...drawing, postId: crypto.randomUUID() };
-    postArt.src = drawing.art;
-    postCaption.textContent = `Jungle Safari · Page ${index + 1}`;
-    postStatus.textContent = getOwner() ? '' : 'Log in to post or save your progress.';
-    setComposerBusy(false);
-    postDialog.showModal();
+    showArtwork({ ...drawing, ...session.details.get(index), bookId: session.bookId, page: index, postId: crypto.randomUUID() }, false);
   }
 
-  function requestExit(draft) {
+  function showArtwork(item, saved) {
+    composer = { ...item, saved };
+    const source = collections[item.bookId ?? defaultBookId]?.pages[item.page];
+    if (source?.width && source.height) postDialog.style.setProperty('--artwork-ratio', String(source.width / source.height));
+    else postDialog.style.removeProperty('--artwork-ratio');
+    postArt.src = item.art;
+    const label = artworkLabel(item);
+    postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
+    postArt.alt = item.title || 'Finished artwork from ' + label;
+    postDialog.classList.toggle('is-saved-artwork', saved);
+    postClose.setAttribute('aria-label', saved ? 'Close artwork preview' : 'Back to drawing');
+    for (const button of [postEdit, postSend, draftSave]) button.hidden = saved;
+    postStatus.textContent = saved || getOwner() ? '' : 'Log in to post or save your progress.';
+    details.load(item, !saved);
+    setComposerBusy(false);
+    postDialog.showModal();
+    postDialog.scrollTop = 0;
+  }
+
+  function requestExit(destination) {
     if (writing || exitDialog.open) return;
     finishStroke();
-    nextDraft = draft;
-    if (!freePages[index]) void showPage(session.page);
+    pendingOpen = destination;
+    if (!collections[session.bookId].pages[index]) void showPage(session.page);
     exitStatus.textContent = !getOwner() ? 'Log in to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
     updateControls();
@@ -242,15 +328,17 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   function resetSession() {
     fullScreen.leave(false);
     finishStroke();
+    zoom.reset();
     guides.reset();
     palettes.reset();
     selectColor('#df554a', false);
     pageRequest += 1;
     ready = false;
     writing = false;
+    details.close();
     composer = undefined;
     session = undefined;
-    nextDraft = undefined;
+    pendingOpen = undefined;
     for (const dialog of [exitDialog, postDialog, refreshDialog, offer, studio]) {
       if (dialog.open) dialog.close();
     }
@@ -259,10 +347,11 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
 
   function finishSession() {
-    const draft = nextDraft;
+    const destination = pendingOpen;
+    const bookId = session.bookId;
     resetSession();
-    onFinish();
-    if (draft) openDraft(draft);
+    if (destination) openPage(destination.target, destination.draft, destination.bookId);
+    else onFinish(bookId);
   }
 
   async function submit(kind, source) {
@@ -281,9 +370,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     feedback.textContent = kind === 'draft' ? 'Saving…' : 'Posting…';
     try {
       const items = Array.from(pages, page => {
-        const drawing = source === 'composer' ? composer : engine.snapshot(freePages[page].image);
+        const drawing = source === 'composer' ? composer : engine.snapshot(collections[active.bookId].pages[page].image);
         if (!drawing) throw new Error('The artwork is unavailable.');
-        const item = { kind, bookId: 'jungle-safari', page, art: drawing.art };
+        const item = { kind, bookId: active.bookId, page, art: drawing.art, ...active.details.get(page) };
         if (kind === 'draft') {
           if (!active.draftIds.has(page)) active.draftIds.set(page, { id: crypto.randomUUID() });
           Object.assign(item, active.draftIds.get(page));
@@ -324,7 +413,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
 
   get('book-preview-open').addEventListener('click', () => openPage(0));
   for (const choice of document.querySelectorAll('[data-draw-page]')) {
-    choice.addEventListener('click', () => openPage(Number(choice.dataset.drawPage)));
+    choice.addEventListener('click', () => openPage(Number(choice.dataset.drawPage), undefined, choice.dataset.bookId));
   }
   closeStudio.addEventListener('click', () => requestExit());
   studio.addEventListener('cancel', event => {
@@ -334,6 +423,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   });
   home.addEventListener('click', () => {
     finishStroke();
+    zoom.reset();
     studio.close();
     onHome();
   });
@@ -345,7 +435,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   exitWipe.addEventListener('click', finishSession);
   directSave.addEventListener('click', () => { void submit('draft', 'studio'); });
   previous.addEventListener('click', () => { if (index > 0) void showPage(index - 1); });
-  next.addEventListener('click', () => { if (index < freePages.length) void showPage(index + 1); });
+  next.addEventListener('click', () => { if (!next.disabled) void showPage(index + 1); });
   function undoLastEdit() {
     if (ready && !writing && activePointer === undefined && engine.undo()) markChanged();
   }
@@ -368,6 +458,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   postDialog.addEventListener('close', () => {
     if (postDialog.open) return;
     composer = undefined;
+    details.close();
+    details.load({}, false);
+    postCaption.textContent = '';
     postArt.removeAttribute('src');
   });
   postEdit.addEventListener('click', () => { postStatus.textContent = 'Coming soon.'; });
@@ -375,7 +468,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   draftSave.addEventListener('click', () => { void submit('draft', 'composer'); });
   retry?.addEventListener('click', () => { void showPage(index); });
   get('studio-back-to-free').addEventListener('click', () => {
-    void showPage(freePages.length - 1);
+    void showPage(collections[session.bookId].pages.length - 1);
     next.focus();
   });
   get('studio-unlock').addEventListener('click', () => showOffer('Unlocking the full Jungle Safari book is coming soon.'));
@@ -385,5 +478,5 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
   get('book-offer-close').addEventListener('click', () => offer.close());
 
-  return { openDraft, resume, close: resetSession };
+  return { openDraft, openSaved: item => showArtwork(item, true), resume, close: resetSession };
 }

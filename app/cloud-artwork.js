@@ -1,4 +1,4 @@
-const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at';
+const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at,title,tags';
 const pageSize = 24;
 const imageLimit = 8 * 1024 * 1024;
 
@@ -38,6 +38,8 @@ async function pack(item) {
     bookId: item.bookId ?? 'jungle-safari',
     page: item.page,
     art: item.art,
+    title: item.title,
+    tags: item.tags,
     drawing: item.kind === 'draft' ? item.drawing : undefined,
     thumbnail: await thumbnail(item.art),
   };
@@ -47,6 +49,7 @@ function unpack(row, owner) {
   const item = {
     id: row.id, owner, kind: row.kind, bookId: row.book_id, page: row.page,
     art: row.art ?? row.thumbnail, revision: row.revision, updated: Number(row.updated),
+    title: row.title ?? '', tags: row.tags ?? [],
     favorite: row.favorite, finishedAt: row.finished_at == null ? null : Number(row.finished_at),
   };
   if (row.drawing) item.drawing = row.drawing;
@@ -84,19 +87,20 @@ export function createCloudArtwork(client) {
     return items.sort((a, b) => b.updated - a.updated);
   }
 
-  async function getDrawing(owner, itemOrId) {
+  async function fetchArtwork(owner, itemOrId, draftOnly) {
     const id = await userId(owner);
     const artworkId = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
-    const row = await dataOf(client.from('safari_artworks').select(galleryFields + ',art,drawing')
-      .eq('owner_id', id).eq('id', artworkId).eq('kind', 'draft').single());
-    return unpack(row, owner);
+    let query = client.from('safari_artworks').select(galleryFields + ',art,drawing')
+      .eq('owner_id', id).eq('id', artworkId);
+    if (draftOnly) query = query.eq('kind', 'draft');
+    return unpack(await dataOf(query.single()), owner);
   }
 
   async function saveArtworks(owner, items) {
     const id = await userId(owner);
     if (!items.length) throw new Error('Choose a picture to save.');
     const packed = await Promise.all(items.map(pack));
-    const results = await dataOf(client.rpc('safari_save_artworks', { p_owner: id, p_items: packed }));
+    const results = await dataOf(client.rpc('safari_save_artworks_v2', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
   }
 
@@ -147,5 +151,7 @@ export function createCloudArtwork(client) {
     }));
   }
 
-  return { listArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+  const getArtwork = (owner, itemOrId) => fetchArtwork(owner, itemOrId, false);
+  const getDrawing = (owner, itemOrId) => fetchArtwork(owner, itemOrId, true);
+  return { listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

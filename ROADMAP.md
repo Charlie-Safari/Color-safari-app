@@ -13,7 +13,7 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 ## Explore book preview
 
 - Explore and Draw open the full-screen Jungle Safari studio for the first two pages. The illustrated palette and tools support Fill, Draw, Highlight, Eraser, and a confirmed reset. Page 3 displays a blurred lock screen and a return to page 2. Purchase actions show **Coming soon**. Guests can enter from the free-preview link.
-- Below the sample, Explore lists the nine upcoming collections with the illustrations and order from the storefront’s “Pick a path” section.
+- Explore features **Afghan Women** as a single coloring page under **Awareness and Support**. The nine original storefront paths and Greeting Cards are listed under Upcoming collections.
 - Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Artists mark their own pages finished. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
 
 ## Signup and opening experience

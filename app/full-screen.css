@@ -21,7 +21,7 @@
   padding: max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) 5px max(4px,env(safe-area-inset-left));
 }
 .draw-studio.is-immersive .studio-sheet {
-  width: min(100%, calc((100cqh - 4px) * 1.5));
+  width: min(100%, calc((100cqh - 4px) * var(--studio-page-ratio, 1.5)));
   padding: 0;
   border: 0;
   box-shadow: 0 2px 6px #43573a40;

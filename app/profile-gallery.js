@@ -1,6 +1,7 @@
-const bookIdOf = item => item.bookId ?? 'jungle-safari';
+import { artworkLabel as pageLabel, defaultBookId } from './coloring-pages.js';
+
+const bookIdOf = item => item.bookId ?? defaultBookId;
 const pageKey = item => bookIdOf(item) + ':' + item.page;
-const pageLabel = item => (item.bookTitle ?? 'Jungle Safari') + ' · Page ' + (item.page + 1);
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const emptyMessages = {
   'in-progress': 'Your unfinished pictures will appear here.',
@@ -18,7 +19,7 @@ function element(tag, text, className) {
 function artworkImage(item, className) {
   const image = element('img', '', className);
   image.src = item.art;
-  image.alt = pageLabel(item);
+  image.alt = item.title || pageLabel(item);
   image.loading = 'lazy';
   return image;
 }
@@ -30,7 +31,7 @@ function actionButton(text, action, className = 'secondary') {
   return button;
 }
 
-export function createProfileGallery({ openDraft, goDraw, onChangeArtwork, onError }) {
+export function createProfileGallery({ openDraft, previewSaved, goDraw, onChangeArtwork, onError }) {
   const get = id => document.getElementById('artist-' + id);
   const continuation = get('continue');
   const filters = get('filters').querySelectorAll('[data-art-filter]');
@@ -86,6 +87,9 @@ export function createProfileGallery({ openDraft, goDraw, onChangeArtwork, onErr
     if (item.kind === 'draft' && !item.finishedAt) {
       actions.append(actionButton('Resume', () => openDraft(item)));
     }
+    if (item.kind === 'post' || item.finishedAt) {
+      actions.append(actionButton('View artwork', () => previewSaved(item)));
+    }
     const finish = changeButton(item.finishedAt ? 'Move to in progress' : 'Mark finished', item, 'finished',
       () => ({ finishedAt: item.finishedAt ? null : Date.now() }));
     const star = changeButton('Favorite', item, 'favorite', () => ({ favorite: !item.favorite }));
@@ -94,7 +98,9 @@ export function createProfileGallery({ openDraft, goDraw, onChangeArtwork, onErr
     star.prepend(icon);
     star.setAttribute('aria-pressed', String(Boolean(item.favorite)));
     actions.append(finish, star);
-    article.append(artworkImage(item), element('h3', pageLabel(item)),
+    article.append(artworkImage(item), element('h3', item.title || pageLabel(item)));
+    if (item.tags?.length) article.append(element('p', item.tags.map(tag => '#' + tag).join('  ')));
+    article.append(
       element('small', item.kind === 'post' ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
     return article;
   }

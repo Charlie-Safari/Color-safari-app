@@ -33,7 +33,7 @@ Newer user instructions and decisions take precedence over this snapshot. If the
 - Use the full color spectrum, paper textures, and meaningful word art. Avoid a dominant black/red scheme or generic business/pricing-card appearance.
 - Keep controls and essential instructions readable on small screens and with assistive technology.
 - The signup favorite-color slider sets the username color only. Apply each profile's own color wherever its username is rendered; never use this preference as an app theme.
-- Preserve the nine-category taxonomy in the brief. Stories characters/titles are TBD.
+- Preserve the Explore collections listed in the brief. Stories characters/titles are TBD.
 - Do not fabricate released books, prices, availability, release dates, partner deals, or reward thresholds.
 
 ## Engineering and operations

@@ -22,4 +22,24 @@
       </symbol>
 <symbol id="adventures" viewBox="0 0 280 230"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M50 172Q8 76 100 22q57 98-50 150Z" fill="#bfe491"/><path d="m50 172 30-103m-20 72-19-21m30-14 19-6" fill="none"/><circle cx="139" cy="99" r="56" fill="#fff"/><path d="m179 140 50 51-15 15-51-51" fill="#ffd1aa"/><path d="M112 92q3-35 25-36 28 0 31 36m-61-6q31-10 66 2-27 17-66-2Z" fill="#ffe879"/><path d="M121 101q-5 31 17 32 25-1 20-33" fill="#ffd1aa"/><path d="m130 108 0 2m18-2 0 2m-15 12q7 5 12-1m-30-21q-12 9-4 20m53-20q12 10 4 22" fill="none"/><path d="m220 41 5 9 11 2-8 7 2 11-10-6-10 6 2-11-8-7 11-2Z" fill="#d9c4f5"/></g></symbol>
 <symbol id="party" viewBox="0 0 280 230"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M139 13v28" fill="none"/><circle cx="139" cy="104" r="62" fill="#d9c4f5"/><path d="M77 104h124m-116-29h108m-108 58h108m-54-91v124m-26-117q-25 55 0 110m52-110q25 55 0 110" fill="none"/><path d="m38 47 7 14 16 3-12 11 2 17-13-8-14 8 3-17-13-11 17-3Zm199 89 6 12 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z" fill="#ffe879"/><path d="m42 167 9 9m-1-26 3 9m164-98 8-8m-1 29 12-2m-135 117q18-20 36 0 18 20 36 0" fill="none"/></g></symbol>
+<symbol id="greeting-cards" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M39 109 132 43q8-6 16 0l94 66-9 88-185 2Z" fill="#f1bd86"/>
+    <g transform="rotate(-8 142 100)">
+      <rect x="68" y="40" width="142" height="122" rx="5" fill="#fff9e6"/>
+      <path d="M141 78c-14-23-43-9-35 11 5 13 22 21 35 29 13-8 30-18 35-31 7-21-23-32-35-9Z" fill="#f7a6c9"/>
+    </g>
+    <path d="m39 109 87 49 15-10 15 10 86-49-6 89H45Z" fill="#ffde94"/>
+    <path d="m46 196 80-38m109 38-79-38M28 81l-9-5m20-7-5-10m186-26 6-12m4 23 13-3" fill="none"/>
+  </g>
+</symbol>
+<symbol id="awareness-and-support" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M108 78q5-50 32-50t33 50l-14 15q-3-33-19-33t-19 33Z" fill="#a5dcca"/>
+    <path d="M108 65q-19 32 6 71l52 71 5-23 24-3-59-83q-16-24-18-52Z" fill="#80c6bc"/>
+    <path d="M163 44q1 24-18 52l-60 86 24 2 6 23 51-73q25-36 7-68Z" fill="#b6e3d2"/>
+    <path d="M74 82c-10-15-29-4-22 9 4 8 15 13 22 18 7-5 20-12 23-20 5-14-15-21-23-7Z" fill="#f7a6c9"/>
+    <path d="m207 90 4 10 11 4-11 4-4 11-4-11-10-4 10-4Z" fill="#ffd35c"/>
+  </g>
+</symbol>
 </svg>

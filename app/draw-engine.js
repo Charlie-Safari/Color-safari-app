@@ -90,6 +90,30 @@ function createPage(image) {
   };
 }
 
+function regionAtTap(page, point, radius) {
+  const x = Math.floor(point.x);
+  const y = Math.floor(point.y);
+  if (x < 0 || x >= page.width || y < 0 || y >= page.height) return 0;
+  const exact = page.labels[y * page.width + x];
+  if (exact > 0 || !radius) return exact;
+
+  // A finger can cover a thin printed outline. Select the closest fillable
+  // pixel within a small on-screen tolerance; keep the printed ink intact.
+  let closest = radius * radius;
+  let label = 0;
+  for (let row = Math.max(0, Math.floor(y - radius)); row <= Math.min(page.height - 1, Math.ceil(y + radius)); row++) {
+    for (let col = Math.max(0, Math.floor(x - radius)); col <= Math.min(page.width - 1, Math.ceil(x + radius)); col++) {
+      const candidate = page.labels[row * page.width + col];
+      const distance = (col + .5 - point.x) ** 2 + (row + .5 - point.y) ** 2;
+      if (candidate > 0 && distance < closest) {
+        closest = distance;
+        label = candidate;
+      }
+    }
+  }
+  return label;
+}
+
 function colorChannels(color) {
   const hex = color.slice(1);
   const expanded = hex.length === 3 ? hex.replace(/./g, digit => digit + digit) : hex;
@@ -390,12 +414,9 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       return true;
     },
 
-    fill(point, color, brush = 'pen') {
+    fill(point, color, brush = 'pen', radius = 0) {
       if (!page || stroke || !(Object.hasOwn(materials, brush) || brush === 'eraser')) return false;
-      const x = Math.floor(point.x);
-      const y = Math.floor(point.y);
-      if (!(x >= 0 && x < page.width && y >= 0 && y < page.height)) return false;
-      const label = page.labels[y * page.width + x];
+      const label = regionAtTap(page, point, radius);
       if (label <= 0) return false;
       const fill = brush === 'eraser' ? null : { color, brush };
       if (!paintRegion(page, label, fill)) return false;
@@ -432,6 +453,17 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     },
 
     endStroke,
+
+    cancelStroke() {
+      if (!stroke) return;
+      // The committed layers and the single undo entry still hold the pre-stroke image.
+      for (const layer of [scratch, texturedInk, wetInterior]) {
+        if (layer) layer.context.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+      }
+      stroke = undefined;
+      schedule();
+      onChange();
+    },
 
     undo() {
       if (!page || stroke) return false;

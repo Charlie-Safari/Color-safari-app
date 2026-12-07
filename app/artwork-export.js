@@ -1,0 +1,108 @@
+function exportPicture(item) {
+  const prefix = /^data:(image\/(?:jpeg|png));base64,/i.exec(item?.art ?? '');
+  if (!prefix) throw new Error('Artwork unavailable');
+  const title = item.title?.trim() || `Color Safari Page ${item.page + 1}`;
+  const base = title.normalize('NFKD').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'Color-Safari-artwork';
+  const type = prefix[1].toLowerCase();
+  const extension = type === 'image/png' ? 'png' : 'jpg';
+  return { title, base, type, filename: `${base}.${extension}`, src: item.art, payload: item.art.slice(prefix[0].length) };
+}
+
+function download(href, filename) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+async function printPicture(picture, status) {
+  const sheet = window.open('about:blank', '_blank');
+  if (!sheet) {
+    status.textContent = 'Allow a pop-up for Color Safari to open the print view.';
+    return;
+  }
+  sheet.opener = null;
+  const doc = sheet.document;
+  doc.title = picture.title;
+  const image = doc.createElement('img');
+  image.alt = picture.title;
+  image.src = picture.src;
+  doc.body.append(image);
+  try {
+    await image.decode();
+    if (sheet.closed) return;
+    const orientation = image.naturalWidth > image.naturalHeight ? 'landscape' : 'portrait';
+    const style = doc.createElement('style');
+    style.textContent = `@page { size: ${orientation}; margin: .35in; }
+      html, body { margin: 0; background: white; }
+      img { display: block; width: 100%; height: 100vh; object-fit: contain; }`;
+    doc.head.append(style);
+    sheet.focus();
+    sheet.print();
+  } catch {
+    if (!sheet.closed) sheet.close();
+    status.textContent = 'The print view couldn’t open. Try downloading the picture.';
+  }
+}
+
+function downloadDraft(picture) {
+  // A draft carries the full attachment even when the device has no native share sheet.
+  const boundary = 'color-safari-' + crypto.randomUUID();
+  const message = [
+    'X-Unsent: 1',
+    'Date: ' + new Date().toUTCString(),
+    'Subject: My Color Safari artwork',
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${boundary}"`, '',
+    '--' + boundary,
+    'Content-Type: text/plain; charset=utf-8', '', 'Here is my Color Safari artwork.', '',
+    '--' + boundary,
+    `Content-Type: ${picture.type}; name="${picture.filename}"`,
+    `Content-Disposition: attachment; filename="${picture.filename}"`,
+    'Content-Transfer-Encoding: base64', '',
+    picture.payload.replace(/.{76}(?=.)/g, '$&\r\n'),
+    '--' + boundary + '--', '',
+  ].join('\r\n');
+  const url = URL.createObjectURL(new Blob([message], { type: 'message/rfc822' }));
+  download(url, picture.base + '.eml');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function emailPicture(picture, status) {
+  if (navigator.canShare && navigator.share) {
+    const bytes = Uint8Array.from(atob(picture.payload), char => char.charCodeAt(0));
+    const file = new File([bytes], picture.filename, { type: picture.type });
+    if (navigator.canShare({ files: [file] })) {
+      status.textContent = 'Choose your email app in the share sheet.';
+      try {
+        await navigator.share({ title: picture.title, files: [file] });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          status.textContent = 'Sharing canceled.';
+          return;
+        }
+      }
+    }
+  }
+  downloadDraft(picture);
+  status.textContent = 'Open the downloaded .eml file in your mail app. Your artwork is attached.';
+}
+
+export function connectArtworkExports({ getArtwork, status }) {
+  function connect(id, action) {
+    document.getElementById(id).addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await action(exportPicture(getArtwork()), status);
+      } catch {
+        status.textContent = 'Your artwork couldn’t be exported. Please reopen the picture and try again.';
+      }
+    });
+  }
+  connect('art-print', printPicture);
+  connect('art-download', picture => download(picture.src, picture.filename));
+  connect('art-email', emailPicture);
+}
