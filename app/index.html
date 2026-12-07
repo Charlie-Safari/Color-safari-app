@@ -6,6 +6,7 @@
   <meta name="description" content="Log in or create a Color Safari account.">
   <title>Color Safari</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="studio-palettes.css">
   <link rel="stylesheet" href="mixing-slab.css">
   <link rel="stylesheet" href="full-screen.css">
@@ -40,7 +41,8 @@
           </div>
           <button class="primary login-submit" type="submit" id="login-button" disabled>Log in</button>
         </form>
-        <p id="username-login-note" class="field-note">Username accounts are saved in this browser.</p>
+        <p id="username-login-note" class="field-note">Use the same username and password on any device.</p>
+        <button id="connect-legacy" type="button" class="guest-explore" hidden>Connect my earlier account and artwork</button>
         <button id="login-mode-toggle" type="button" class="guest-explore">Use email instead</button>
         <div class="login-providers" role="group" aria-label="Other sign-in options">
           <button id="login-apple" type="button" class="secondary">Continue with Apple</button>
@@ -101,7 +103,7 @@
 
         <form id="signup-details-form" method="post" hidden>
           <h1 id="signup-tier-heading" tabindex="-1">Create an account</h1>
-          <p class="field-note">Your account is saved in this browser.</p>
+          <p class="field-note">Your username and password let you return to your artwork on another device.</p>
           <label for="signup-username">Username</label>
           <input id="signup-username" name="username" type="text" minlength="3" maxlength="40" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a nickname">
           <details id="signup-color-options" class="signup-color-options">
@@ -193,6 +195,48 @@
             </div>
           </div>
         </article>
+
+        <section class="upcoming-collections" aria-labelledby="upcoming-heading">
+          <h2 id="upcoming-heading">Upcoming collections</h2>
+          <ul class="collection-trails" role="list">
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
+              <div><h3>Stories</h3><p>Familiar characters in new stories.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#animals"/></svg>
+              <div><h3>Animals</h3><p>Wildlife from coast to canopy.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#puzzles"/></svg>
+              <div><h3>Puzzles</h3><p>Mazes and hidden-picture mysteries.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#places"/></svg>
+              <div><h3>Places</h3><p>Landmarks and landscapes to color.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#holidays"/></svg>
+              <div><h3>Holidays</h3><p>Celebrations around the calendar.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#spiritual"/></svg>
+              <div><h3>Spiritual</h3><p>Sacred patterns and quiet reflection.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#heritage"/></svg>
+              <div><h3>Heritage</h3><p>People, traditions, and ancient worlds.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#adventures"/></svg>
+              <div><h3>Adventures</h3><p>Find Charlie in the jungle.</p></div>
+            </li>
+            <li>
+              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#party"/></svg>
+              <div><h3>Party</h3><p>Disco lights and groovy patterns.</p></div>
+            </li>
+          </ul>
+        </section>
       </section>
 
       <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
@@ -220,17 +264,94 @@
         <p>Your owned coloring books will appear here.</p>
       </section>
 
-      <section id="profile-panel" class="workspace-section" data-panel="profile" aria-labelledby="profile-heading" hidden>
-        <h1 id="profile-heading" tabindex="-1">Profile</h1>
-        <p id="account-name" class="username" hidden></p>
-        <p id="device-profile-note" class="field-note" hidden>This account is saved in this browser.</p>
-        <details id="profile-drafts" class="profile-drafts">
-          <summary>Drafts</summary>
-          <p id="profile-drafts-status" class="field-note" role="status">No drafts yet.</p>
-          <div id="profile-draft-list" class="profile-draft-list"></div>
+      <section id="profile-panel" class="workspace-section artist-profile" data-panel="profile" aria-labelledby="profile-heading" hidden>
+        <div class="artist-topline">
+          <h1 id="profile-heading" tabindex="-1">Profile</h1>
+          <button id="artist-settings-open" class="artist-icon-button" type="button" aria-label="Open profile settings" title="Settings" aria-haspopup="dialog" aria-controls="artist-settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 1-2h4l1 2 2 1 2-.3 2 3.5-1.3 1.7v3l1.3 1.7-2 3.5-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.5 1.3-1.7v-3L3 8.2l2-3.5 2 .3Z"/><circle cx="12" cy="11.5" r="3.1"/></svg>
+          </button>
+        </div>
+        <header class="artist-identity">
+          <div id="artist-avatar" class="artist-avatar" aria-hidden="true"></div>
+          <div class="artist-nameplate">
+            <h2 id="account-name" class="username" hidden></h2>
+            <p id="artist-since" hidden></p>
+          </div>
+          <button type="button" class="secondary artist-edit" id="artist-edit" aria-haspopup="dialog" aria-controls="artist-settings">Edit profile</button>
+        </header>
+        <p class="artist-storage-note">Use Save progress while coloring to keep a picture in your account.</p>
+
+        <section class="artist-section" aria-labelledby="artist-continue-heading">
+          <h2 id="artist-continue-heading">Continue coloring</h2>
+          <div id="artist-continue" class="artist-continue"></div>
+        </section>
+
+        <section class="artist-section" aria-labelledby="artist-artwork-heading">
+          <div class="artist-gallery-heading">
+            <h2 id="artist-artwork-heading">My artwork</h2>
+            <div id="artist-filters" class="artist-filters" role="group" aria-label="Filter my artwork">
+              <button type="button" data-art-filter="in-progress" aria-pressed="true" aria-controls="artist-gallery">In progress</button>
+              <button type="button" data-art-filter="completed" aria-pressed="false" aria-controls="artist-gallery">Completed</button>
+              <button type="button" data-art-filter="favorites" aria-pressed="false" aria-controls="artist-gallery">Favorites</button>
+            </div>
+          </div>
+          <p id="artist-gallery-status" class="artist-gallery-status" role="status"></p>
+          <div id="artist-gallery" class="artist-gallery"></div>
+        </section>
+
+        <details id="artist-stats" class="artist-stats">
+          <summary>
+            <span class="artist-stats-heading">My statistics</span>
+            <span class="artist-stat-trio">
+              <span><strong id="artist-stat-pages">0</strong> Pages completed</span>
+              <span><strong id="artist-stat-books">0</strong> Books explored</span>
+              <span><strong id="artist-stat-favorites">0</strong> Saved favorites</span>
+            </span>
+          </summary>
+          <dl class="artist-stat-detail">
+            <div><dt>Pages completed this month</dt><dd id="artist-stat-month">0</dd></div>
+            <div><dt>First picture completed</dt><dd id="artist-stat-first">—</dd></div>
+            <div><dt>Recent coloring activity</dt><dd id="artist-stat-recent">—</dd></div>
+          </dl>
         </details>
-        <button type="button" id="signout" class="primary">Sign out</button>
-        <p id="workspace-status" class="field-note" role="status"></p>
+
+        <dialog id="artist-settings" class="artist-settings" aria-labelledby="artist-settings-title">
+          <div class="artist-settings-top">
+            <h2 id="artist-settings-title">Profile settings</h2>
+            <button type="button" class="artist-icon-button" id="artist-settings-close" aria-label="Close settings" autofocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <form id="artist-form" class="artist-settings-section">
+            <h3>Personal details</h3>
+            <label for="artist-display-input">Display name</label>
+            <input id="artist-display-input" type="text" maxlength="40" autocomplete="off" required>
+            <p id="artist-avatar-label" class="artist-field-label">Animal avatar</p>
+            <div id="artist-avatar-options" class="artist-avatar-options" role="group" aria-labelledby="artist-avatar-label"></div>
+            <button class="primary" type="submit">Save profile</button>
+            <p id="artist-form-status" class="field-note" role="status"></p>
+          </form>
+          <section class="artist-settings-section">
+            <h3>Saving</h3>
+            <p>Choose Save progress while online. Once your save is confirmed, you can reopen it on another device with the same username and password.</p>
+          </section>
+          <form id="legacy-import-form" class="artist-settings-section" hidden>
+            <h3>Import earlier artwork</h3>
+            <p>On the original browser, enter your earlier artist login to copy its saved pictures into this account.</p>
+            <label for="legacy-username">Earlier username</label>
+            <input id="legacy-username" type="text" required maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <label for="legacy-password">Earlier password</label>
+            <input id="legacy-password" type="password" required maxlength="128" autocomplete="off">
+            <button class="secondary" type="submit">Import into this account</button>
+            <p id="legacy-import-status" class="field-note" role="status"></p>
+          </form>
+          <section class="artist-settings-section">
+            <h3>Account</h3>
+            <p id="device-profile-note" hidden></p>
+            <button type="button" id="signout" class="secondary">Sign out</button>
+            <p id="workspace-status" class="field-note" role="status"></p>
+          </section>
+        </dialog>
       </section>
     </div>
 
@@ -336,7 +457,7 @@
         <div>
           <div class="studio-save-actions">
             <button id="studio-share" type="button" class="primary studio-share" aria-haspopup="dialog" disabled>Post to Home feed</button>
-            <button id="studio-save-direct" type="button" class="secondary" disabled>Save to drafts?</button>
+            <button id="studio-save-direct" type="button" class="secondary" disabled>Save progress</button>
           </div>
           <p id="studio-draft-status" class="studio-save-status" role="status"></p>
         </div>
@@ -371,7 +492,7 @@
   </dialog>
   <dialog id="studio-exit-dialog" class="studio-refresh-dialog studio-exit-dialog" aria-labelledby="studio-exit-title">
     <header>
-      <h2 id="studio-exit-title">Save to drafts?</h2>
+      <h2 id="studio-exit-title">Save your progress?</h2>
       <button type="button" id="studio-exit-cancel" class="studio-close" aria-label="Keep drawing">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
@@ -407,7 +528,7 @@
         <p id="studio-post-status" role="status"></p>
         <div class="studio-dialog-actions">
           <button type="button" id="studio-post-edit" class="secondary">Edit</button>
-          <button type="button" id="studio-save-draft" class="secondary">Save draft</button>
+          <button type="button" id="studio-save-draft" class="secondary">Save progress</button>
           <button type="button" id="studio-post-send" class="primary">Post</button>
         </div>
       </footer>

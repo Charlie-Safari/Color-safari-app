@@ -1,0 +1,180 @@
+const bookIdOf = item => item.bookId ?? 'jungle-safari';
+const pageKey = item => bookIdOf(item) + ':' + item.page;
+const pageLabel = item => (item.bookTitle ?? 'Jungle Safari') + ' · Page ' + (item.page + 1);
+const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const emptyMessages = {
+  'in-progress': 'Your unfinished pictures will appear here.',
+  completed: 'Pictures you mark finished will appear here.',
+  favorites: 'Star a picture to save it here.',
+};
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function artworkImage(item, className) {
+  const image = element('img', '', className);
+  image.src = item.art;
+  image.alt = pageLabel(item);
+  image.loading = 'lazy';
+  return image;
+}
+
+function actionButton(text, action, className = 'secondary') {
+  const button = element('button', text, className);
+  button.type = 'button';
+  button.addEventListener('click', action);
+  return button;
+}
+
+export function createProfileGallery({ openDraft, goDraw, onChangeArtwork, onError }) {
+  const get = id => document.getElementById('artist-' + id);
+  const continuation = get('continue');
+  const filters = get('filters').querySelectorAll('[data-art-filter]');
+  const gallery = get('gallery');
+  const status = get('gallery-status');
+  const stats = get('stats');
+  let filter = 'in-progress';
+  let artwork = [];
+  let generation = 0;
+  let available = false;
+
+  function showContinuation(item) {
+    const copy = element('div', '', 'artist-resume-copy');
+    if (item) {
+      copy.append(element('h3', pageLabel(item)), actionButton('Resume', () => openDraft(item), 'primary'));
+      continuation.replaceChildren(artworkImage(item, 'artist-resume-preview'), copy);
+    } else {
+      copy.append(element('p', 'Save a picture while coloring to pick it up here.'),
+        actionButton('Choose a page', goDraw));
+      continuation.replaceChildren(copy);
+    }
+  }
+
+  function changeButton(label, item, field, patch) {
+    const button = actionButton(label, async () => {
+      const atClick = generation;
+      const hadFocus = document.activeElement === button;
+      button.disabled = true;
+      try {
+        await onChangeArtwork(item.id, patch());
+        if (atClick !== generation || !hadFocus || document.activeElement !== document.body) return;
+        const card = [...gallery.children].find(node => node.dataset.artworkId === item.id);
+        const target = card?.querySelector('[data-action="' + field + '"]') ??
+          [...filters].find(node => node.dataset.artFilter === filter);
+        target?.focus({ preventScroll: true });
+      } catch {
+        if (atClick !== generation) return;
+        const message = 'Your artwork change couldn’t be saved. Try again.';
+        status.textContent = message;
+        onError?.(message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    button.dataset.action = field;
+    return button;
+  }
+
+  function card(item) {
+    const article = element('article', '', 'artwork-card artist-art-card');
+    article.dataset.artworkId = item.id;
+    const actions = element('div', '', 'artist-art-actions');
+    if (item.kind === 'draft' && !item.finishedAt) {
+      actions.append(actionButton('Resume', () => openDraft(item)));
+    }
+    const finish = changeButton(item.finishedAt ? 'Move to in progress' : 'Mark finished', item, 'finished',
+      () => ({ finishedAt: item.finishedAt ? null : Date.now() }));
+    const star = changeButton('Favorite', item, 'favorite', () => ({ favorite: !item.favorite }));
+    const icon = element('span', item.favorite ? '★ ' : '☆ ');
+    icon.setAttribute('aria-hidden', 'true');
+    star.prepend(icon);
+    star.setAttribute('aria-pressed', String(Boolean(item.favorite)));
+    actions.append(finish, star);
+    article.append(artworkImage(item), element('h3', pageLabel(item)),
+      element('small', item.kind === 'post' ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
+    return article;
+  }
+
+  function showGallery() {
+    for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.artFilter === filter));
+    if (!available) return;
+    const matches = artwork.filter(item => {
+      if (filter === 'favorites') return item.favorite;
+      if (filter === 'completed') return item.finishedAt;
+      return !item.finishedAt;
+    });
+    gallery.replaceChildren(...matches.map(card));
+    status.textContent = matches.length ? '' : emptyMessages[filter];
+  }
+
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      filter = button.dataset.artFilter;
+      showGallery();
+    });
+  }
+
+  function showStats(exploredBooks) {
+    const finished = artwork.filter(item => item.finishedAt).sort((a, b) => a.finishedAt - b.finishedAt);
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    const thisMonth = finished.filter(item => item.finishedAt >= monthStart && item.finishedAt < monthEnd);
+    const books = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
+    get('stat-pages').textContent = new Set(finished.map(pageKey)).size;
+    get('stat-books').textContent = books.size;
+    get('stat-favorites').textContent = artwork.filter(item => item.favorite).length;
+    get('stat-month').textContent = new Set(thisMonth.map(pageKey)).size;
+    const first = finished[0];
+    get('stat-first').textContent = first ? pageLabel(first) + ' · ' + shortDate.format(first.finishedAt) : 'No finished pictures yet';
+    const latest = artwork[0];
+    let recent = 'No artwork saved yet';
+    if (latest) {
+      const lastFinish = finished.at(-1);
+      if (lastFinish && lastFinish.finishedAt >= latest.updated) {
+        recent = 'Finished ' + pageLabel(lastFinish) + ' · ' + shortDate.format(lastFinish.finishedAt);
+      } else {
+        recent = (latest.kind === 'post' ? 'Posted ' : 'Saved ') + pageLabel(latest) + ' · ' + shortDate.format(latest.updated);
+      }
+    }
+    get('stat-recent').textContent = recent;
+  }
+
+  function render(items, exploredBooks = []) {
+    artwork = items.filter(item => item.kind === 'draft' || item.kind === 'post').sort((a, b) => b.updated - a.updated);
+    available = true;
+    showContinuation(artwork.find(item => item.kind === 'draft' && !item.finishedAt));
+    showGallery();
+    showStats(exploredBooks);
+  }
+
+  function clear() {
+    generation++;
+    available = false;
+    artwork = [];
+    continuation.replaceChildren();
+    gallery.replaceChildren();
+    status.textContent = '';
+    for (const field of ['pages', 'books', 'favorites', 'month', 'first', 'recent']) {
+      get('stat-' + field).textContent = '—';
+    }
+  }
+
+  function reset() {
+    clear();
+    filter = 'in-progress';
+    stats.open = false;
+    showGallery();
+  }
+
+  function failed() {
+    clear();
+    status.textContent = 'Your saved artwork couldn’t load. Reopen Profile to try again.';
+  }
+
+  return { render, reset, failed };
+}

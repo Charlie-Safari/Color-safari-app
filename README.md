@@ -7,22 +7,32 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 ## Run locally
 
 1. Use Node 22 or newer and run `npm ci --no-bin-links`. Disabling executable shims avoids needing symlinks on the external drive.
-2. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`, using `.env.example` for the names.
+2. Configure the dedicated Supabase project as described below.
 3. Run `npm run dev` and open http://localhost:5173. The drawing lab is at http://localhost:5173/lab/.
 
-`npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. The two Supabase variables enable existing email accounts on a given deployment. Browser sign-in and signup require localhost or HTTPS.
+`npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. Vercel serves the built app and the signup function in `api/`. Browser sign-in and signup require localhost or HTTPS.
+
+## Cross-device accounts and saves
+
+1. Open the Color Safari Supabase project’s SQL Editor. Run `supabase/migrations/202612070001_artist_sync.sql` once, then run `supabase/migrations/202612070002_signup_limits.sql` once in a fresh query. Both are transactional. They set up account-private artwork, profile data, and registration controls.
+2. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the browser, and `SUPABASE_SECRET_KEY` for the signup server. Use the same project for all three. Store the values in the ignored `.env.local` for development and in the Color Safari Vercel project's environment variables for deployment. Keep the secret server-side. Restart local development or redeploy Vercel after changing these values.
+3. Open two independent browser profiles. Create a username in the first, color a page, press **Save progress**, and sign out after the save succeeds. In the other browser, log in with the same credentials and open **Profile → Continue coloring**. Edits, favorites and the animal avatar belong to the account. A separate artist should see only their own work.
+
+The signup function registers a normalized username through Supabase Auth using an internal, non-deliverable login identifier. The user supplies a nickname and password. Keep email confirmation enabled for actual email identities. Login, saved artwork, and preferences use the authenticated artist’s identity. Cloud saves require a connection. The app downloads a smaller thumbnail for the gallery and fetches editable layers when a picture opens. If two devices edit the same revision, both versions are preserved.
+
+For older browser-only username accounts, open the original browser and site and select **Connect my earlier account and artwork** on the login form, or sign into a server account and use the transfer form in **Profile settings**. Both paths check the old account password. The transfer keeps the original work and can be retried. Earlier artwork saved under a verified Supabase account is imported from the original browser on sign-in. Once transferred, sign in on another device to reopen it.
 
 ## Entrance and sign-in
 
 **Get started** opens the easel age dial. Turn or scroll it or use the arrows. **Let’s go!** opens the username, password, confirmation, and acknowledgment form. After signup, the disco giraffe plays for seven seconds and Home opens signed in. Reduced motion uses a still giraffe for the same duration.
 
-Username accounts and their remembered sessions are stored in IndexedDB in the current browser. Passwords are verified locally using individually salted PBKDF2. These accounts work without Supabase. They stay in this browser and clear if the visitor clears site data. Profile contains sign-out.
+Supabase manages passwords and remembers the session in each browser. Sign out in Profile settings when using a shared device.
 
-The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). The local account keeps the tier and clears the exact age. The **User agreement** link shows **Coming soon** and the checkbox acknowledges that screen.
+The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). The account keeps the tier and clears the exact age. The **User agreement** link shows **Coming soon** and the checkbox acknowledges that screen.
 
 Existing Color Safari Supabase users can select **Use email instead**. A verified email login plays the skippable pencil intro, and a restored session opens Home directly. Apple and Google remain preview options.
 
-Shared username accounts need server-side signup and recovery. Implement age-appropriate consent before features collect personal information from children.
+Username account recovery is a future step. Implement age-appropriate consent before features collect personal information from children.
 
 For any future public email signup, configure custom SMTP in Supabase and verify confirmation delivery. Keep **Confirm email** enabled and set the auth Site URL to `https://www.colorsafari.app/`.
 
@@ -38,9 +48,11 @@ On either free page, switch **Reference** on to see the full-color example direc
 
 Use the page arrows to move between the two editable pages. The next page opens a blurred placeholder with **Unlock full book** and **Back to page 2**. Unlock and the two book-format buttons show **Coming soon**. The preview serves only the free pages and public cover art.
 
-**Save to drafts?** beside Post saves the current page and keeps the studio open. The studio’s X opens a Save or Wipe prompt. Save keeps the current page and any other edited pages in Profile → Drafts. Wipe discards unsaved changes. Both return to the Draw page picker.
+**Save progress** beside Post saves the current page and keeps the studio open. The studio’s X opens a Save or Wipe prompt. Save keeps the current page and any other edited pages in Profile → My artwork → In progress. Wipe discards unsaved changes. Both return to the Draw page picker.
 
-**Post to Home feed** previews the colored page under disco lights. **Edit** shows **Coming soon**. Signed-in users can publish to their local Home feed or reopen an editable save from **Profile → Drafts**. Posts and drafts are stored by account in this browser.
+**Post to Home feed** previews the colored page under disco lights. **Edit** shows **Coming soon**. Signed-in users can publish to their personal Home feed or reopen an editable save from **Profile → My artwork → In progress**. Posts and editable pages are saved privately on the server for that account.
+
+Profile opens the most recent unfinished saved picture under **Continue coloring**. Artists can mark pictures finished themselves, move them back to In progress, or star them for Favorites. Posting to Home leaves completion up to the artist. The statistics count distinct finished pages, explored books, and starred pictures. Edit profile changes the display name and animal avatar across devices. The original username still works for login.
 
 Unsaved artwork and undo history stay in the current session while switching pages. The cover and first page use the existing Color Safari jungle artwork. The second is a generated sample illustration. Physical stylus pressure, palm rejection, and sustained drawing performance still need testing on a tablet.
 

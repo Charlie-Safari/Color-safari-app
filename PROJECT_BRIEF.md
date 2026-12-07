@@ -15,9 +15,9 @@ First milestone: **one book that a user can own, color, save, reopen, and print.
 - The app project has moved to `/Volumes/LaCie/COLOR-SAFARI-APP` on LaCie.
 - GitHub remote: `https://github.com/Charlie-Safari/Color-safari-app.git`. The local `main` branch has an initial commit and tracks `origin/main`.
 - The user reports the initial push and Vercel connection are set up and has selected `colorsafari.app` as the app domain. No new live deployment or DNS check was requested for this step.
-- The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. Public signup and profile creation remain future steps.
+- The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. The username signup endpoint and private artwork migrations support cross-device accounts.
 - The Jungle Safari sample includes two free, editable pages in the full-screen Draw preview. Guests can open Explore from the entrance. Purchase buttons show Coming soon.
-- Draw includes a pencil-illustrated palette, six tools including Eraser and Water Color, and a giraffe confirmation for clearing the current page. Undo reverses the last stroke, fill, or eraser action on that page and becomes available again after another edit. Its disco-lit post preview offers Edit (Coming soon), Post, and Save draft. Posts appear on the signed-in account's local Home feed, and editable drafts reopen from Profile → Drafts in the same browser.
+- Draw includes a pencil-illustrated palette, six tools including Eraser and Water Color, and a giraffe confirmation for clearing the current page. Undo reverses the last stroke, fill, or eraser action on that page and becomes available again after another edit. Its disco-lit post preview offers Edit (Coming soon), Post, and Save progress. Posts appear on the signed-in account's Home feed, and editable drafts reopen from Profile → My artwork → In progress on a second device after sign-in.
 - The browser preview offers seven palettes in a collapsible Palette section. The spectrum slider opens by default. Other choices include Basic with black and white, 33 colors, an 88-key color piano, pastel sticks, a mixing slab, and hexadecimal entry. The Brushes section collapses independently. Full-screen drawing keeps the current medium and mode, with a color spectrum and a collapsible tool menu.
 - Both sample pages offer independent full-color and color-by-number guides. Guides start off, and the artist can use any color or medium with them enabled. Drafts and posts contain the user’s coloring only.
 - Local runtime: `npm run dev` serves sign-in at `/` and the separate drawing experiment at `/lab/`. `npm run build` prepares static output for the existing Vercel workflow.
@@ -32,10 +32,10 @@ The app is a separate project from the existing Color Safari marketing website. 
 
 ### Accounts, age entry, and library
 
-- Use Supabase for real signup/login and app data in a separate implementation step.
+- Use the dedicated Supabase project for sign-in and private account data.
 - The entrance has **Get started**, **Log in**, and **Explore free previews**. Get started opens the easel age picker, then a screen for a username, password, password confirmation, and OK checkbox. The user-agreement link shows **Coming soon**. On successful signup, the disco giraffe plays for seven seconds, then Home opens with the new browser profile signed in.
-- Username and password sign-in works in the same browser. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
-- All four tiers use the same device-local signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
+- Username and password sign-in restores the artist’s saved work across browsers. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
+- All four tiers use the same username signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
 - Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
 - Age 12 is assigned to Explorer for this pass because the requested ranges overlapped. Age-based access rules are pending. Younger tiers may have a separate feed and leave Groovy or psychedelic material out of their recommendations. The signup screens show the tier names.
 - Users have a library of books they can access, can open a book, and can flip its pages.
@@ -48,7 +48,7 @@ The app is a separate project from the existing Color Safari marketing website. 
 | 13–17 | Adventurer |
 | 18+ | Seeker |
 
-When a future form asks for personal information from someone under 18, show a parent or guardian email field and permission checkbox at that point. The current browser-local username flow has no contact field. Use verifiable parental consent before live collection where required.
+When a future form asks for personal information from someone under 18, show a parent or guardian email field and permission checkbox at that point. The current username signup flow has no contact field. Use verifiable parental consent before live collection where required.
 
 At each future under-18 card checkout, use this prompt before opening the payment provider's form. Apply the same point-of-entry pattern to a real name or delivery address where needed. Default to a payment method entered for that purchase. Revisit the checkout experience if Apple Pay or another wallet is added.
 
@@ -117,7 +117,7 @@ The first fixed bottom navigation places Draw at the center, with Home, Explore,
 | Tab | Requested behavior |
 | --- | --- |
 | **Home** | Return to the community feed. |
-| **Profile** | A circle showing the user's profile picture opens their page. Three dropdown areas: **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
+| **Profile** | A circle showing the user's profile picture opens their page. The personal profile now includes Continue coloring, a filtered artwork gallery, creative statistics, and a settings drawer. The earlier community profile outline calls for **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
 | **Explore** | Compass icon; discovery focuses on new releases while exposing the full catalog/library. |
 | **Draw** | An emphasized center easel button for quick access to individual pages. |
 | **Read** | Owned books only: open a whole book, access pages to print or draw, and read the user's completed colored version. Personalized colored-paperback ordering is future work. |
@@ -187,7 +187,7 @@ The user supplied `/Users/charliesafari/Downloads/color-safari-jungle-coloring-e
 ## Infrastructure and business decisions
 
 - The separate app repository is `Charlie-Safari/Color-safari-app`; the local folder is `/Volumes/LaCie/COLOR-SAFARI-APP`. The user reports connecting it to Vercel.
-- A dedicated Color Safari Supabase project is proposed. Do not reuse an unrelated product's database.
+- Use the dedicated Color Safari Supabase project. Do not reuse an unrelated product's database.
 - Vercel would host the browser app/admin and relevant web services. Native mobile distribution requires additional mobile build/publishing infrastructure.
 - The user favors transferring Vercel projects into a business team. No transfer is authorized as already completed by this document.
 - Business organization ownership/billing is preferred over unnecessary duplicate personal accounts. Exact GitHub, Vercel, and Supabase ownership remains to be configured.

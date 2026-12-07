@@ -8,17 +8,18 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Current small step - first-visit experience
 
-- Review the logo entrance, easel age dial, username and password form, and seven-second giraffe transition into signed-in Home. Accounts and sessions created here stay in this browser. Existing Supabase email sign-in is available under **Use email instead**. Shared username accounts and recovery remain separate.
+- Review the logo entrance, easel age dial, username and password form, and seven-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username recovery remains a separate step.
 
 ## Explore book preview
 
 - Explore and Draw open the full-screen Jungle Safari studio for the first two pages. The illustrated palette and tools support Fill, Draw, Highlight, Eraser, and a confirmed reset. Page 3 displays a blurred lock screen and a return to page 2. Purchase actions show **Coming soon**. Guests can enter from the free-preview link.
-- Review the disco-lit post preview and editable drafts under Profile. The signed-in account's posts and drafts persist in the same browser. Cross-account posting and moderation are separate shared-data work.
+- Below the sample, Explore lists the nine upcoming collections with the illustrations and order from the storefront’s “Pick a path” section.
+- Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Artists mark their own pages finished. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
 
 ## Signup and opening experience
 
-- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a browser-local account. Keep the user agreement marked Coming soon.
-- Build the consent prompt where later features request under-18 personal information. Set up server-side shared accounts, abuse controls, and password recovery before public username signup. Configure custom SMTP before public email signup.
+- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
+- Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
 - On fresh sign-in, play the pencil/logo intro and open Home. A restored session goes directly to Home.
 - New accounts start with an empty Home feed and five bottom destinations. Public signup has separate work for the user agreement and the child-account model.
 

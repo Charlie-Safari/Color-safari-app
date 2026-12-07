@@ -1,29 +1,70 @@
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
-import { listArtwork } from './artwork-store.js';
+import { createArtistSettings } from './artist-settings.js';
+import { createProfileGallery } from './profile-gallery.js';
 
-export function createWorkspace({ onLogin, onStartPage }) {
+export function createWorkspace({ onLogin, onStartPage, cloud }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
   const accountName = document.getElementById('account-name');
-  const profileInitial = document.getElementById('profile-initial');
   const guestLogin = document.getElementById('guest-login');
   const homeLogo = document.getElementById('workspace-home');
-  const deviceNote = document.getElementById('device-profile-note');
   const emptyFeed = document.getElementById('home-empty-feed');
   const feed = document.getElementById('home-artwork');
   const feedStatus = document.getElementById('home-feed-status');
-  const drafts = document.getElementById('profile-drafts');
-  const draftList = document.getElementById('profile-draft-list');
-  const draftStatus = document.getElementById('profile-drafts-status');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
   let cancelIntro = () => {};
   let signedIn = false;
   let owner;
   let artworkRevision = 0;
+  const openedBooks = new Set();
+  let draftRequest = 0;
+  const artist = createArtistSettings({
+    async onSave(preferences) {
+      const account = owner;
+      const saved = await cloud.saveArtistProfile(account, preferences);
+      if (owner === account) {
+        artist.setPreferences(saved);
+        await refreshArtwork();
+      }
+    },
+  });
+  const gallery = createProfileGallery({
+    async openDraft(item) {
+      const account = owner;
+      const request = ++draftRequest;
+      const feedback = document.getElementById('artist-gallery-status');
+      feedback.textContent = 'Opening saved picture…';
+      try {
+        const artwork = await cloud.getDrawing(account, item.id);
+        if (request !== draftRequest || account !== owner) return;
+        feedback.textContent = '';
+        bookPreview.openDraft(artwork);
+      } catch {
+        if (request === draftRequest && account === owner) feedback.textContent = 'Your picture couldn’t load. Check your connection and try again.';
+      }
+    },
+    goDraw: () => showPanel('draw', true),
+    async onChangeArtwork(id, patch) {
+      const account = owner;
+      await cloud.updateArtworkDetails(account, id, patch);
+      if (owner === account) await refreshArtwork();
+    },
+  });
   const bookPreview = createBookPreview({
     getOwner: () => owner,
+    saveArtworks: (account, items) => cloud.saveArtworks(account, items),
+    async onBookOpened(bookId) {
+      const account = owner;
+      if (!account || openedBooks.has(bookId)) return;
+      openedBooks.add(bookId);
+      try {
+        await cloud.recordBookOpened(account, bookId);
+      } catch {
+        if (account === owner) openedBooks.delete(bookId);
+      }
+    },
     onHome: () => showPanel('home', true),
     onFinish: () => showPanel('draw', true),
     onArtworkSaved(kind) {
@@ -32,7 +73,7 @@ export function createWorkspace({ onLogin, onStartPage }) {
     },
   });
 
-  function artworkCard(item) {
+  function feedCard(item) {
     const card = document.createElement('article');
     const image = document.createElement('img');
     const caption = document.createElement('p');
@@ -42,41 +83,36 @@ export function createWorkspace({ onLogin, onStartPage }) {
     image.alt = `Colored artwork from page ${item.page + 1} of Jungle Safari`;
     image.loading = 'lazy';
     caption.textContent = page;
-    if (item.kind === 'draft') {
-      const openDraft = document.createElement('button');
-      openDraft.type = 'button';
-      openDraft.className = 'secondary';
-      openDraft.textContent = 'Open draft';
-      openDraft.setAttribute('aria-label', `Open draft, ${page}`);
-      openDraft.addEventListener('click', () => bookPreview.openDraft(item));
-      card.append(image, caption, openDraft);
-    } else {
-      const name = accountName.cloneNode(true);
-      name.removeAttribute('id');
-      card.append(name, image, caption);
-    }
+    const name = document.createElement('p');
+    name.className = 'username';
+    name.style.color = accountName.style.color;
+    name.textContent = accountName.textContent;
+    card.append(name, image, caption);
     return card;
   }
 
   async function refreshArtwork(action) {
     const revision = ++artworkRevision;
     try {
-      const items = await listArtwork(owner);
+      const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner)]);
       if (revision !== artworkRevision) return;
-      feed.replaceChildren(...items.filter(item => item.kind === 'post').map(artworkCard));
-      draftList.replaceChildren(...items.filter(item => item.kind === 'draft').map(artworkCard));
+      artist.setPreferences(profile);
+      gallery.render(items, profile?.exploredBooks);
+      feed.replaceChildren(...items.filter(item => item.kind === 'post').map(feedCard));
       feed.hidden = !feed.childElementCount;
       emptyFeed.hidden = !feed.hidden;
-      draftStatus.textContent = draftList.childElementCount ? '' : 'No drafts yet.';
       feedStatus.textContent = action === 'post' ? 'Posted to Home.' : '';
     } catch {
       if (revision !== artworkRevision) return;
-      draftStatus.textContent = 'Your drafts couldn’t load.';
+      gallery.failed();
+      artist.failed();
       feedStatus.textContent = 'Your posts couldn’t load.';
     }
   }
 
   function showPanel(destination, focus) {
+    draftRequest++;
+    if (destination === 'profile' && owner) void refreshArtwork();
     for (const button of buttons) {
       if (button.dataset.destination === destination) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -119,20 +155,15 @@ export function createWorkspace({ onLogin, onStartPage }) {
     signedIn = false;
     owner = undefined;
     artworkRevision += 1;
+    draftRequest++;
     feed.replaceChildren();
-    draftList.replaceChildren();
-    drafts.open = false;
+    gallery.reset();
+    artist.reset();
+    openedBooks.clear();
     emptyFeed.hidden = false;
     feed.hidden = true;
     feedStatus.textContent = '';
-    draftStatus.textContent = 'No drafts yet.';
     guestLogin.hidden = true;
-    deviceNote.hidden = true;
-    accountName.textContent = '';
-    accountName.hidden = true;
-    accountName.style.removeProperty('color');
-    profileInitial.textContent = '';
-    profileInitial.hidden = true;
   }
 
   function open(user, { animate = false, focus = false, provider, destination = 'home' } = {}) {
@@ -141,18 +172,8 @@ export function createWorkspace({ onLogin, onStartPage }) {
     if (user?.id && provider) owner = `${provider}:${user.id}`;
     homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;
-    deviceNote.hidden = !signedIn || provider !== 'device';
-    const { username, username_color: color } = user?.user_metadata ?? {};
-    const name = typeof username === 'string' ? username.trim().slice(0, 40) : '';
-    if (name) {
-      accountName.textContent = name;
-      accountName.hidden = false;
-      if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) accountName.style.color = color;
-      const initial = Array.from(name)[0].toUpperCase();
-      profileInitial.textContent = initial;
-      profileInitial.hidden = false;
-    }
-    if (owner) void refreshArtwork();
+    if (user) artist.setUser(user);
+    if (owner && destination !== 'profile') void refreshArtwork();
 
     function revealWorkspace() {
       intro.hidden = true;
@@ -176,5 +197,6 @@ export function createWorkspace({ onLogin, onStartPage }) {
     open,
     close,
     isOpen: () => !workspace.hidden || !intro.hidden,
+    refreshArtwork,
   };
 }

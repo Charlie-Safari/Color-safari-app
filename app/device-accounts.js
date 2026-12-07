@@ -1,21 +1,8 @@
-// These profiles and sessions belong to this browser. They are not Supabase identities.
+// Read-only access to username accounts created by the browser-only preview.
+import { normalizeUsername } from './username-identity.js';
+
 const databaseName = 'color-safari-device-accounts';
-const iterations = 600_000;
-const tiers = new Set(['kinder', 'explorer', 'adventurer', 'seeker']);
-
-function accountError(code) {
-  return Object.assign(new Error(code), { code });
-}
-
-function normalizeUsername(value) {
-  if (typeof value !== 'string') throw accountError('invalid_username');
-  const username = value.normalize('NFKC');
-  const display = username.trim();
-  if (display.length < 3 || display.length > 40 || /[@\p{Cc}\p{Cf}]/u.test(username)) {
-    throw accountError('invalid_username');
-  }
-  return { display, key: display.toLowerCase().normalize('NFKC') };
-}
+const accountError = code => Object.assign(new Error(code), { code });
 
 function validPassword(value) {
   return typeof value === 'string' && value.length >= 8 && value.length <= 128;
@@ -43,6 +30,7 @@ function matchesVerifier(actual, expected) {
 function publicProfile(record) {
   return {
     id: record.id,
+    created_at: record.createdAt,
     user_metadata: {
       username: record.username,
       username_color: record.color,
@@ -86,79 +74,23 @@ async function readAccount(database, key) {
   return request.result;
 }
 
-export function createDeviceAccounts() {
-  return {
-    async create({ username, password, color, tier }) {
-      const { display, key } = normalizeUsername(username);
-      if (!validPassword(password)) throw accountError('weak_password');
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const verifier = await deriveVerifier(password, salt, iterations);
-      const record = {
-        id: crypto.randomUUID(),
-        key,
-        username: display,
-        color: typeof color === 'string' && /^#[\da-f]{6}$/i.test(color) ? color : '#244b38',
-        tier: tiers.has(tier) ? tier : undefined,
-        salt,
-        verifier,
-        iterations,
-      };
+export function hasLegacyAccounts() {
+  return withDatabase(async database => {
+    const tx = database.transaction('accounts');
+    const request = tx.objectStore('accounts').count();
+    await completed(tx);
+    return request.result > 0;
+  });
+}
 
-      try {
-        await withDatabase(async database => {
-          const transaction = database.transaction(['accounts', 'session'], 'readwrite');
-          transaction.objectStore('accounts').add(record);
-          transaction.objectStore('session').put(key, 'active');
-          await completed(transaction);
-        });
-      } catch (error) {
-        if (error?.name === 'ConstraintError') throw accountError('username_taken');
-        throw error;
-      }
-      return publicProfile(record);
-    },
-
-    async signIn(username, password) {
-      let key;
-      try {
-        ({ key } = normalizeUsername(username));
-      } catch {
-        throw accountError('invalid_credentials');
-      }
-      if (!validPassword(password)) throw accountError('invalid_credentials');
-
-      return withDatabase(async database => {
-        const record = await readAccount(database, key);
-        if (!record) throw accountError('invalid_credentials');
-        const verifier = await deriveVerifier(password, record.salt, record.iterations);
-        if (!matchesVerifier(verifier, record.verifier)) throw accountError('invalid_credentials');
-
-        const transaction = database.transaction('session', 'readwrite');
-        transaction.objectStore('session').put(key, 'active');
-        await completed(transaction);
-        return publicProfile(record);
-      });
-    },
-
-    async restore() {
-      return withDatabase(async database => {
-        const transaction = database.transaction(['accounts', 'session']);
-        const session = transaction.objectStore('session').get('active');
-        let account;
-        session.onsuccess = () => {
-          if (session.result !== undefined) account = transaction.objectStore('accounts').get(session.result);
-        };
-        await completed(transaction);
-        return account?.result ? publicProfile(account.result) : null;
-      });
-    },
-
-    async signOut() {
-      await withDatabase(async database => {
-        const transaction = database.transaction('session', 'readwrite');
-        transaction.objectStore('session').delete('active');
-        await completed(transaction);
-      });
-    },
-  };
+export async function verifyLegacyAccount(username, password) {
+  if (!validPassword(password)) throw accountError('invalid_credentials');
+  const { key } = normalizeUsername(username);
+  return withDatabase(async database => {
+    const record = await readAccount(database, key);
+    if (!record) throw accountError('invalid_credentials');
+    const verifier = await deriveVerifier(password, record.salt, record.iterations);
+    if (!matchesVerifier(verifier, record.verifier)) throw accountError('invalid_credentials');
+    return publicProfile(record);
+  });
 }

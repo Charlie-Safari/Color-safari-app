@@ -1,19 +1,25 @@
+// Read existing previews for transfer into an authenticated server account.
 let database;
 
 function openDatabase() {
   if (database) return database;
   database = new Promise((resolve, reject) => {
-    const request = indexedDB.open('color-safari-artwork', 1);
-    request.onupgradeneeded = () => {
-      const artwork = request.result.createObjectStore('artwork', { keyPath: ['owner', 'id'] });
-      artwork.createIndex('owner', 'owner');
+    const request = indexedDB.open('color-safari-artwork', 2);
+    request.onupgradeneeded = event => {
+      const db = request.result;
+      if (event.oldVersion < 1) {
+        const artwork = db.createObjectStore('artwork', { keyPath: ['owner', 'id'] });
+        artwork.createIndex('owner', 'owner');
+      }
+      db.createObjectStore('artists', { keyPath: 'owner' });
     };
     request.onsuccess = () => {
-      request.result.onversionchange = () => {
-        request.result.close();
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
         database = undefined;
       };
-      resolve(request.result);
+      resolve(db);
     };
     request.onerror = () => reject(request.error);
   }).catch(error => {
@@ -23,37 +29,35 @@ function openDatabase() {
   return database;
 }
 
-async function transact(mode, operation) {
-  const db = await openDatabase();
+function result(request) {
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction('artwork', mode);
-    let request;
-    try {
-      request = operation(transaction.objectStore('artwork'));
-    } catch (error) {
-      transaction.abort();
-      reject(error);
-      return;
-    }
-    transaction.oncomplete = () => resolve(request.result);
-    transaction.onabort = () => reject(transaction.error ?? request.error);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
   });
+}
+
+async function transact(storeName, mode, operation) {
+  const db = await openDatabase();
+  const tx = db.transaction(storeName, mode);
+  const completion = new Promise((resolve, reject) => {
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error ?? new Error('Local storage transaction was interrupted.'));
+  });
+  try {
+    const [value] = await Promise.all([operation(tx.objectStore(storeName)), completion]);
+    return value;
+  } catch (error) {
+    try { tx.abort(); } catch { /* The transaction already ended. */ }
+    throw error;
+  }
 }
 
 export async function listArtwork(owner) {
   if (!owner) return [];
-  const items = await transact('readonly', store => store.index('owner').getAll(owner));
+  const items = await transact('artwork', 'readonly', store => result(store.index('owner').getAll(owner)));
   return items.sort((first, second) => second.updated - first.updated);
 }
 
-export async function saveArtworks(owner, items) {
-  if (!owner || !items.length) throw new Error('An account and artwork are required.');
-  const updated = Date.now();
-  const records = items.map(item => ({ ...item, owner, id: item.id ?? crypto.randomUUID(), updated }));
-  await transact('readwrite', store => {
-    let request;
-    for (const record of records) request = store.put(record);
-    return request;
-  });
-  return records;
+export function getArtistProfile(owner) {
+  return transact('artists', 'readonly', store => result(store.get(owner)));
 }

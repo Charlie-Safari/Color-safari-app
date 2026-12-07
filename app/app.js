@@ -1,5 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { createDeviceAccounts } from './device-accounts.js';
+import { hasLegacyAccounts, verifyLegacyAccount } from './device-accounts.js';
+import { createCloudArtwork } from './cloud-artwork.js';
+import { usernameEmail } from './username-identity.js';
+import { createLegacyTransfer, importArchive } from './legacy-transfer.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
 
@@ -26,15 +29,21 @@ const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
 const signupLoading = $('signup-loading');
 const signupLoadingArt = $('signup-loading-art');
-const deviceAccounts = createDeviceAccounts();
-const workspace = createWorkspace({ onLogin: () => showLogin(true), onStartPage: restartEntrance });
 const config = __SUPABASE_CONFIG__;
+const client = config && window.isSecureContext ? createClient(config.url, config.publishableKey, {
+  auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true },
+}) : null;
+const auth = client?.auth;
+const cloud = client && createCloudArtwork(client);
+const workspace = createWorkspace({ cloud, onLogin: () => showLogin(true), onStartPage: restartEntrance });
+const transfer = createLegacyTransfer({ cloud, getOwner: () => currentUser && 'supabase:' + currentUser.id, onImported: workspace.refreshArtwork });
+const connectLegacy = $('connect-legacy');
 
 let busy = false;
 let signoutRevision = 0;
-let auth;
 let emailLogin = false;
-let accountProvider;
+let currentUser;
+let legacyAvailable = false;
 let signupLoadingTimer;
 let welcomePlaying = false;
 
@@ -67,7 +76,7 @@ async function playWelcome() {
 }
 
 function syncLoginFields() {
-  const unavailable = busy || !window.isSecureContext || (emailLogin && !auth);
+  const unavailable = busy || !auth;
   for (const control of [emailField, passwordField, passwordToggle, loginButton]) {
     control.disabled = unavailable;
   }
@@ -79,6 +88,7 @@ function setBusy(value) {
     control.disabled = value;
   }
   syncLoginFields();
+  connectLegacy.disabled = value || !auth;
   loginForm.setAttribute('aria-busy', String(value));
   signup.setBusy(value);
 }
@@ -108,11 +118,13 @@ function setLoginMode(useEmail) {
   emailField.placeholder = useEmail ? 'explorer@example.com' : 'Your username';
   loginModeToggle.textContent = useEmail ? 'Use username instead' : 'Use email instead';
   usernameLoginNote.hidden = useEmail;
+  connectLegacy.hidden = useEmail || !legacyAvailable;
   syncLoginFields();
 }
 
 function showLanding(focus = false) {
-  accountProvider = undefined;
+  currentUser = undefined;
+  transfer.reset();
   workspace.close();
   signup.reset();
   loginForm.reset();
@@ -131,7 +143,8 @@ function restartEntrance() {
 }
 
 function showLogin(focus = false, useEmail = false) {
-  accountProvider = undefined;
+  currentUser = undefined;
+  transfer.reset();
   workspace.close();
   signup.reset();
   entrance.hidden = false;
@@ -142,17 +155,31 @@ function showLogin(focus = false, useEmail = false) {
   if (focus) loginView.querySelector('h1').focus();
 }
 
-function openWorkspace(user, { provider, ...options } = {}) {
-  accountProvider = provider;
+function openWorkspace(user, options = {}) {
+  transfer.reset();
+  currentUser = user;
   loginForm.reset();
   showPassword(false);
   signup.reset();
   entrance.hidden = true;
-  workspace.open(user, { ...options, provider });
+  workspace.open(user, { ...options, provider: user ? 'supabase' : undefined });
+  if (!user) return;
+  if (legacyAvailable) transfer.show();
+
+  // Old Supabase saves already belonged to this verified UUID in this browser.
+  const owner = 'supabase:' + user.id;
+  void importArchive(cloud, owner, owner).then(imported => {
+    if (imported && currentUser?.id === user.id) return workspace.refreshArtwork();
+  }).catch(() => {
+    if (currentUser?.id === user.id) {
+      $('workspace-status').textContent = 'Earlier saves on this device couldn’t transfer. Sign in again here to retry.';
+    }
+  });
 }
 
 function loginError(error, withEmail) {
   switch (error.code) {
+    case 'invalid_username':
     case 'invalid_credentials': return withEmail
       ? 'Check your email and password and try again.'
       : 'Check your username and password and try again.';
@@ -164,10 +191,12 @@ function loginError(error, withEmail) {
 
 function signupError(error) {
   switch (error.code) {
-    case 'username_taken': return 'That username is already used in this browser. Choose another or log in.';
+    case 'username_taken': return 'That username is already taken. Choose another or log in.';
     case 'invalid_username': return 'Choose a nickname of 3 to 40 characters without an @ sign.';
     case 'weak_password': return 'Use a password with 8 to 128 characters.';
-    default: return 'We couldn’t save your account in this browser. Check that site storage is allowed and try again.';
+    case 'rate_limit': return 'Too many signup attempts. Please try again later.';
+    case 'unavailable': return 'Account creation is unavailable right now. Please try again later.';
+    default: return 'We couldn’t create your account. Check your connection and try again.';
   }
 }
 
@@ -175,6 +204,25 @@ async function verifiedUser(auth) {
   const { data, error } = await auth.getUser();
   if (error || !data.user) throw error ?? new Error('Missing authenticated user');
   return data.user;
+}
+
+async function registerUsername(credentials) {
+  const response = await fetch('/api/username-signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials),
+  });
+  if (!response.ok) {
+    const { code } = await response.json().catch(() => ({}));
+    throw Object.assign(new Error('Registration failed.'), { code: code ?? 'unavailable' });
+  }
+}
+
+async function signIn(identity, password, withEmail = false) {
+  const email = withEmail ? identity : await usernameEmail(identity);
+  const { error } = await auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return verifiedUser(auth);
 }
 
 const signup = createSignup({
@@ -197,14 +245,17 @@ const signup = createSignup({
       showStatus('Open the app on localhost or HTTPS to create an account.', true);
       return;
     }
+    if (!auth) { showStatus('Online accounts are unavailable right now.', true); return; }
+    const revision = signoutRevision;
     setBusy(true);
     showStatus('Creating your account…');
     prepareGiraffe();
     try {
-      const user = await deviceAccounts.create(credentials);
+      await registerUsername(credentials);
+      const user = await signIn(credentials.username, credentials.password);
       showStatus();
       await playWelcome();
-      openWorkspace(user, { provider: 'device', focus: true });
+      if (revision === signoutRevision) openWorkspace(user, { focus: true });
     } catch (error) {
       showStatus(signupError(error), true);
     } finally {
@@ -215,7 +266,7 @@ const signup = createSignup({
 
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (busy || !window.isSecureContext || (emailLogin && !auth) || !loginForm.reportValidity()) return;
+  if (busy || !auth || !loginForm.reportValidity()) return;
   const withEmail = emailLogin;
   const revision = signoutRevision;
   setBusy(true);
@@ -224,15 +275,8 @@ loginForm.addEventListener('submit', async event => {
   showStatus('Logging in…');
   try {
     const identity = emailField.value.trim();
-    if (withEmail) {
-      const { error } = await auth.signInWithPassword({ email: identity, password: passwordField.value });
-      if (error) throw error;
-      const user = await verifiedUser(auth);
-      if (revision === signoutRevision) openWorkspace(user, { animate: true, provider: 'supabase' });
-    } else {
-      const user = await deviceAccounts.signIn(identity, passwordField.value);
-      openWorkspace(user, { provider: 'device', focus: true });
-    }
+    const user = await signIn(identity, passwordField.value, withEmail);
+    if (revision === signoutRevision) openWorkspace(user, { animate: withEmail, focus: true });
     showStatus();
   } catch (error) {
     showStatus(loginError(error, withEmail), true);
@@ -245,24 +289,50 @@ loginForm.addEventListener('submit', async event => {
   }
 });
 
+connectLegacy.addEventListener('click', async () => {
+  if (busy || !auth || !loginForm.reportValidity()) return;
+  const revision = signoutRevision;
+  const password = passwordField.value;
+  setBusy(true);
+  showStatus('Connecting your earlier account…');
+  try {
+    const legacy = await verifyLegacyAccount(emailField.value, password);
+    const { username, username_color: color, signup_age_tier: tier } = legacy.user_metadata;
+    try {
+      await registerUsername({ username, password, color, tier });
+    } catch (error) {
+      if (error.code !== 'username_taken') throw error;
+    }
+    const user = await signIn(username, password);
+    if (revision !== signoutRevision) return;
+    openWorkspace(user, { destination: 'profile', focus: true });
+    await importArchive(cloud, 'supabase:' + user.id, 'device:' + legacy.id);
+    if (currentUser?.id !== user.id) return;
+    await workspace.refreshArtwork();
+    showStatus('Your earlier work is now in this account.');
+  } catch (error) {
+    if (revision !== signoutRevision) return;
+    const message = currentUser ? 'Your account is connected. Open Profile settings to retry the artwork transfer.'
+      : error.code === 'invalid_credentials' ? 'Check your earlier username and password. If the online username belongs to another account, create a new username and import your work from Profile settings.'
+      : signupError(error);
+    showStatus(message, true);
+  } finally {
+    passwordField.value = '';
+    setBusy(false);
+  }
+});
+
 signoutButton.addEventListener('click', async () => {
-  if (busy || !accountProvider) return;
-  const withEmail = accountProvider === 'supabase';
+  if (busy || !currentUser) return;
   setBusy(true);
   showStatus('Signing out…');
   try {
-    if (withEmail) {
-      const { error } = await auth.signOut({ scope: 'local' });
-      if (error) throw error;
-    } else {
-      await deviceAccounts.signOut();
-    }
-    if (workspace.isOpen()) showLogin(true, withEmail);
+    const { error } = await auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    if (workspace.isOpen()) showLogin(true);
     showStatus();
   } catch {
-    showStatus(workspace.isOpen()
-      ? 'We couldn’t sign you out. Try again.'
-      : 'Signed out in this browser. Supabase couldn’t confirm session revocation.', true);
+    showStatus('We couldn’t confirm sign-out. Please try again.', true);
   } finally {
     setBusy(false);
   }
@@ -294,16 +364,11 @@ async function restoreSession() {
         emailSessionFailed = true;
       }
     }
-    const user = await deviceAccounts.restore();
-    if (user) {
-      stopSignupLoading();
-      openWorkspace(user, { provider: 'device' });
-      showStatus();
-    } else if (isAuthCallback) {
+    if (isAuthCallback) {
       showLogin(true, true);
       showStatus('Log in with your email and password after confirming your address.');
     } else {
-      showStatus(emailSessionFailed ? 'We couldn’t restore your email session. Please log in again.' : '', emailSessionFailed);
+      showStatus(emailSessionFailed ? 'We couldn’t restore your session. Please log in again.' : !auth ? 'Online accounts are unavailable right now.' : '', emailSessionFailed);
     }
   } catch {
     showStatus('We couldn’t restore your session. Please log in again.', true);
@@ -345,16 +410,18 @@ exploreAsGuest.addEventListener('click', () => {
 if (!window.isSecureContext) {
   showStatus('Open the app on localhost or HTTPS to sign in.', true);
 } else {
-  if (config) {
-    auth = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true },
-    }).auth;
-    auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT') {
-        signoutRevision += 1;
-        if (accountProvider === 'supabase') showLogin(true, true);
+  if (auth) {
+    auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && currentUser && session?.user.id !== currentUser.id)) {
+        signoutRevision++;
+        if (currentUser) showLogin(true);
       }
     });
   }
+  void hasLegacyAccounts().then(found => {
+    legacyAvailable = found;
+    connectLegacy.hidden = !found || emailLogin;
+    if (found && currentUser) transfer.show();
+  }).catch(() => {});
   void restoreSession();
 }

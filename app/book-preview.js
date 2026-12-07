@@ -2,14 +2,13 @@ import { createDrawEngine } from './draw-engine.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
-import { saveArtworks } from './artwork-store.js';
 
 const freePages = [
   { image: 'assets/jungle-sample.jpg', description: 'Jungle hide-and-seek coloring page' },
   { image: 'assets/canopy-sample.jpg', description: 'Toucan by the stream coloring page' },
 ];
 
-export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }) {
+export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBookOpened, onHome, onFinish }) {
   const get = id => document.getElementById(id);
   const studio = get('draw-studio');
   const closeStudio = get('studio-close');
@@ -129,16 +128,17 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
       if (draft) {
         const restored = await engine.restore(draft.drawing);
         if (request !== pageRequest || !restored) return;
-        session.draftIds.set(target, draft.id);
+        session.draftIds.set(target, { id: draft.id, revision: draft.revision });
       }
       ready = true;
       canvas.hidden = false;
       guides.setPage(page.image);
+      onBookOpened('jungle-safari');
       status.hidden = true;
       updateControls();
     } catch {
       if (request !== pageRequest) return;
-      status.textContent = draft ? 'This draft couldn’t load.' : 'This page couldn’t load.';
+      status.textContent = draft ? 'This saved picture couldn’t load.' : 'This page couldn’t load.';
       if (retry) retry.hidden = Boolean(draft);
     }
   }
@@ -195,7 +195,8 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
   }
 
   function openDraft(draft) {
-    if (session?.draftIds.get(draft.page) === draft.id) {
+    const open = session?.draftIds.get(draft.page);
+    if (open?.id === draft.id && (session.changed.has(draft.page) || open.revision === draft.revision)) {
       openPage(draft.page);
     } else if (session?.changed.has(draft.page)) {
       // Replacing this page from a draft would overwrite the current edits.
@@ -219,10 +220,10 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
     if (!ready) return;
     const drawing = engine.snapshot();
     if (!drawing) return;
-    composer = drawing;
+    composer = { ...drawing, postId: crypto.randomUUID() };
     postArt.src = drawing.art;
     postCaption.textContent = `Jungle Safari · Page ${index + 1}`;
-    postStatus.textContent = getOwner() ? '' : 'Log in to post or save a draft.';
+    postStatus.textContent = getOwner() ? '' : 'Log in to post or save your progress.';
     setComposerBusy(false);
     postDialog.showModal();
   }
@@ -232,7 +233,7 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
     finishStroke();
     nextDraft = draft;
     if (!freePages[index]) void showPage(session.page);
-    exitStatus.textContent = !getOwner() ? 'Log in to save a draft.'
+    exitStatus.textContent = !getOwner() ? 'Log in to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
     updateControls();
     exitDialog.showModal();
@@ -268,7 +269,7 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
     const feedback = source === 'exit' ? exitStatus : source === 'studio' ? draftStatus : postStatus;
     const owner = getOwner();
     if (!owner) {
-      feedback.textContent = 'Log in to post or save a draft.';
+      feedback.textContent = 'Log in to post or save your progress.';
       return;
     }
     if (!session || !ready || writing) return;
@@ -282,10 +283,13 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
       const items = Array.from(pages, page => {
         const drawing = source === 'composer' ? composer : engine.snapshot(freePages[page].image);
         if (!drawing) throw new Error('The artwork is unavailable.');
-        const item = { kind, page, art: drawing.art };
+        const item = { kind, bookId: 'jungle-safari', page, art: drawing.art };
         if (kind === 'draft') {
-          item.id = active.draftIds.get(page);
+          if (!active.draftIds.has(page)) active.draftIds.set(page, { id: crypto.randomUUID() });
+          Object.assign(item, active.draftIds.get(page));
           item.drawing = { ink: drawing.ink, fills: drawing.fills };
+        } else {
+          item.id = composer.postId;
         }
         return item;
       });
@@ -293,10 +297,12 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
       if (active !== session || owner !== getOwner()) return;
       if (kind === 'draft') {
         for (const record of saved) {
-          active.draftIds.set(record.page, record.id);
+          active.draftIds.set(record.page, { id: record.id, revision: record.revision });
           active.changed.delete(record.page);
         }
-        feedback.textContent = 'Saved to Profile → Drafts.';
+        feedback.textContent = saved.some(record => record.forked)
+          ? 'Saved a separate version. This picture was also edited on another device.'
+          : 'Progress saved to your account.';
       } else {
         postDialog.close();
         studio.close();
@@ -305,7 +311,7 @@ export function createBookPreview({ getOwner, onArtworkSaved, onHome, onFinish }
       if (source === 'exit') finishSession();
     } catch {
       if (active === session) feedback.textContent = kind === 'draft'
-        ? 'This draft couldn’t be saved. Try again.'
+        ? 'Your progress couldn’t be saved. Try again.'
         : 'This post couldn’t be saved. Try again.';
     } finally {
       if (active === session) {
