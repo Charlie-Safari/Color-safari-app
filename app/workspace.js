@@ -121,7 +121,6 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       panel.hidden = panel.dataset.panel !== destination;
       if (panel.hidden) continue;
       const heading = panel.querySelector('h1');
-      document.title = `${destination === 'home' ? 'Home' : heading.textContent} · Color Safari`;
       if (focus) {
         window.scrollTo(0, 0);
         heading.focus({ preventScroll: true });
@@ -187,7 +186,6 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
     }
 
     intro.hidden = false;
-    document.title = 'Color Safari';
     window.scrollTo(0, 0);
     intro.querySelector('button').focus({ preventScroll: true });
     cancelIntro = playIntro(intro, revealWorkspace);

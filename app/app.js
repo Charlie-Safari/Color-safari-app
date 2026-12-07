@@ -132,7 +132,6 @@ function showLanding(focus = false) {
   entrance.hidden = false;
   landing.hidden = false;
   loginView.hidden = true;
-  document.title = 'Color Safari';
   if (focus) $('get-started').focus();
 }
 
@@ -151,7 +150,6 @@ function showLogin(focus = false, useEmail = false) {
   landing.hidden = true;
   loginView.hidden = false;
   setLoginMode(useEmail);
-  document.title = 'Log in · Color Safari';
   if (focus) loginView.querySelector('h1').focus();
 }
 
@@ -231,7 +229,6 @@ const signup = createSignup({
     loginView.hidden = true;
     loginForm.reset();
     showPassword(false);
-    document.title = 'Create an account · Color Safari';
     showStatus();
   },
   onBack(fromLanding) {
