@@ -46,10 +46,14 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
   const layout = studio.querySelector('.studio-layout');
   const enter = studio.querySelector('#studio-fullscreen');
   const controls = studio.querySelector('#studio-focus-controls');
-  const exit = controls.querySelector('#studio-fullscreen-exit');
+  const exits = controls.querySelectorAll('[data-exit-fullscreen]');
   const spectrumInput = controls.querySelector('#studio-spectrum');
   const toggle = controls.querySelector('#studio-mini-toggle');
   const menu = controls.querySelector('#studio-mini-menu');
+  const palettes = studio.querySelector('#studio-palettes');
+  const paletteHome = palettes.parentElement;
+  const paletteDrawer = menu.querySelector('#studio-mini-palettes');
+  const paletteSlot = paletteDrawer.querySelector('.studio-section-content');
   connectTools(studio, 'brush', onTool);
   connectTools(studio, 'mode', onTool);
   let active = false;
@@ -57,6 +61,7 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
   const setColor = connectSpectrum(spectrumInput, onColor);
 
   function showMenu(open) {
+    if (!open) paletteDrawer.open = false;
     menu.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.title = open ? 'Hide drawing tools' : 'Show drawing tools';
@@ -68,6 +73,7 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
     finishStroke();
     active = false;
     showMenu(false);
+    paletteHome.prepend(palettes);
     studio.classList.remove('is-immersive');
     controls.hidden = true;
     if (document.fullscreenElement === layout) document.exitFullscreen().catch(() => {});
@@ -78,6 +84,8 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
     if (active) return;
     finishStroke();
     active = true;
+    // Move the existing controls so the selected palette, hex input and mixed pigments travel together.
+    paletteSlot.append(palettes);
     studio.classList.add('is-immersive');
     controls.hidden = false;
     spectrumInput.focus({ preventScroll: true });
@@ -96,6 +104,6 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
     if (wasNative && !nativeActive) leave();
   });
   toggle.addEventListener('click', () => showMenu(menu.hidden));
-  exit.addEventListener('click', () => leave());
+  for (const exit of exits) exit.addEventListener('click', () => leave());
   return { setColor, leave, isActive: () => active };
 }

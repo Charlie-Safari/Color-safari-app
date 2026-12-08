@@ -453,39 +453,48 @@
         </div>
       </div>
       <aside id="studio-tools" class="studio-tools" aria-label="Coloring tools">
-        <button type="button" id="studio-undo" class="studio-undo" aria-label="Undo the last edit" title="Undo the last edit" disabled>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
-        </button>
-        <details class="studio-toolbox" id="studio-palette-section" open>
-          <summary>Palette</summary>
-          <div class="studio-section-content">
-            <div id="studio-palettes" class="studio-palette"></div>
-            <section id="studio-guides" aria-label="Drawing guides" hidden></section>
-          </div>
-        </details>
-        <details class="studio-toolbox" id="studio-brush-section" open>
-          <summary>Brushes</summary>
-          <div class="studio-section-content">
-            <div class="studio-brushes" role="group" aria-label="Brushes">
-              <button type="button" data-studio-brush="pencil" aria-pressed="true"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pencil</span></button>
-              <button type="button" data-studio-brush="paint" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Paint</span></button>
-              <button type="button" data-studio-brush="watercolor" aria-label="Water Color" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Water<br>Color</span></button>
-              <button type="button" data-studio-brush="pen" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pen</span></button>
-              <button type="button" data-studio-brush="crayon" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Crayon</span></button>
-              <button type="button" data-studio-brush="eraser" aria-pressed="false"><span class="studio-brush-icon"><span class="studio-brush-label">Eraser</span></span></button>
-            </div>
-            <div class="studio-modes" role="group" aria-label="Coloring mode">
-              <button type="button" data-studio-mode="fill" aria-pressed="true">Fill</button>
-              <button type="button" data-studio-mode="draw" aria-pressed="false">Draw</button>
-              <button type="button" data-studio-mode="highlight" aria-pressed="false">Highlight</button>
+        <button type="button" id="studio-tools-toggle" class="secondary" aria-expanded="false" aria-controls="studio-tool-drawer">Tools</button>
+        <div id="studio-tool-drawer">
+          <div class="studio-view-actions">
+            <button type="button" id="studio-undo" class="studio-undo" aria-label="Undo the last edit" title="Undo the last edit" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
+            </button>
+            <div class="studio-zoom-buttons" role="group" aria-label="Page zoom">
+              <button type="button" class="studio-undo" data-page-zoom="out" aria-label="Zoom out" title="Zoom out · Hold Space and drag to pan" disabled>−</button>
+              <button type="button" class="studio-undo" data-page-zoom="in" aria-label="Zoom in" title="Zoom in · Hold Space and drag to pan" disabled>+</button>
             </div>
           </div>
-        </details>
-        <button id="studio-refresh" class="studio-refresh" type="button" aria-haspopup="dialog" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7m2-14v7h-7"/></svg>
-          Refresh
-        </button>
-        <div>
+          <details class="studio-toolbox" id="studio-palette-section" open>
+            <summary>Palette</summary>
+            <div class="studio-section-content">
+              <div id="studio-palettes" class="studio-palette"></div>
+              <section id="studio-guides" aria-label="Drawing guides" hidden></section>
+            </div>
+          </details>
+          <details class="studio-toolbox" id="studio-brush-section" open>
+            <summary>Brushes</summary>
+            <div class="studio-section-content">
+              <div class="studio-brushes" role="group" aria-label="Brushes">
+                <button type="button" data-studio-brush="pencil" aria-pressed="true"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pencil</span></button>
+                <button type="button" data-studio-brush="paint" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Paint</span></button>
+                <button type="button" data-studio-brush="watercolor" aria-label="Water Color" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Water<br>Color</span></button>
+                <button type="button" data-studio-brush="pen" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Pen</span></button>
+                <button type="button" data-studio-brush="crayon" aria-pressed="false"><span class="studio-brush-icon" aria-hidden="true"></span><span class="studio-brush-label">Crayon</span></button>
+                <button type="button" data-studio-brush="eraser" aria-pressed="false"><span class="studio-brush-icon"><span class="studio-brush-label">Eraser</span></span></button>
+              </div>
+              <div class="studio-modes" role="group" aria-label="Coloring mode">
+                <button type="button" data-studio-mode="fill" aria-pressed="true">Fill</button>
+                <button type="button" data-studio-mode="draw" aria-pressed="false">Draw</button>
+                <button type="button" data-studio-mode="highlight" aria-pressed="false">Highlight</button>
+              </div>
+            </div>
+          </details>
+          <button id="studio-refresh" class="studio-refresh" type="button" aria-haspopup="dialog" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7m2-14v7h-7"/></svg>
+            Clean page
+          </button>
+        </div>
+        <div class="studio-actions-footer">
           <div class="studio-save-actions">
             <button id="studio-share" type="button" class="primary studio-share" aria-haspopup="dialog" disabled>Post to Home feed</button>
             <button id="studio-save-direct" type="button" class="secondary" disabled>Save progress</button>
@@ -494,18 +503,29 @@
         </div>
       </aside>
       <div id="studio-focus-controls" class="studio-focus-controls" hidden>
+        <button type="button" class="studio-corner-exit" data-exit-fullscreen aria-label="Exit full screen" title="Exit full screen">
+          <span aria-hidden="true">×</span>
+        </button>
         <div id="studio-mini-menu" class="studio-mini-menu" hidden>
           <div class="studio-mini-group" role="group" aria-label="Medium" data-mini-group="brush"></div>
           <div class="studio-mini-group" role="group" aria-label="Coloring mode" data-mini-group="mode"></div>
+          <details id="studio-mini-palettes" class="studio-toolbox">
+            <summary>Palettes</summary>
+            <div class="studio-section-content"></div>
+          </details>
           <div id="studio-mini-guides" hidden></div>
         </div>
         <div class="studio-focus-bar">
-          <button type="button" id="studio-fullscreen-exit" class="focus-circle" aria-label="Exit full screen" title="Exit full screen">
+          <button type="button" id="studio-fullscreen-exit" data-exit-fullscreen class="focus-circle" aria-label="Exit full screen" title="Exit full screen">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg>
           </button>
           <button type="button" id="studio-fullscreen-undo" class="focus-circle" aria-label="Undo the last edit" title="Undo the last edit" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
           </button>
+          <div class="studio-zoom-buttons" role="group" aria-label="Page zoom">
+            <button type="button" class="focus-circle" data-page-zoom="out" aria-label="Zoom out" title="Zoom out · Hold Space and drag to pan" disabled>−</button>
+            <button type="button" class="focus-circle" data-page-zoom="in" aria-label="Zoom in" title="Zoom in · Hold Space and drag to pan" disabled>+</button>
+          </div>
           <input id="studio-spectrum" type="range" min="0" max="255" step="1" aria-label="Color spectrum">
           <button type="button" id="studio-mini-toggle" class="focus-circle" aria-label="Show drawing tools" title="Show drawing tools" aria-expanded="false" aria-controls="studio-mini-menu">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
@@ -536,11 +556,11 @@
   </dialog>
   <dialog id="studio-refresh-dialog" class="studio-refresh-dialog" aria-labelledby="studio-refresh-title" aria-describedby="studio-refresh-note">
     <img src="assets/giraffe-disco.png" width="100" height="100" alt="" loading="lazy">
-    <h2 id="studio-refresh-title">Are you sure?</h2>
-    <p id="studio-refresh-note">This clears all the color from this page.</p>
+    <h2 id="studio-refresh-title">Wash it all away?</h2>
+    <p id="studio-refresh-note">Every color on this page will disappear, and it won't come back.</p>
     <div class="studio-dialog-actions">
-      <button type="button" id="studio-keep-color" class="secondary" autofocus>No</button>
-      <button type="button" id="studio-clear-color" class="primary">Yes</button>
+      <button type="button" id="studio-keep-color" class="primary" autofocus>No, keep it!</button>
+      <button type="button" id="studio-clear-color" class="secondary">Yes, wash it</button>
     </div>
   </dialog>
   <dialog id="studio-post-dialog" class="studio-post-dialog" aria-labelledby="studio-post-title">

@@ -21,21 +21,63 @@ function loadImage(url) {
   });
 }
 
-function indexRegions({ data, width, height }) {
+// A mask cuts connected regions during indexing. Give the cut pixels back to
+// the nearest region afterwards so adjoining colors meet without a white seam.
+function coverBoundaryPixels(labels, regions, width, queue) {
+  const seam = -2;
+  let tail = 0;
+  for (let i = 0; i < labels.length; i++) {
+    if (labels[i] <= 0) continue;
+    const x = i % width;
+    if ((x > 0 && labels[i - 1] === seam) || (x + 1 < width && labels[i + 1] === seam) ||
+        labels[i - width] === seam || labels[i + width] === seam) queue[tail++] = i;
+  }
+
+  function extend(to, label) {
+    if (labels[to] !== seam) return;
+    labels[to] = label;
+    queue[tail++] = to;
+    const x = to % width;
+    const y = Math.floor(to / width);
+    const box = regions[label];
+    box.left = Math.min(box.left, x);
+    box.right = Math.max(box.right, x);
+    box.top = Math.min(box.top, y);
+    box.bottom = Math.max(box.bottom, y);
+  }
+
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head];
+    const x = i % width;
+    const label = labels[i];
+    if (x > 0) extend(i - 1, label);
+    if (x + 1 < width) extend(i + 1, label);
+    extend(i - width, label);
+    extend(i + width, label);
+  }
+}
+
+function indexRegions({ data, width, height }, boundary) {
   const count = width * height;
   const labels = new Int32Array(count);
+  // Higher priority keeps original ink protected where an authored cut overlaps it.
+  const ink = 2;
+  const cut = 1;
   const barrier = new Uint8Array(count);
   for (let i = 0; i < count; i++) {
     const pixel = i * 4;
     const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
-    if (luma < inkThreshold) barrier[i] = 1;
+    if (luma < inkThreshold) barrier[i] = ink;
+    else if (boundary && boundary.data[pixel] < 128) barrier[i] = cut;
   }
   for (let i = 0; i < count; i++) {
     const x = i % width;
     // A one-pixel break between two ink pixels still belongs to the outline.
-    const closedAcross = x > 0 && x < width - 1 && barrier[i - 1] && barrier[i + 1];
-    const closedDown = i >= width && i < count - width && barrier[i - width] && barrier[i + width];
-    if (barrier[i] || closedAcross || closedDown) labels[i] = -1;
+    const across = x > 0 && x < width - 1 ? Math.min(barrier[i - 1], barrier[i + 1]) : 0;
+    const down = i >= width && i < count - width ? Math.min(barrier[i - width], barrier[i + width]) : 0;
+    const wall = Math.max(barrier[i], across, down);
+    if (wall === ink) labels[i] = -1;
+    else if (wall === cut) labels[i] = -2;
   }
 
   const regions = [null];
@@ -72,18 +114,28 @@ function indexRegions({ data, width, height }) {
     }
     regions.push({ left, top, right, bottom });
   }
+  if (boundary) coverBoundaryPixels(labels, regions, width, queue);
   return { labels, regions };
 }
 
-function createPage(image) {
+function createPage(image, boundaryImage) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   const fills = createLayer(width, height);
+  let boundary;
+  if (boundaryImage) {
+    if (boundaryImage.naturalWidth !== width || boundaryImage.naturalHeight !== height) {
+      throw new Error('The fill boundary dimensions do not match this page.');
+    }
+    fills.context.drawImage(boundaryImage, 0, 0);
+    boundary = fills.context.getImageData(0, 0, width, height);
+    fills.context.clearRect(0, 0, width, height);
+  }
   fills.context.drawImage(image, 0, 0);
-  const { labels, regions } = indexRegions(fills.context.getImageData(0, 0, width, height));
+  const { labels, regions } = indexRegions(fills.context.getImageData(0, 0, width, height), boundary);
   fills.context.clearRect(0, 0, width, height);
   return {
-    image, width, height, labels, regions, fills,
+    image, width, height, labels, regions, fills, hasBoundary: Boolean(boundaryImage),
     fillStyles: new Map(),
     ink: createLayer(width, height),
     undo: null,
@@ -381,6 +433,19 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     onChange();
   }
 
+  function drawingLayers(target) {
+    return { ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL() };
+  }
+
+  function hasPigment(layer) {
+    const { width, height } = layer.canvas;
+    const pixels = layer.context.getImageData(0, 0, width, height).data;
+    for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+      if (pixels[alpha]) return true;
+    }
+    return false;
+  }
+
   function clearPage() {
     page.fillStyles.clear();
     page.fills.context.clearRect(0, 0, page.width, page.height);
@@ -389,7 +454,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   return {
-    async loadPage(url) {
+    async loadPage(url, boundaryUrl) {
       const revision = ++loadRevision;
       endStroke();
       page = undefined;
@@ -397,9 +462,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       let draft = pages.get(url);
       if (!draft) {
         try {
-          const image = await loadImage(url);
+          const [image, boundary] = await Promise.all([
+            loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null,
+          ]);
           if (revision !== loadRevision) return false;
-          draft = createPage(image);
+          draft = createPage(image, boundary);
           pages.set(url, draft);
         } catch (error) {
           if (revision !== loadRevision) return false;
@@ -493,6 +560,18 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       onChange();
     },
 
+    hasUnsavedDrawing(url) {
+      const target = pages.get(url);
+      if (!target) return true;
+      if (!target.savedLayers) return hasPigment(target.ink) || hasPigment(target.fills);
+      const layers = drawingLayers(target);
+      return layers.ink !== target.savedLayers.ink || layers.fills !== target.savedLayers.fills;
+    },
+
+    markDrawingSaved(url, layers) {
+      pages.get(url).savedLayers = layers;
+    },
+
     snapshot(url) {
       const target = url ? pages.get(url) : page;
       if (!target || stroke) return null;
@@ -500,8 +579,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       render(target, output);
       return {
         art: output.canvas.toDataURL('image/jpeg', .92),
-        ink: target.ink.canvas.toDataURL('image/png'),
-        fills: target.fills.canvas.toDataURL('image/png'),
+        ...drawingLayers(target),
       };
     },
 
@@ -519,11 +597,23 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (fills) {
         page.fills.context.drawImage(fills, 0, 0);
       } else {
-        // Older drafts store a material and color per filled region.
+        // These IDs were assigned from the original line art, before authored
+        // boundaries existed. Replay them into the shared raster fill layer.
+        let legacyPage = target;
+        if (target.hasBoundary && snapshot.fills.length) {
+          const { context } = createLayer(target.width, target.height);
+          context.drawImage(target.image, 0, 0);
+          const original = indexRegions(context.getImageData(0, 0, target.width, target.height));
+          legacyPage = { ...target, ...original };
+        }
         for (const [label, fill] of snapshot.fills) {
-          if (page.regions[label] && Object.hasOwn(materials, fill.brush)) paintRegion(page, label, fill, false);
+          if (legacyPage.regions[label] && Object.hasOwn(materials, fill.brush)) {
+            paintRegion(legacyPage, label, fill, false);
+          }
         }
       }
+      // Normalize restored layers in this browser, including legacy region-based fills.
+      target.savedLayers = drawingLayers(target);
       render();
       return true;
     },

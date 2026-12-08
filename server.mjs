@@ -13,6 +13,7 @@ const appFiles = new Set([
   'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
   'assets/collection-trails.svg', 'assets/art-studio.webp',
   'assets/afghan-women.png', 'assets/afghan-women-thumb.webp',
+  'assets/jungle-boundaries.png', 'assets/canopy-boundaries.png', 'assets/afghan-women-boundaries.png',
   'assets/age-easel.svg', 'assets/running-giraffe.svg',
   'assets/studio-palette.webp', 'assets/studio-pencil.webp', 'assets/studio-paint.webp', 'assets/studio-watercolor.webp',
   'studio-palettes.css', 'mixing-slab.css', 'full-screen.css', 'drawing-guides.css',

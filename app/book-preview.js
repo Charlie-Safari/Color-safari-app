@@ -16,6 +16,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   const canvas = get('studio-canvas');
   const locked = get('studio-locked');
   const tools = get('studio-tools');
+  const toolsToggle = get('studio-tools-toggle');
   const status = get('studio-status');
   const retry = get('studio-retry');
   const pageNumber = get('studio-page-number');
@@ -76,7 +77,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   });
   const guides = createDrawingGuides(studio, { onColor: selectColor, finishStroke });
   const zoom = createPageZoom(studio.querySelector('.studio-viewport'), {
-    canZoom: () => ready && !writing,
+    canZoom: (trackTouchOrPen = false) => ready && !writing && (trackTouchOrPen || activePointer === undefined),
     cancelInput(touchOnly) {
       if (!touchOnly || activeTouch) finishStroke(true);
       guides.cancelPick();
@@ -93,8 +94,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   }
 
   function updateControls() {
+    zoom.updateControls();
     enterFullScreen.disabled = refresh.disabled = share.disabled = directSave.disabled = writing || !ready || activePointer !== undefined;
-    exitSave.disabled = writing || !ready || !getOwner();
+    exitSave.disabled = writing || !session?.changed.size || !getOwner();
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
     const book = collections[session?.bookId ?? defaultBookId];
@@ -172,13 +174,15 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     status.hidden = false;
     canvas.setAttribute('aria-label', page.description);
     try {
-      const loaded = await engine.loadPage(page.image);
+      const loaded = await engine.loadPage(page.image, page.fillBoundary);
       if (request !== pageRequest || !loaded) return;
       if (draft) {
         const restored = await engine.restore(draft.drawing);
         if (request !== pageRequest || !restored) return;
         session.draftIds.set(target, { id: draft.id, revision: draft.revision });
-        session.details.set(target, { title: draft.title ?? '', tags: draft.tags ?? [] });
+        const metadata = { title: draft.title ?? '', tags: draft.tags ?? [] };
+        session.details.set(target, metadata);
+        session.savedDetails.set(target, metadata);
       }
       studio.style.setProperty('--studio-page-ratio', String(canvas.width / canvas.height));
       ready = true;
@@ -250,7 +254,7 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
       }
       resetSession();
     }
-    if (!session) session = { bookId, page: target, draftIds: new Map(), details: new Map(), changed: new Set() };
+    if (!session) session = { bookId, page: target, draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Set() };
     if (!studio.open) studio.showModal();
     void showPage(target, draft);
     closeStudio.focus();
@@ -318,6 +322,21 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
     if (writing || exitDialog.open) return;
     finishStroke();
     pendingOpen = destination;
+    // An Undo, eraser, or reverted title can leave an edited page exactly as saved.
+    const book = collections[session.bookId];
+    for (const page of session.changed) {
+      const current = session.details.get(page);
+      const saved = session.savedDetails.get(page);
+      const sameTitle = (current?.title ?? '') === (saved?.title ?? '');
+      const sameTags = JSON.stringify(current?.tags ?? []) === JSON.stringify(saved?.tags ?? []);
+      if (sameTitle && sameTags && !engine.hasUnsavedDrawing(book.pages[page].image)) {
+        session.changed.delete(page);
+      }
+    }
+    if (session.changed.size === 0) {
+      finishSession();
+      return;
+    }
     if (!collections[session.bookId].pages[index]) void showPage(session.page);
     exitStatus.textContent = !getOwner() ? 'Log in to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
@@ -361,9 +380,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
       feedback.textContent = 'Log in to post or save your progress.';
       return;
     }
-    if (!session || !ready || writing) return;
+    if (!session || writing || (source !== 'exit' && !ready)) return;
     const active = session;
-    const pages = source === 'exit' ? new Set([...active.changed, index]) : [index];
+    const pages = source === 'exit' ? [...active.changed] : [index];
     writing = true;
     updateControls();
     setComposerBusy(true);
@@ -387,6 +406,9 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
       if (kind === 'draft') {
         for (const record of saved) {
           active.draftIds.set(record.page, { id: record.id, revision: record.revision });
+          const sent = items.find(item => item.page === record.page);
+          engine.markDrawingSaved(collections[active.bookId].pages[record.page].image, sent.drawing);
+          active.savedDetails.set(record.page, { title: sent.title, tags: sent.tags });
           active.changed.delete(record.page);
         }
         feedback.textContent = saved.some(record => record.forked)
@@ -433,6 +455,10 @@ export function createBookPreview({ saveArtworks, getOwner, onArtworkSaved, onBo
   });
   exitSave.addEventListener('click', () => { void submit('draft', 'exit'); });
   exitWipe.addEventListener('click', finishSession);
+  toolsToggle.addEventListener('click', () => {
+    toolsToggle.setAttribute('aria-expanded', String(toolsToggle.getAttribute('aria-expanded') !== 'true'));
+  });
+  studio.addEventListener('close', () => toolsToggle.setAttribute('aria-expanded', 'false'));
   directSave.addEventListener('click', () => { void submit('draft', 'studio'); });
   previous.addEventListener('click', () => { if (index > 0) void showPage(index - 1); });
   next.addEventListener('click', () => { if (!next.disabled) void showPage(index + 1); });
