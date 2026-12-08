@@ -131,7 +131,7 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner)]);
       if (revision !== artworkRevision) return;
       artist.setPreferences(profile);
-      gallery.render(items, profile?.exploredBooks);
+      gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
       feed.replaceChildren(...items.filter(item => item.kind === 'post').map(feedCard));
       feed.hidden = !feed.childElementCount;
       emptyFeed.hidden = !feed.hidden;

@@ -111,11 +111,14 @@ export function createCloudArtwork(client) {
 
   async function getArtistProfile(owner) {
     const id = await userId(owner);
-    const [artist, books] = await Promise.all([
+    const [artist, books, cards] = await Promise.all([
       dataOf(client.from('safari_artists').select('display_name,avatar').eq('owner_id', id).maybeSingle()),
       dataOf(client.from('safari_book_visits').select('book_id').eq('owner_id', id)),
+      // A collection read failure should leave the artwork gallery available.
+      dataOf(client.from('safari_trading_cards').select('card_id').eq('owner_id', id)).catch(() => null),
     ]);
-    return { owner, displayName: artist?.display_name, avatar: artist?.avatar, exploredBooks: books.map(b => b.book_id) };
+    return { owner, displayName: artist?.display_name, avatar: artist?.avatar, exploredBooks: books.map(b => b.book_id),
+      earnedCards: cards?.map(card => card.card_id) ?? null };
   }
 
   async function saveArtistProfile(owner, { displayName, avatar }) {

@@ -12,6 +12,32 @@
   gap: 14px;
 }
 .artist-topline { margin-bottom: 18px; }
+.artist-collectible {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 0;
+}
+.artist-collectible > a, .artist-card-back {
+  width: min(55vw, 205px);
+  aspect-ratio: 1081 / 1455;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #31214233;
+}
+.artist-collectible img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.artist-card-back {
+  display: grid;
+  place-items: center;
+  color: #f7d993;
+  font-size: 3rem;
+  border: 5px double #d3b8b1;
+  background: repeating-linear-gradient(45deg, transparent 0 9px, #d5bbf124 9px 10px),
+    repeating-linear-gradient(-45deg, transparent 0 9px, #d5bbf124 9px 10px), #483654;
+}
+.artist-collectible figcaption { flex: 1 1 165px; }
+.artist-collectible h3 { margin: 0; }
+.artist-collectible p { margin: 6px 0; color: var(--artist-muted); }
 .artist-topline h1, .artist-settings-top h2 { margin: 0; }
 .artist-icon-button {
   display: grid;

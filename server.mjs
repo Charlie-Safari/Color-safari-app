@@ -10,7 +10,7 @@ const appFiles = new Set([
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png',
   'index.html', 'app.js', 'style.css', 'profile.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
-  'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
+  'assets/disco-giraffe-0001.webp', 'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
   'assets/collection-trails.svg', 'assets/art-studio.webp',
   'assets/afghan-women.png', 'assets/afghan-women-thumb.webp',
   'assets/jungle-boundaries.png', 'assets/canopy-boundaries.png', 'assets/afghan-women-boundaries.png',

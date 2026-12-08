@@ -150,7 +150,17 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     get('stat-recent').textContent = recent;
   }
 
-  function render(items, exploredBooks = []) {
+  function showTradingCard(earned, unavailable = false) {
+    get('card-front').hidden = !earned;
+    get('card-back').hidden = earned;
+    const status = get('card-status');
+    if (unavailable) status.textContent = 'Your collection couldn’t load. Reopen Profile to try again.';
+    else if (earned) status.textContent = 'Earned for your first finished drawing. Tap the card to see it full size.';
+    else status.textContent = 'Mark your first drawing finished in My artwork to earn this card.';
+  }
+
+  function render(items, exploredBooks = [], earnedCards) {
+    showTradingCard(earnedCards?.includes('disco-giraffe-0001') ?? false, earnedCards == null);
     artwork = items.filter(item => item.kind === 'draft' || item.kind === 'post').sort((a, b) => b.updated - a.updated);
     available = true;
     showContinuation(artwork.find(item => item.kind === 'draft' && !item.finishedAt));
@@ -161,6 +171,9 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
   function clear() {
     generation++;
     available = false;
+    get('card-front').hidden = true;
+    get('card-back').hidden = false;
+    get('card-status').textContent = 'Opening your collection…';
     artwork = [];
     continuation.replaceChildren();
     gallery.replaceChildren();
@@ -179,6 +192,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
 
   function failed() {
     clear();
+    showTradingCard(false, true);
     status.textContent = 'Your saved artwork couldn’t load. Reopen Profile to try again.';
   }
 
