@@ -19,6 +19,7 @@
   box-shadow: inset 0 2px #fffce8, 0 2px #cca74a70;
 }
 .exchange-pockets { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.artist-nameplate:has(.exchange-pockets) { flex-basis: 145px; }
 .artist-nameplate .exchange-pockets { margin-top: 10px; }
 #token-balance, .royal-pocket { min-width: 64px; padding-inline: 10px; }
 .royal-pocket {
@@ -71,6 +72,48 @@ button.royal-pocket:hover { background: #e6d4ff; }
 #exchange-open:hover .exchange-circle { background: #10482e; }
 .exchange-shop { max-width: 760px; margin-inline: auto; }
 .exchange-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.exchange-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#promotions-open {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  color: #71390d;
+  background: linear-gradient(160deg, #fff6c5, #ffda71);
+  border: 1px solid #d6a339;
+  border-radius: 11px 14px 10px 14px;
+  box-shadow: inset 0 2px #fff9, 0 2px #cf9a42;
+  font-weight: 750;
+}
+#promotions-open::before {
+  content: '';
+  width: 16px;
+  height: 18px;
+  margin-right: 8px;
+  padding-right: 7px;
+  border-right: 2px dashed #bf792d;
+  background: url('assets/royal-coin.svg') left center / 18px no-repeat;
+  box-sizing: content-box;
+}
+#promotions-open:hover { background: #ffdb76; }
+#promotions-open:active { transform: translateY(2px); }
+@media (max-width: 375px) {
+  #promotions-open { padding: 0 9px; font-size: .9rem; }
+  #promotions-open::before { display: none; }
+}
+#wild-card-open, #wild-card-submit {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+  border: 1px solid #bf9bdf;
+  border-radius: 14px 11px 16px 10px;
+  background: linear-gradient(145deg, #fff8ff, #edd8ff);
+  box-shadow: inset 0 2px #fff9, 0 2px #b599d4;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+#wild-card-open:hover { background: #fff0b5; }
+#wild-card-open:active, #wild-card-submit:enabled:active { transform: translateY(2px); }
 #exchange-back, #exchange-retry {
   background: transparent;
   border: none;
@@ -219,10 +262,85 @@ button.royal-pocket:hover { background: #e6d4ff; }
 .book-estimate summary { padding: 14px 0; cursor: pointer; font-weight: 700; }
 .book-estimate label { margin-top: 0; }
 #exchange-total { display: block; padding-block: 12px; font-weight: 700; }
-#exchange-offer { text-align: center; width: min(380px, 92vw); }
-#exchange-offer::backdrop { background: #10291fc4; }
+#exchange-offer, #exchange-promotions { text-align: center; width: min(380px, 92vw); }
+#exchange-offer::backdrop, #exchange-promotions::backdrop { background: #10291fc4; }
+#exchange-promotions {
+  border-color: #d6a339;
+  background: radial-gradient(ellipse at top, #ffedab, transparent 60%), #fffdf3;
+  box-shadow: inset 0 0 0 5px #fff9, 0 5px #d6a339;
+}
+#promotions-art {
+  display: block;
+  width: 160px;
+  height: 96px;
+  margin: 0 auto 10px;
+  background: url('assets/royal-coin.svg') right 5px bottom 6px / 54px no-repeat,
+              url('assets/safari-tokens.svg') left center / 138px no-repeat;
+}
+#promotions-note {
+  margin: 14px 0 20px;
+  border-top: 2px dashed #dfc487;
+  padding-top: 12px;
+  color: #71390d;
+  font-weight: 750;
+  font-size: 1.15rem;
+}
 #exchange-offer p { line-height: 1.5; }
 #offer-detail { font-weight: 750; }
+
+/* A paper ticket tucked into the bottom of Profile settings. */
+#wild-card-form, #wild-card-reward {
+  border: 1px solid #b697d7;
+  border-radius: 14px 21px 15px 21px;
+  background:
+    radial-gradient(ellipse at 0 0, #fff0b8, transparent 50%),
+    repeating-linear-gradient(123deg, transparent 0 12px, #fff4 12px 14px),
+    linear-gradient(135deg, #fffef7, #f3e4ff);
+  box-shadow: inset 0 0 0 4px #fff9, 0 3px #ceb6e2, 0 8px 20px #56278312;
+  color: #4e286f;
+}
+#wild-card-form {
+  position: relative;
+  padding: 18px;
+  scroll-margin-bottom: 64px;
+}
+#wild-card-form::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 14px;
+  width: 76px;
+  height: 54px;
+  background: url('assets/royal-coin.svg') right bottom / 35px auto no-repeat,
+              url('assets/safari-tokens.svg') left center / 64px auto no-repeat;
+  pointer-events: none;
+}
+#wild-card-heading { font-size: 1.4rem; padding-inline-end: 72px; }
+#wild-card-form label { margin: 10px 0 6px; }
+.wild-card-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+#wild-card-code { min-width: 0; border-color: #ad96bd; padding-inline: 11px; }
+#wild-card-code::placeholder { color: #706278; }
+#wild-card-submit { border-color: #5b3385; background: #7440a0; box-shadow: inset 0 2px #ac86cc, 0 3px #4f2477; }
+#wild-card-submit:enabled:hover { background: #5b3385; }
+#wild-card-form[aria-busy="true"] #wild-card-submit { cursor: progress; }
+#wild-card-status { margin: 12px 0 0; color: #523269; }
+#wild-card-reward { width: min(390px, calc(100vw - 28px)); padding: clamp(18px, 5vw, 28px); text-align: center; }
+#wild-card-reward::backdrop { background: #20132f91; }
+#wild-card-title { margin: 0; text-wrap: balance; }
+#wild-card-awards {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  margin-block: 18px;
+  border-block: 2px dashed #a086bc6b;
+}
+#wild-card-awards strong { display: flex; justify-content: center; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+#wild-card-awards strong:first-child { color: #754419; }
+#wild-card-awards [aria-hidden] { font-size: 1.65rem; }
+#wild-card-reward p { margin: 6px 0; text-wrap: balance; }
+#wild-card-remaining { font-weight: 750; }
+#wild-card-reward p:empty { display: none; }
+#wild-card-reward p:not(:empty) ~ #wild-card-close { margin-top: 12px; }
 @media (max-width: 655px) {
   .exchange-plans, .exchange-packs, .access-options, #exchange-rates { grid-template-columns: 1fr; }
   #exchange-rates dt { padding-bottom: 4px; }

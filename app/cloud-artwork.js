@@ -89,6 +89,18 @@ export function createCloudArtwork(client) {
     return status;
   }
 
+  async function redeemWildCard(owner, code) {
+    const result = await accountCall(owner, 'safari_redeem_wild_card', { p_code: code.trim() });
+    if (['invalid', 'expired', 'rate_limited', 'already_claimed'].includes(result?.status)) return result;
+    const amount = value => Number.isSafeInteger(value) && value >= 0;
+    if (result?.status !== 'claimed' || !amount(result.tokens) || !result.tokens ||
+        !amount(result.royal_coins) || !(result.remaining === null || amount(result.remaining)) ||
+        ![null, 'share', 'private'].includes(result.message)) {
+      throw new Error('Couldn’t confirm your Wild card reward.');
+    }
+    return result;
+  }
+
   async function listArtwork(owner) {
     const id = await userId(owner);
     const items = [];
@@ -234,6 +246,7 @@ export function createCloudArtwork(client) {
     getAvatar: owner => accountCall(owner, 'safari_my_avatar'),
     saveAvatar: (owner, avatar) => accountCall(owner, 'safari_save_avatar', { p_avatar: avatar }),
     react: (owner, post, reaction) => accountCall(owner, 'safari_react', { p_post: post, p_reaction: reaction }),
+    redeemWildCard,
     exchangeStatus: owner => exchangeRequest(owner, false),
     spinWheel: owner => exchangeRequest(owner, true),
     creationCodesEnabled,

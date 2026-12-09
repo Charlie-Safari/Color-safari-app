@@ -189,3 +189,11 @@ The score table in `app/levels.js` also supplies the How To guide. The current s
 Created with the built-in ImageGen tool using the app’s Disco Giraffe artwork as reference. The signup portrait is `app/assets/disco-detective.png`.
 
 > Dress Color Safari’s Disco Giraffe as a retro British investigator. Keep the reference mascot’s lanky spotted neck, smirk, mirror-ball helmet and bold pixel art. Add a tweed deerstalker, shades and trench coat, with one hoof holding a brass magnifying glass up to one eye. Waist-up, square portrait on a purple disco floor with pink and blue spotlights. No text, card frame or realism.
+
+## Wild card rewards
+
+The December 9, 2026 production update applied `202612090008_wild_cards.sql` and provisioned four campaigns privately. Do not rerun it on production. On a new database the migration creates an empty campaign table. Never put the active codes, their digests or the production seed in a commit or client bundle. The fixture in `supabase/tests/wild_cards.sql` uses invented codes and should only run against a disposable local database with all migrations installed.
+
+Profile settings and the 🃏 shortcut in Exchange use the same form. The browser submits only the access code. The authenticated database function normalizes capitalization and spaces and looks up a SHA-256 digest in a private table. Ten incorrect entries within five minutes pause further attempts until the window ends. Campaign and account row locks serialize simultaneous claims. Each success records a receipt, credits the token ledger and Royal Coin balance, and increments the campaign counter in one transaction. A deleted account does not restore a use. To pause a campaign, disable its existing row and preserve its receipt history.
+
+Code grants follow the ordinary monthly expiration rules. Royal Coins carry over. A grant never consumes a wheel spin or earns artist points. These are promotional rewards. They do not demonstrate book ownership. Review outstanding promotional balances before allowing paid redemptions.

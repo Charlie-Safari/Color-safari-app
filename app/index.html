@@ -482,7 +482,11 @@
 
       <section id="exchange-panel" class="workspace-section exchange-shop" data-panel="exchange" aria-labelledby="exchange-heading" hidden>
         <div class="exchange-top">
-          <button type="button" id="exchange-back">← Profile</button>
+          <div class="exchange-shortcuts">
+            <button type="button" id="exchange-back">← Profile</button>
+            <button type="button" id="wild-card-open" aria-label="Redeem a Wild card access code" title="Wild card" aria-controls="artist-settings" aria-haspopup="dialog">🃏</button>
+            <button type="button" id="promotions-open" aria-haspopup="dialog" aria-controls="exchange-promotions">Promotions</button>
+          </div>
           <div class="exchange-pockets" aria-live="polite">
             <span class="exchange-pocket" title="Regular tokens"><strong id="exchange-balance">🪙 —</strong></span>
             <span class="exchange-pocket royal-pocket" title="Royal Coins"><img src="assets/royal-coin.svg" alt="Royal Coins" width="25" height="25"><strong id="exchange-royals">—</strong></span>
@@ -568,6 +572,14 @@
             <output for="exchange-pages" id="exchange-total"></output>
           </details>
         </section>
+        <dialog id="exchange-promotions" aria-labelledby="promotions-title" aria-describedby="promotions-note">
+          <span id="promotions-art" aria-hidden="true"></span>
+          <h2 id="promotions-title">Weekly promotions</h2>
+          <p id="promotions-note">Coming soon!</p>
+          <form method="dialog">
+            <button class="primary" id="promotions-close" autofocus>Back to Exchange</button>
+          </form>
+        </dialog>
         <dialog id="exchange-offer" aria-labelledby="offer-title" aria-describedby="offer-detail offer-note">
           <img src="assets/safari-tokens.svg" alt="" width="142" height="100">
           <h2 id="offer-title">Coming soon!</h2>
@@ -716,6 +728,26 @@
             </div>
             <p id="workspace-status" class="field-note" role="status"></p>
           </section>
+          <form id="wild-card-form" class="artist-settings-section" aria-labelledby="wild-card-heading" autocomplete="off">
+            <h3 id="wild-card-heading">Wild card</h3>
+            <label for="wild-card-code">Access code</label>
+            <div class="wild-card-entry">
+              <input type="text" id="wild-card-code" placeholder="Enter your code" required maxlength="128"
+                     autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="wild-card-status">
+              <button type="submit" id="wild-card-submit" aria-label="Redeem access code" title="Redeem access code" aria-haspopup="dialog">🃏</button>
+            </div>
+            <p id="wild-card-status" class="field-note" role="status"></p>
+          </form>
+        </dialog>
+        <dialog id="wild-card-reward" aria-labelledby="wild-card-title" aria-describedby="wild-card-awards wild-card-remaining wild-card-message">
+          <h2 id="wild-card-title">Wild card claimed!</h2>
+          <div id="wild-card-awards">
+            <strong><span aria-hidden="true">🪙</span><span id="wild-card-tokens"></span></strong>
+            <strong><img src="assets/royal-coin.svg" width="32" height="32" alt=""><span id="wild-card-royals"></span></strong>
+          </div>
+          <p id="wild-card-remaining"></p>
+          <p id="wild-card-message"></p>
+          <button id="wild-card-close" type="button" class="primary" autofocus>Done</button>
         </dialog>
       </section>
     </div>

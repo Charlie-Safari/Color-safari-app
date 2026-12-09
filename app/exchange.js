@@ -1,5 +1,6 @@
 import { dollarPrice, offers, rates, tokenLabel, wheelOdds, wholeBookPrice } from './pricing.js';
 import { createWeeklyWheel } from './weekly-wheel.js';
+import { createWildCard } from './wild-card.js';
 
 const get = id => document.getElementById(id);
 const number = value => value.toLocaleString('en-US');
@@ -86,6 +87,8 @@ export function createExchange({ getOwner, cloud, navigate }) {
   const panel = get('exchange-panel');
   const balance = get('token-balance');
   const opener = get('exchange-open');
+  const promotions = get('exchange-promotions');
+  get('promotions-open').addEventListener('click', () => promotions.showModal());
   const dialog = get('exchange-offer');
   let revision = 0;
   let plan;
@@ -94,6 +97,7 @@ export function createExchange({ getOwner, cloud, navigate }) {
   let expirationTimer;
   let destination;
   const wheel = createWeeklyWheel({ spin, refresh });
+  const wildCard = createWildCard({ cloud, getOwner, navigate, refresh });
   const royal = get('royal-balance');
   const resetDate = new Intl.DateTimeFormat('en-US', {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
@@ -145,7 +149,10 @@ export function createExchange({ getOwner, cloud, navigate }) {
     if (!owner) return;
     const request = ++revision;
     try {
-      const status = await (pendingSpin ?? cloud.exchangeStatus(owner));
+      // A spin started before a Wild card claim may return an older balance.
+      if (pendingSpin) await pendingSpin.catch(() => {});
+      if (request !== revision || owner !== getOwner()) return;
+      const status = await cloud.exchangeStatus(owner);
       if (request === revision && owner === getOwner()) render(status);
     } catch {
       if (request === revision && owner === getOwner()) render(null, true);
@@ -188,6 +195,7 @@ export function createExchange({ getOwner, cloud, navigate }) {
       if (destination === 'exchange' && next !== 'exchange') {
         wheel.leave();
         if (dialog.open) dialog.close();
+        if (promotions.open) promotions.close();
       }
       destination = next;
       clearTimeout(expirationTimer);
@@ -198,6 +206,8 @@ export function createExchange({ getOwner, cloud, navigate }) {
       clearTimeout(expirationTimer);
       pendingSpin = destination = origin = undefined;
       wheel.reset();
+      wildCard.reset();
+      if (promotions.open) promotions.close();
       if (dialog.open) dialog.close();
       for (const fold of panel.querySelectorAll('details')) fold.open = false;
       get('exchange-pages').value = get('exchange-total').textContent = '';

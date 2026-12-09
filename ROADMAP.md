@@ -14,6 +14,16 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 The app now includes the Disco Giraffe age check, a private avatar maker, a drawing coverage meter, Home reactions and image sharing, and a fixed How To shortcut with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Shared feeds and moderation still need a separate release.
 
+## Weekly promotions
+
+The Promotions button in Exchange opens a Coming soon window. Future weekly offers may include a Wild card with a remaining-use count or discounts on coloring books, tokens and Royal Coins. No promotions are published and prices stay unchanged.
+
+## Wild card — December 9, 2026
+
+Four fixed promotional campaigns are active in Supabase. The client adds redemption in Profile settings, a 🃏 shortcut from Exchange and guidance in How To. Review the large promotional grants before enabling purchases. Shared codes grant currency only.
+
+A later proposal would give individual Amazon coloring books unique codes worth 150–500 points with most awards near 150. Confirm how each copy will receive a unique code, decide the currency and exact odds, and review the promotion before promising random rewards. The current release does not issue per-copy codes or run a draw.
+
 ## Drawing and discovery
 
 - Draw opens with the three most recent unfinished projects, then Blank Canvas, immediately available pages grouped by category and User Creations. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
