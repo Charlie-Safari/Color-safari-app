@@ -11,3 +11,6 @@ coverage/
 # Local credentials; keep a shareable example if one is added later
 .env*
 !.env.example
+
+# Private agreement drafts and internal source PDFs stay on the review machine.
+/legal-review/v0.5/

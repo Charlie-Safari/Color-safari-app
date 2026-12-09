@@ -31,7 +31,7 @@
       <div class="color-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
 
-    <section class="paper" aria-label="Color Safari account">
+    <section id="account-panel" class="paper" aria-label="Color Safari account">
       <div id="landing-view" class="landing-actions">
         <button id="get-started" type="button" class="primary">Get started</button>
         <button id="login-open" type="button" class="secondary">Log in</button>
@@ -51,6 +51,7 @@
           <button class="primary login-submit" type="submit" id="login-button" disabled>Log in</button>
         </form>
         <p id="username-login-note" class="field-note">Use the same username and password on any device.</p>
+        <button id="forgot-password" type="button" class="guest-explore" aria-haspopup="dialog" disabled>Forgot password?</button>
         <button id="connect-legacy" type="button" class="guest-explore" hidden>Connect my earlier account and artwork</button>
         <button id="login-mode-toggle" type="button" class="guest-explore">Use email instead</button>
         <div class="login-providers" role="group" aria-label="Other sign-in options">
@@ -143,6 +144,17 @@
       <footer>colorsafari.app</footer>
     </section>
   </main>
+  <dialog id="guest-save-dialog" aria-label="Save your progress">
+    <section id="guest-save-options">
+      <h2>Save your coloring?</h2>
+      <p id="guest-save-note">Log in or create an account and we’ll save your work. Your drawing stays open while you do.</p>
+      <div class="landing-actions">
+        <button type="button" id="guest-save-login" class="primary" autofocus>Log in</button>
+        <button type="button" id="guest-save-signup" class="secondary">Create an account</button>
+        <button type="button" id="guest-save-cancel" class="guest-explore">Keep coloring</button>
+      </div>
+    </section>
+  </dialog>
   <dialog id="signup-agreement-dialog" aria-labelledby="signup-agreement-title">
     <h2 id="signup-agreement-title">Coming soon</h2>
     <p>Color Safari’s user agreement is being prepared.</p>
@@ -170,6 +182,7 @@
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
+        <div id="collection-releases" aria-label="New in collections you follow" hidden></div>
         <div id="home-empty-feed" class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
@@ -226,66 +239,108 @@
           <h2 id="upcoming-heading">Upcoming collections</h2>
           <ul class="collection-trails" role="list">
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
-              <div><h3>Stories</h3><p>Familiar characters in new stories.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="stories" data-try-page="toucan-by-the-stream"
+                      data-prompt="The toucan has a secret. Is it keeping watch at sunrise or sneaking out under the moon? Let the sky tell the story.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
+                <span><strong>Stories</strong><span>Familiar characters in new stories.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#animals"/></svg>
-              <div><h3>Animals</h3><p>Wildlife from coast to canopy.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="animals" data-try-page="toucan-by-the-stream"
+                      data-prompt="Give the toucan a bright beak. Then hide one of those same colors somewhere in the leaves.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#animals"/></svg>
+                <span><strong>Animals</strong><span>Wildlife from coast to canopy.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#puzzles"/></svg>
-              <div><h3>Puzzles</h3><p>Mazes and hidden-picture mysteries.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="puzzles" data-try-page="jungle-hide-and-seek"
+                      data-prompt="Pick a color just for butterflies. How many can you find among the leaves?">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#puzzles"/></svg>
+                <span><strong>Puzzles</strong><span>Mazes and hidden-picture mysteries.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#places"/></svg>
-              <div><h3>Places</h3><p>Landmarks and landscapes to color.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="places" data-try-page="afghan-women"
+                      data-prompt="Start with the farthest mountain. As you work your way toward the city, make each ridge a little darker.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#places"/></svg>
+                <span><strong>Places</strong><span>Landmarks and landscapes to color.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#holidays"/></svg>
-              <div><h3>Holidays</h3><p>Celebrations around the calendar.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="holidays" data-try-page="jungle-hide-and-seek"
+                      data-prompt="Think of a holiday you love. Give every flower in the jungle the colors of that celebration.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#holidays"/></svg>
+                <span><strong>Holidays</strong><span>Celebrations around the calendar.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#spiritual"/></svg>
-              <div><h3>Spiritual</h3><p>Sacred patterns and quiet reflection.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="spiritual" data-try-page="toucan-by-the-stream"
+                      data-prompt="Take a quiet minute by the stream. Pick two peaceful colors and follow the water with them.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#spiritual"/></svg>
+                <span><strong>Spiritual</strong><span>Sacred patterns and quiet reflection.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#heritage"/></svg>
-              <div><h3>Heritage</h3><p>People, traditions, and ancient worlds.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="heritage" data-try-page="afghan-women"
+                      data-prompt="Look closely at the embroidery on the sleeves. Choose a pair of colors and repeat them along each row.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#heritage"/></svg>
+                <span><strong>Heritage</strong><span>People, traditions, and ancient worlds.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#adventures"/></svg>
-              <div><h3>Adventures</h3><p>Find Charlie in the jungle.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="adventures" data-try-page="jungle-hide-and-seek"
+                      data-prompt="Find Charlie Safari before you start coloring. Can you make his hat blend into the jungle?">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#adventures"/></svg>
+                <span><strong>Adventures</strong><span>Find Charlie in the jungle.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#party"/></svg>
-              <div><h3>Party</h3><p>Disco lights and groovy patterns.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="party" data-try-page="toucan-by-the-stream"
+                      data-prompt="Turn the jungle into a dance floor. Give the toucan a neon beak and light up the leaves with bright pinks and blues.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#party"/></svg>
+                <span><strong>Party</strong><span>Disco lights and groovy patterns.</span></span>
+              </button>
             </li>
             <li>
-              <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#greeting-cards"/></svg>
-              <div><h3>Greeting Cards</h3><p>Color a card for your friends and loved ones, then print it, download it, or send it by email.</p></div>
+              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
+                      data-collection="greeting-cards" data-try-page="jungle-hide-and-seek"
+                      data-prompt="Think of someone you miss. Color a jungle picture in their favorite colors, then print it or send it by email.">
+                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#greeting-cards"/></svg>
+                <span><strong>Greeting Cards</strong><span>Color a card for your friends and loved ones, then print it, download it, or send it by email.</span></span>
+              </button>
             </li>
           </ul>
+          <dialog id="collection-detail" aria-labelledby="collection-name" aria-describedby="collection-prompt">
+            <button type="button" id="collection-close" class="studio-close" aria-label="Close collection" autofocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>
+            </button>
+            <div id="collection-art" aria-hidden="true"></div>
+            <h3 id="collection-name"></h3>
+            <p class="collection-status">Collection coming soon</p>
+            <p id="collection-prompt"></p>
+            <button type="button" id="collection-try" class="primary" aria-haspopup="dialog"></button>
+            <button type="button" id="collection-follow" class="secondary" hidden>Notify me in Color Safari</button>
+            <p class="field-note" id="collection-follow-status" role="status"></p>
+          </dialog>
         </section>
       </section>
 
       <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
         <h1 id="draw-heading" tabindex="-1">Draw</h1>
-        <section class="draw-book" aria-labelledby="draw-book-title">
+        <section id="draw-jungle-safari" class="draw-book" aria-labelledby="draw-book-title">
           <header class="draw-book-header">
             <img src="assets/jungle-cover.jpg" width="1080" height="720" loading="lazy" alt="">
             <h2 id="draw-book-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
           </header>
-          <div class="draw-pages" role="group" aria-label="Choose a coloring page">
-            <button type="button" data-draw-page="0" aria-haspopup="dialog">
-              <img src="assets/jungle-sample.jpg" alt="" width="1320" height="880" loading="lazy">
-              Page 1
-            </button>
-            <button type="button" data-draw-page="1" aria-haspopup="dialog">
-              <img src="assets/canopy-sample.jpg" alt="" width="1200" height="800" loading="lazy">
-              Page 2
-            </button>
-          </div>
         </section>
       </section>
 
@@ -309,7 +364,7 @@
           </div>
           <button type="button" class="secondary artist-edit" id="artist-edit" aria-haspopup="dialog" aria-controls="artist-settings">Edit profile</button>
         </header>
-        <p class="artist-storage-note">Use Save progress while coloring to keep a picture in your account.</p>
+        <p class="artist-storage-note">Draw saves to your account when you pause. Find your pictures here on any device.</p>
 
         <section class="artist-section" aria-labelledby="artist-continue-heading">
           <h2 id="artist-continue-heading">Continue coloring</h2>
@@ -354,6 +409,7 @@
             </span>
           </summary>
           <dl class="artist-stat-detail">
+            <div><dt>Pages saved</dt><dd id="artist-stat-saved">0</dd></div>
             <div><dt>Pages completed this month</dt><dd id="artist-stat-month">0</dd></div>
             <div><dt>First picture completed</dt><dd id="artist-stat-first">—</dd></div>
             <div><dt>Recent coloring activity</dt><dd id="artist-stat-recent">—</dd></div>
@@ -378,7 +434,7 @@
           </form>
           <section class="artist-settings-section">
             <h3>Saving</h3>
-            <p>Choose Save progress while online. Once your save is confirmed, you can reopen it on another device with the same username and password.</p>
+            <p>Look for Saved after you pause, or choose Save progress. If a save fails, keep the page open, reconnect and try again.</p>
           </section>
           <form id="legacy-import-form" class="artist-settings-section" hidden>
             <h3>Import earlier artwork</h3>
@@ -393,7 +449,13 @@
           <section class="artist-settings-section">
             <h3>Account</h3>
             <p id="device-profile-note" hidden></p>
-            <button type="button" id="signout" class="secondary">Sign out</button>
+            <div class="account-actions">
+              <button type="button" id="change-password" class="secondary" aria-haspopup="dialog">Change password</button>
+              <button type="button" id="issue-recovery" class="secondary" aria-haspopup="dialog" hidden>Create recovery code</button>
+              <button type="button" id="account-help" class="secondary" aria-haspopup="dialog">Help &amp; contact</button>
+              <button type="button" id="signout" class="secondary">Sign out</button>
+              <button type="button" id="delete-account" class="account-danger" aria-haspopup="dialog">Delete account</button>
+            </div>
             <p id="workspace-status" class="field-note" role="status"></p>
           </section>
         </dialog>
@@ -449,6 +511,7 @@
       </div>
     </header>
     <div class="studio-layout">
+      <p id="studio-autosave-status" role="status" aria-atomic="true"></p>
       <div id="studio-paper" class="studio-paper">
         <div class="studio-title-row">
           <h2 id="studio-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
@@ -648,6 +711,52 @@
     <h2 id="book-offer-title">Coming soon</h2>
     <p id="book-offer-message"></p>
     <button type="button" id="book-offer-close" class="primary">Close</button>
+  </dialog>
+  <dialog id="account-dialog" aria-labelledby="account-title" aria-describedby="account-description">
+    <h2 id="account-title" tabindex="-1"></h2>
+    <p id="account-description"></p>
+    <div id="account-tips" hidden>
+      <details open><summary>Where are my pictures?</summary>
+        <p>Open Profile → In progress. Choose Resume to keep coloring. Finished pictures appear under Completed.</p>
+      </details>
+      <details><summary>My picture didn’t save</summary>
+        <p>Keep Draw open. Check your internet connection, choose Save progress and wait for confirmation before leaving. On a second device, sign in with the same account.</p>
+      </details>
+      <details><summary>How do I get back into my account?</summary>
+        <p>Use your original login name, even if you changed your display name. For a username login, create a recovery code in Profile settings before you need it. Save it privately with your username. Change your password or use the code and you’ll need a new one.</p>
+        <p>For email accounts, choose Use email instead, then Forgot password? Open the link in the browser where you asked for it.</p>
+      </details>
+      <h3>Contact</h3>
+      <p>Coming soon</p>
+    </div>
+    <output id="recovery-output" aria-label="Your private recovery code" hidden></output>
+    <form id="account-action-form" method="post">
+      <div data-account-field="identity" hidden>
+        <label for="recovery-identity" id="recovery-label">Username</label>
+        <input id="recovery-identity" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div data-account-field="code" hidden>
+        <label for="recovery-code">Recovery code</label>
+        <input id="recovery-code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>
+      </div>
+      <div data-account-field="current" hidden>
+        <label for="account-current">Current password</label>
+        <input id="account-current" type="password" autocomplete="current-password" maxlength="256" required>
+      </div>
+      <div data-account-field="new" hidden>
+        <label for="account-new">New password</label>
+        <input id="account-new" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <p class="field-note">Use 8 to 128 characters.</p>
+        <label for="account-repeat">Confirm new password</label>
+        <input id="account-repeat" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+      </div>
+      <label data-account-field="confirm" hidden><input id="account-delete-confirm" type="checkbox" required> I understand this is permanent.</label>
+      <p id="account-feedback" role="status"></p>
+      <div class="account-actions">
+        <button id="account-submit" type="submit" class="primary"></button>
+        <button id="account-cancel" type="button" class="secondary">Cancel</button>
+      </div>
+    </form>
   </dialog>
   <script type="module" src="app.js"></script>
 </body>

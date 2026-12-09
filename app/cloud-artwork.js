@@ -127,6 +127,17 @@ export function createCloudArtwork(client) {
     return getArtistProfile(owner);
   }
 
+  async function followedCollections(owner) {
+    const id = await userId(owner);
+    const rows = await dataOf(client.from('safari_collection_follows').select('collection_id').eq('owner_id', id));
+    return new Set(rows.map(row => row.collection_id));
+  }
+
+  async function followCollection(owner, collectionId, follow) {
+    const id = await userId(owner);
+    await dataOf(client.rpc('safari_follow_collection', { p_owner: id, p_collection_id: collectionId, p_follow: follow }));
+  }
+
   async function recordBookOpened(owner, bookId) {
     const id = await userId(owner);
     await dataOf(client.rpc('safari_record_book', { p_owner: id, p_book_id: bookId }));
@@ -156,5 +167,5 @@ export function createCloudArtwork(client) {
 
   const getArtwork = (owner, itemOrId) => fetchArtwork(owner, itemOrId, false);
   const getDrawing = (owner, itemOrId) => fetchArtwork(owner, itemOrId, true);
-  return { listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+  return { followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

@@ -1,0 +1,98 @@
+.draft-reader {
+  --forest: #214b39;
+  --rule: #d5dac8;
+  --paper: #fffdf5;
+  color: var(--forest);
+  background: var(--paper);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  font: 1rem/1.55 ui-rounded, "Avenir Next", system-ui, sans-serif;
+  overscroll-behavior: contain;
+}
+.draft-reader *, .draft-reader { box-sizing: border-box; }
+dialog.draft-reader:not([open]) { display: none; }
+dialog.draft-reader, .review-page .draft-reader {
+  width: min(760px, calc(100vw - 28px));
+  height: min(880px, calc(100dvh - 36px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid #d1d5bf;
+  border-radius: 22px;
+  box-shadow: 0 16px 80px #142c2133;
+  overflow: hidden;
+}
+dialog.draft-reader::backdrop { background: #10281ec2; }
+.draft-reader button, .draft-reader a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: .91rem;
+  font-weight: 680;
+  background: none;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.draft-reader :is(a, button, summary):focus-visible { outline: 3px solid #2d70a1; outline-offset: -3px; }
+.draft-header { padding: 0 clamp(12px, 4vw, 30px) 12px; border-bottom: 1px solid var(--rule); }
+.draft-header::before {
+  display: block;
+  content: "";
+  height: 5px;
+  margin-inline: clamp(-30px, -4vw, -12px);
+  background: linear-gradient(90deg, #fd6860 0 16%, #f5a135 16% 32%, #e8d754 32% 49%, #65b980 49% 66%, #56aada 66% 83%, #bc7ec9 83%);
+}
+.draft-top { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+.draft-top img { width: 62px; height: 62px; object-fit: contain; mix-blend-mode: multiply; }
+.draft-top span { font-size: .87rem; color: #735025; font-weight: 650; }
+.draft-top .draft-close { margin-left: auto; border: 1px solid var(--rule); text-decoration: none; }
+.draft-header nav { display: flex; gap: 4px; background: #edf0e3; border-radius: 13px; padding: 4px; }
+.draft-header nav button { flex: 1; line-height: 1.23; padding-inline: 5px; text-decoration: none; }
+.draft-header nav [aria-pressed=true] { background: var(--forest); color: white; }
+.draft-copy {
+  padding: clamp(16px, 4.5vw, 36px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-top: 1rem;
+}
+.draft-copy h2, .draft-copy h3 { margin: 0 0 14px; font: bold clamp(1.38rem, 4.8vw, 1.87rem)/1.23 Georgia, serif; }
+.draft-copy h3 { font-size: 1.28rem; margin-top: 26px; }
+.draft-copy :is(h2,h3):focus { outline: none; }
+.draft-copy aside { border-left: 4px solid #d49d42; background: #fff3d4; color: #664318; padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: .93rem; }
+.draft-copy p, .draft-copy li { margin: .72em 0; line-height: 1.65; }
+.draft-copy ul { padding-left: 1.3em; }
+.draft-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin: 6px -8px 0; }
+.draft-version, .draft-label, .draft-notices { font-size: .88rem; color: #536651; }
+.draft-copy details { border-top: 1px solid var(--rule); }
+.draft-copy details:last-of-type { border-bottom: 1px solid var(--rule); }
+.draft-copy summary { padding: 14px 2px; cursor: pointer; font-weight: 650; }
+.draft-copy summary::marker { color: #528058; }
+.draft-copy details[open] summary { padding-bottom: 2px; }
+.draft-copy details[open] { padding-bottom: 8px; }
+.draft-copy .draft-sample { background: #f0f2e7; padding: 14px 16px; border-radius: 12px; font-size: .96rem; }
+.draft-sample strong, .draft-rows dt { display: block; text-transform: uppercase; font-size: .73rem; letter-spacing: .07em; color: #526345; font-weight: 700; }
+.draft-rows dl { padding: 14px 16px; background: #fff; border: 1px solid var(--rule); border-radius: 12px; }
+.draft-rows dd { margin: 2px 0 12px; }
+.draft-rows dd:first-of-type { font-weight: bold; }
+.draft-rows dd:last-child { margin-bottom: 0; }
+@media(max-width: 480px) {
+  dialog.draft-reader, .review-page .draft-reader { width: calc(100vw - 16px); height: calc(100dvh - 22px); border-radius: 16px; }
+  .draft-header nav button { font-size: .86rem; }
+  .draft-top { gap: 8px; }
+  .draft-top img { width: 50px; height: 50px; }
+  .draft-tools { gap: 0; }
+}
+@media(max-height: 510px) {
+  .draft-header { padding-bottom: 5px; }
+  .draft-top img { display: none; }
+  .draft-top { padding-block: 2px; }
+}

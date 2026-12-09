@@ -26,7 +26,7 @@ function usernameColorForHue(hue) {
   return '#244b38';
 }
 
-export function createSignup({ onSubmit, onBack, onOpen }) {
+export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const get = id => document.getElementById(id);
   const view = get('signup-view');
   const open = get('signup-open');
@@ -125,6 +125,10 @@ export function createSignup({ onSubmit, onBack, onOpen }) {
     }
 
     tier = ageTiers.find(({ maxAge }) => value <= maxAge);
+    if (agreementPreview) {
+      ok.checked = false;
+      agreementPreview.setTier(tier.key);
+    }
     tierHeading.textContent = `${tier.label} account`;
     updatePreview();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -151,7 +155,8 @@ export function createSignup({ onSubmit, onBack, onOpen }) {
   }
   agreementLink.addEventListener('click', event => {
     event.preventDefault();
-    dialog.showModal();
+    if (agreementPreview) agreementPreview.open(tier?.key === 'seeker' ? 'A' : 'B');
+    else dialog.showModal();
   });
 
   details.addEventListener('submit', event => {
@@ -173,6 +178,7 @@ export function createSignup({ onSubmit, onBack, onOpen }) {
 
   return {
     reset,
+    start: () => openAge(true),
     setBusy(value) {
       for (const control of [getStarted, open, username, password, confirmPassword, passwordToggle, hue, ok, edit, finish]) {
         control.disabled = value;

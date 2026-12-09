@@ -560,11 +560,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       onChange();
     },
 
-    hasUnsavedDrawing(url) {
+    hasUnsavedDrawing(url, snapshot) {
       const target = pages.get(url);
       if (!target) return true;
       if (!target.savedLayers) return hasPigment(target.ink) || hasPigment(target.fills);
-      const layers = drawingLayers(target);
+      const layers = snapshot ?? drawingLayers(target);
       return layers.ink !== target.savedLayers.ink || layers.fills !== target.savedLayers.fills;
     },
 

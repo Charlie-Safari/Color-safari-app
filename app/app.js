@@ -3,8 +3,10 @@ import { hasLegacyAccounts, verifyLegacyAccount } from './device-accounts.js';
 import { createCloudArtwork } from './cloud-artwork.js';
 import { usernameEmail } from './username-identity.js';
 import { createLegacyTransfer, importArchive } from './legacy-transfer.js';
+import { createAccountSettings } from './account-settings.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
+import { findFreePage } from './coloring-pages.js';
 
 const $ = id => document.getElementById(id);
 const loginForm = $('login-form');
@@ -19,6 +21,9 @@ const loginIdentityLabel = $('login-identity-label');
 const loginModeToggle = $('login-mode-toggle');
 const usernameLoginNote = $('username-login-note');
 const entrance = $('entrance-view');
+const accountPanel = $('account-panel');
+const guestSave = $('guest-save-dialog');
+const guestOptions = $('guest-save-options');
 const emailField = $('email');
 const passwordField = $('password');
 const passwordToggle = $('show-password');
@@ -35,7 +40,12 @@ const client = config && window.isSecureContext ? createClient(config.url, confi
 }) : null;
 const auth = client?.auth;
 const cloud = client && createCloudArtwork(client);
-const workspace = createWorkspace({ cloud, onLogin: () => showLogin(true), onStartPage: restartEntrance });
+const workspace = createWorkspace({
+  cloud,
+  onLogin: () => showLogin(true),
+  onStartPage: restartEntrance,
+  onGuestSave: promptGuestSave,
+});
 const transfer = createLegacyTransfer({ cloud, getOwner: () => currentUser && 'supabase:' + currentUser.id, onImported: workspace.refreshArtwork });
 const connectLegacy = $('connect-legacy');
 
@@ -46,6 +56,53 @@ let currentUser;
 let legacyAvailable = false;
 let signupLoadingTimer;
 let welcomePlaying = false;
+let pendingGuestSave;
+let recoveryUserId;
+const account = createAccountSettings({
+  auth, getUser: () => currentUser,
+  onSignedOut(message, useEmail) {
+    showLogin(true, useEmail);
+    showStatus(message);
+  },
+});
+$('forgot-password').addEventListener('click', () => account.forgot(emailLogin));
+
+function promptGuestSave(save) {
+  pendingGuestSave = save;
+  if (!auth) {
+    $('guest-save-note').textContent = 'Online saving is unavailable right now. Keep this tab open to keep your coloring.';
+    $('guest-save-login').hidden = $('guest-save-signup').hidden = true;
+  }
+  guestSave.showModal();
+}
+
+// Keep the studio and its editable layers in memory while using the same
+// account forms as the entrance. Canceling returns to the original dialog.
+function showGuestAccount(createAccount) {
+  guestOptions.hidden = true;
+  guestSave.append(accountPanel);
+  if (createAccount) signup.start();
+  else showLogin(true);
+}
+
+function closeGuestSave() {
+  guestSave.close();
+  pendingGuestSave = undefined;
+  entrance.append(accountPanel);
+  guestOptions.hidden = false;
+  signup.reset();
+  loginForm.reset();
+  showPassword(false);
+  loginStatus.textContent = '';
+}
+
+$('guest-save-login').addEventListener('click', () => showGuestAccount(false));
+$('guest-save-signup').addEventListener('click', () => showGuestAccount(true));
+$('guest-save-cancel').addEventListener('click', closeGuestSave);
+guestSave.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (!busy) closeGuestSave();
+});
 
 function prepareGiraffe() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,7 +134,7 @@ async function playWelcome() {
 
 function syncLoginFields() {
   const unavailable = busy || !auth;
-  for (const control of [emailField, passwordField, passwordToggle, loginButton]) {
+  for (const control of [emailField, passwordField, passwordToggle, loginButton, $('forgot-password')]) {
     control.disabled = unavailable;
   }
 }
@@ -94,7 +151,7 @@ function setBusy(value) {
 }
 
 function showStatus(message = '', error = false) {
-  const inWorkspace = workspace.isOpen();
+  const inWorkspace = workspace.isOpen() && !guestSave.open;
   const status = inWorkspace ? workspaceStatus : loginStatus;
   const inactiveStatus = inWorkspace ? loginStatus : workspaceStatus;
   inactiveStatus.textContent = '';
@@ -124,6 +181,7 @@ function setLoginMode(useEmail) {
 
 function showLanding(focus = false) {
   currentUser = undefined;
+  account.close();
   transfer.reset();
   workspace.close();
   signup.reset();
@@ -137,16 +195,20 @@ function showLanding(focus = false) {
 
 function restartEntrance() {
   if (busy) return;
+  if (guestSave.open) return closeGuestSave();
   showLanding(true);
   showStatus();
 }
 
 function showLogin(focus = false, useEmail = false) {
   currentUser = undefined;
+  account.close();
   transfer.reset();
-  workspace.close();
+  if (!guestSave.open) {
+    workspace.close();
+    entrance.hidden = false;
+  }
   signup.reset();
-  entrance.hidden = false;
   landing.hidden = true;
   loginView.hidden = false;
   setLoginMode(useEmail);
@@ -156,11 +218,20 @@ function showLogin(focus = false, useEmail = false) {
 function openWorkspace(user, options = {}) {
   transfer.reset();
   currentUser = user;
+  account.setUser(user);
+  agreementPreview?.setAccount();
   loginForm.reset();
   showPassword(false);
   signup.reset();
   entrance.hidden = true;
-  workspace.open(user, { ...options, provider: user ? 'supabase' : undefined });
+  if (user && guestSave.open) {
+    const save = pendingGuestSave;
+    closeGuestSave();
+    workspace.signInGuest(user, 'supabase');
+    save();
+  } else {
+    workspace.open(user, { ...options, provider: user ? 'supabase' : undefined });
+  }
   if (!user) return;
   if (legacyAvailable) transfer.show();
 
@@ -223,7 +294,20 @@ async function signIn(identity, password, withEmail = false) {
   return verifiedUser(auth);
 }
 
+// Only the local development server includes this stylesheet and review module.
+let agreementPreview;
+const previewPath = typeof __LOCAL_AGREEMENT_REVIEW__ === 'string' ? __LOCAL_AGREEMENT_REVIEW__ : null;
+if (previewPath && document.querySelector('link[data-agreement-review]')) {
+  try {
+    const { installPreview } = await import(previewPath);
+    agreementPreview = installPreview({ getUser: () => currentUser });
+  } catch {
+    console.warn('Local agreement review is unavailable.');
+  }
+}
+
 const signup = createSignup({
+  agreementPreview,
   onOpen() {
     landing.hidden = true;
     loginView.hidden = true;
@@ -232,7 +316,7 @@ const signup = createSignup({
     showStatus();
   },
   onBack(fromLanding) {
-    if (fromLanding) showLanding(true);
+    if (fromLanding) restartEntrance();
     else showLogin(true);
     showStatus();
   },
@@ -335,6 +419,15 @@ signoutButton.addEventListener('click', async () => {
   }
 });
 
+function openInitialWorkspace(user, animate = false) {
+  const linkedPage = findFreePage(new URLSearchParams(location.search).get('color'));
+  if (linkedPage) {
+    openWorkspace(user, { linkedPage, destination: 'draw' });
+  } else if (user) {
+    openWorkspace(user, { animate });
+  }
+}
+
 async function restoreSession() {
   setBusy(true);
   const revision = signoutRevision;
@@ -352,7 +445,12 @@ async function restoreSession() {
           const user = await verifiedUser(auth);
           if (revision === signoutRevision) {
             stopSignupLoading();
-            openWorkspace(user, { animate: isAuthCallback, provider: 'supabase' });
+            const recovering = recoveryUserId === user.id;
+            openInitialWorkspace(user, isAuthCallback && !recovering);
+            if (recovering) {
+              recoveryUserId = undefined;
+              account.finishRecovery();
+            }
             showStatus();
             return;
           }
@@ -363,8 +461,9 @@ async function restoreSession() {
     }
     if (isAuthCallback) {
       showLogin(true, true);
-      showStatus('Log in with your email and password after confirming your address.');
+      showStatus('If your email link expired or opened in another browser, request a fresh link here. Otherwise, log in with your email and password.');
     } else {
+      openInitialWorkspace(null);
       showStatus(emailSessionFailed ? 'We couldn’t restore your session. Please log in again.' : !auth ? 'Online accounts are unavailable right now.' : '', emailSessionFailed);
     }
   } catch {
@@ -405,11 +504,18 @@ exploreAsGuest.addEventListener('click', () => {
 });
 
 if (!window.isSecureContext) {
+  openInitialWorkspace(null);
   showStatus('Open the app on localhost or HTTPS to sign in.', true);
 } else {
   if (auth) {
     auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session?.user) {
+        // The PKCE callback may arrive just before or just after session restoration.
+        if (currentUser?.id === session.user.id) account.finishRecovery();
+        else recoveryUserId = session.user.id;
+      }
       if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && currentUser && session?.user.id !== currentUser.id)) {
+        recoveryUserId = undefined;
         signoutRevision++;
         if (currentUser) showLogin(true);
       }

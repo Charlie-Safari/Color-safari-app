@@ -1,0 +1,15 @@
+body { margin: 0; background: #f7f4e8; color: #214b39; font: 1rem/1.6 ui-rounded, "Avenir Next", system-ui, sans-serif; }
+main { max-width: 1150px; margin: auto; display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 32px; padding: 18px 24px; }
+main > section { padding: 16px 0; }
+main > section a { font-weight: 650; color: #225d45; text-underline-offset: 4px; }
+main > section h1, main > section h2 { font-family: Georgia, serif; line-height: 1.2; }
+main > section h1 { margin-bottom: 0; }
+main > section h2 { font-size: 1.2rem; margin: 22px 0 6px; }
+main > section p { margin: 6px 0 12px; }
+main > section li { margin-bottom: 8px; }
+main > section ul { margin-top: 8px; padding-left: 20px; }
+.review-page main .draft-reader { width: 100%; }
+@media (max-width: 825px) {
+  main { display: flex; flex-direction: column-reverse; padding: 10px; gap: 5px; }
+  main > section { padding-inline: 12px; }
+}

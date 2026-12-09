@@ -1,6 +1,8 @@
+import { isLocalReview, serveReview } from './server/legal-review.mjs';
+import account from './api/account.mjs';
 import usernameSignup from './api/username-signup.mjs';
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
 
 const appRoot = new URL('./app/', import.meta.url);
@@ -22,19 +24,28 @@ const appFiles = new Set([
   'assets/studio-pen.webp', 'assets/studio-crayon.webp', 'assets/studio-eraser.webp',
 ]);
 const labFiles = new Set(['index.html', 'app.js', 'style.css']);
-const config = supabaseConfig();
-const appBundle = await bundleApp(config);
+const reviewOnly = process.argv.includes('--review-agreements');
+const port = reviewOnly ? 5185 : 5173;
+const hasDrafts = await access(new URL('./legal-review/v0.5/agreements.json', import.meta.url)).then(() => true, () => false);
+const config = reviewOnly ? null : supabaseConfig();
+const appBundle = await bundleApp(config, { localReview: hasDrafts });
 
 http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (reviewOnly && pathname.startsWith('/api/')) return res.writeHead(404).end('Offline review');
+  if (pathname === '/api/account') return account(req, res);
   if (pathname === '/api/username-signup') return usernameSignup(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
+  if (pathname.startsWith('/legal-review/')) return serveReview(req, res, pathname);
   if (pathname === '/lab') { res.writeHead(302, { Location: '/lab/' }).end(); return; }
   const isLab = pathname.startsWith('/lab/');
   const file = isLab ? pathname.slice(5) || 'index.html' : pathname.slice(1) || 'index.html';
   if (!(isLab ? labFiles : appFiles).has(file)) { res.writeHead(404).end('Not found'); return; }
   try {
-    const data = !isLab && file === 'app.js' ? appBundle : await readFile(new URL(file, isLab ? labRoot : appRoot));
+    let data = !isLab && file === 'app.js' ? appBundle : await readFile(new URL(file, isLab ? labRoot : appRoot));
+    if (hasDrafts && !isLab && file === 'index.html' && isLocalReview(req)) {
+      data = data.toString().replace('</head>', '<link rel="stylesheet" href="/legal-review/reader.css" data-agreement-review></head>');
+    }
     const connectSource = !isLab && config ? config.url : "";
     res.writeHead(200, {
       'Content-Type': types[file.slice(file.lastIndexOf('.'))],
@@ -44,4 +55,8 @@ http.createServer(async (req, res) => {
     });
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch { res.writeHead(500).end('Unable to read page'); }
-}).listen(5173, '0.0.0.0', () => console.log('Color Safari entrance: http://localhost:5173\nColoring lab: http://localhost:5173/lab/'));
+}).listen(port, reviewOnly ? '127.0.0.1' : '0.0.0.0', () => {
+  console.log('Color Safari entrance: http://localhost:' + port);
+  if (hasDrafts) console.log('Agreement review: http://localhost:' + port + '/legal-review/');
+  if (!reviewOnly) console.log('Coloring lab: http://localhost:' + port + '/lab/');
+});

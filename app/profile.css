@@ -261,3 +261,33 @@
   .artist-edit { font-size: .83rem; padding-inline: 10px; }
   .artist-stats { padding-inline: 4px; }
 }
+
+.account-actions { display: grid; gap: 10px; margin-top: 16px; }
+.account-danger { color: #953630; background: none; border: 0; text-decoration: underline; }
+#account-dialog {
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 36px);
+  padding: clamp(18px, 5vw, 28px);
+  overscroll-behavior: contain;
+  background: #fffdf4;
+}
+#account-title { margin-bottom: 10px; }
+#account-description { margin: 0 0 14px; }
+#account-tips details { border-top: 1px solid #c8ceba; }
+#account-tips summary { padding: 14px 0; font-weight: 700; cursor: pointer; }
+#account-tips p { margin: 0 0 14px; }
+#account-feedback { color: #953630; font-size: .94rem; }
+#account-feedback:empty { display: none; }
+#account-submit.account-delete { background: #953630; border-color: #802b26; }
+#account-delete-confirm { width: 20px; height: 20px; vertical-align: middle; accent-color: #953630; }
+#recovery-output {
+  display: block;
+  user-select: all;
+  -webkit-user-select: all;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  background: #edf2dc;
+  border: 1px dashed #7e9977;
+  border-radius: 10px;
+  font: 600 1.15rem/1.6 monospace;
+}

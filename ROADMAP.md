@@ -8,13 +8,19 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Current small step - first-visit experience
 
-- Review the logo entrance, easel age dial, username and password form, and seven-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username recovery remains a separate step.
+- Review the logo entrance, easel age dial, username and password form, and seven-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username artists can generate a one-time recovery code in Profile settings. Existing email accounts can request a reset link. Password changes and confirmed account deletion require the current password. Help is available, with Contact marked Coming soon.
 
 ## Explore book preview
 
 - Explore and Draw open the full-screen Jungle Safari studio for the first two pages. The illustrated palette and tools support Fill, Draw, Highlight, Eraser, and a confirmed reset. Page 3 displays a blurred lock screen and a return to page 2. Purchase actions show **Coming soon**. Guests can enter from the free-preview link.
-- Explore features **Afghan Women** as a single coloring page under **Awareness and Support**. The nine original storefront paths and Greeting Cards are listed under Upcoming collections.
-- Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Artists mark their own pages finished. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
+- Explore features **Afghan Women** as a single coloring page under **Awareness and Support**. The nine original storefront paths and Greeting Cards each offer a coloring prompt and an existing page to try. Signed-in artists can follow a collection for a release notice on Home. Draw lists all available free pages.
+- Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Signed-in drafts autosave after a two-second pause. Artists mark their own pages finished. Statistics separate unique pages from books. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
+
+Before deploying the December 9 changes, apply the account recovery and collection follow migrations in filename order. Check email reset delivery and redirects separately.
+
+## Agreement review — December 9, 2026
+
+Version 0.5 is available for local review only. Use `npm run review:agreements` to read the adult, family and purchase drafts and open the supporting documents. Public signup remains unchanged. The draft reader collects no assent. Final text, the missing notices, the consent flow and any release require separate decisions.
 
 ## Signup and opening experience
 

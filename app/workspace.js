@@ -1,10 +1,63 @@
-import { artworkLabel } from './coloring-pages.js';
+import { artworkLabel, collections, findFreePage } from './coloring-pages.js';
+import { createCollectionFollows } from './collection-follows.js';
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
 import { createArtistSettings } from './artist-settings.js';
 import { createProfileGallery } from './profile-gallery.js';
 
-export function createWorkspace({ onLogin, onStartPage, cloud }) {
+function renderDrawPages() {
+  const draw = document.getElementById('draw-panel');
+  for (const [bookId, book] of Object.entries(collections)) {
+    const pages = document.createElement('div');
+    pages.className = 'draw-pages';
+    pages.setAttribute('role', 'group');
+    pages.setAttribute('aria-label', 'Choose a coloring page');
+    book.pages.forEach((page, index) => {
+      if (!page.freeSlug) return;
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.dataset.bookId = bookId;
+      choice.dataset.drawPage = index;
+      choice.setAttribute('aria-haspopup', 'dialog');
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.width = page.width;
+      image.height = page.height;
+      image.src = page.thumbnail || page.image;
+      if (book.kind === 'book') {
+        const number = document.createElement('small');
+        number.textContent = 'Page ' + (index + 1);
+        choice.append(image, number, page.title);
+      } else {
+        choice.append(image, page.title);
+      }
+      pages.append(choice);
+    });
+
+    // Keep the illustrated Jungle Safari header and give new collections a text heading.
+    let section = document.getElementById('draw-' + bookId);
+    if (!pages.childElementCount) {
+      if (section) section.hidden = true;
+      continue;
+    }
+    if (!section) {
+      section = document.createElement('section');
+      section.className = 'draw-book';
+      section.id = 'draw-' + bookId;
+      const heading = document.createElement('h2');
+      heading.id = section.id + '-title';
+      heading.textContent = book.title;
+      section.setAttribute('aria-labelledby', heading.id);
+      section.append(heading);
+      draw.append(section);
+    }
+    section.classList.toggle('draw-standalone', book.kind === 'standalone');
+    section.append(pages);
+  }
+}
+
+export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
   const accountName = document.getElementById('account-name');
@@ -15,6 +68,8 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
   const feedStatus = document.getElementById('home-feed-status');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
+  const collectionDetail = document.getElementById('collection-detail');
+  const tryPage = document.getElementById('collection-try');
   let cancelIntro = () => {};
   let signedIn = false;
   let owner;
@@ -68,8 +123,15 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       if (owner === account) await refreshArtwork();
     },
   });
+  // The studio binds all page buttons once, including the free pages in Draw.
+  renderDrawPages();
+  let pageOpener;
+  for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
+    choice.addEventListener('click', () => { pageOpener = choice; });
+  }
   const bookPreview = createBookPreview({
     getOwner: () => owner,
+    onGuestSave,
     saveArtworks: (account, items) => cloud.saveArtworks(account, items),
     async onBookOpened(bookId) {
       const account = owner;
@@ -82,10 +144,10 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       }
     },
     onHome: () => showPanel('home', true),
-    onFinish(bookId) {
-      if (bookId === 'awareness-and-support') {
-        showPanel('explore', false);
-        document.querySelector('.awareness-page').focus();
+    onFinish() {
+      if (pageOpener) {
+        pageOpener.focus();
+        pageOpener = undefined;
       } else {
         showPanel('draw', true);
       }
@@ -95,6 +157,35 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
       void refreshArtwork(kind);
     },
   });
+
+  const follows = createCollectionFollows({
+    cloud,
+    onOpen(page, button) {
+      pageOpener = button;
+      bookPreview.openFreePage(page);
+    },
+  });
+  document.getElementById('collection-close').addEventListener('click', () => collectionDetail.close());
+  for (const trail of workspace.querySelectorAll('[data-try-page]')) {
+    trail.addEventListener('click', () => {
+      follows.show(trail.dataset.collection);
+      const page = findFreePage(trail.dataset.tryPage);
+      document.getElementById('collection-art').replaceChildren(trail.querySelector('svg').cloneNode(true));
+      document.getElementById('collection-name').textContent = trail.querySelector('strong').textContent;
+      document.getElementById('collection-prompt').textContent = trail.dataset.prompt;
+      tryPage.hidden = !page;
+      if (page) {
+        tryPage.textContent = 'Color ' + collections[page.bookId].pages[page.index].title;
+        tryPage.onclick = () => {
+          collectionDetail.close();
+          pageOpener = trail;
+          bookPreview.openFreePage(page);
+        };
+      }
+      collectionDetail.showModal();
+      collectionDetail.scrollTop = 0;
+    });
+  }
 
   function feedCard(item) {
     const card = document.createElement('article');
@@ -145,6 +236,7 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
   }
 
   function showPanel(destination, focus) {
+    pageOpener = undefined;
     draftRequest++;
     if (destination === 'profile' && owner) void refreshArtwork();
     for (const button of buttons) {
@@ -182,6 +274,8 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
 
   function close() {
     cancelIntro();
+    collectionDetail.close();
+    follows.setOwner();
     bookPreview.close();
     intro.hidden = true;
     workspace.hidden = true;
@@ -199,19 +293,25 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
     guestLogin.hidden = true;
   }
 
-  function open(user, { animate = false, focus = false, provider, destination = 'home' } = {}) {
-    close();
+  function setArtist(user, provider) {
     signedIn = Boolean(user);
     if (user?.id && provider) owner = `${provider}:${user.id}`;
     homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;
     if (user) artist.setUser(user);
+    follows.setOwner(owner);
+  }
+
+  function open(user, { animate = false, focus = false, provider, linkedPage, destination = 'home' } = {}) {
+    close();
+    setArtist(user, provider);
     if (owner && destination !== 'profile') void refreshArtwork();
 
     function revealWorkspace() {
       intro.hidden = true;
       workspace.hidden = false;
       showPanel(destination, focus || animate || !signedIn);
+      if (linkedPage) bookPreview.openFreePage(linkedPage);
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -228,6 +328,10 @@ export function createWorkspace({ onLogin, onStartPage, cloud }) {
   return {
     open,
     close,
+    signInGuest(user, provider) {
+      setArtist(user, provider);
+      void refreshArtwork();
+    },
     isOpen: () => !workspace.hidden || !intro.hidden,
     refreshArtwork,
   };

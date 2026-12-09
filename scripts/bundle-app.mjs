@@ -12,14 +12,17 @@ export function supabaseConfig(env = process.env) {
   return { url, publishableKey };
 }
 
-export async function bundleApp(config) {
+export async function bundleApp(config, { localReview = false } = {}) {
   const result = await build({
     entryPoints: [fileURLToPath(new URL('../app/app.js', import.meta.url))],
     bundle: true,
     platform: 'browser',
     format: 'esm',
     target: ['es2022'],
-    define: { __SUPABASE_CONFIG__: JSON.stringify(config) },
+    define: {
+      __SUPABASE_CONFIG__: JSON.stringify(config),
+      __LOCAL_AGREEMENT_REVIEW__: JSON.stringify(localReview ? '/legal-review/preview.js' : null),
+    },
     write: false,
   });
   return result.outputFiles[0].contents;

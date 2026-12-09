@@ -1,42 +1,13 @@
-import { createHmac } from 'node:crypto';
-import { isIP } from 'node:net';
+import { readBody, requestBucket } from '../server/account-request.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { normalizeUsername, usernameEmail } from '../app/username-identity.js';
 
-const maxBytes = 2048;
 const tiers = new Set(['kinder', 'explorer', 'adventurer', 'seeker']);
 const fields = new Set(['username', 'password', 'color', 'tier']);
 
 function reply(res, status, code) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(code ? { code } : {}));
-}
-
-async function readBody(req) {
-  if (Number(req.headers['content-length']) > maxBytes) return null;
-  // Vercel may have parsed JSON already. The local Node server provides a stream.
-  if (req.body !== undefined) {
-    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-    return Buffer.byteLength(raw) <= maxBytes ? JSON.parse(raw) : null;
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += Buffer.byteLength(chunk);
-    if (size > maxBytes) return null;
-    chunks.push(Buffer.from(chunk));
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-
-function requestBucket(req, secret) {
-  // Vercel supplies the original client address. The local server ignores all forwarding headers.
-  const ip = process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : req.socket?.remoteAddress;
-  if (typeof ip !== 'string' || !isIP(ip)) return null;
-  const canonical = isIP(ip) === 6 ? new URL('http://[' + ip + ']').hostname : ip;
-  const hour = Math.floor(Date.now() / 3600000);
-  // Store a rotating shared counter slot, with no IP address or persistent client identifier.
-  return createHmac('sha256', secret).update('safari-signup/' + hour + '/' + canonical).digest().readUIntBE(0, 4) % 1048576;
 }
 
 export default async function usernameSignup(req, res) {

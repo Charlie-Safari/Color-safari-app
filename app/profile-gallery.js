@@ -1,4 +1,4 @@
-import { artworkLabel as pageLabel, defaultBookId } from './coloring-pages.js';
+import { artworkLabel as pageLabel, collections, defaultBookId } from './coloring-pages.js';
 
 const bookIdOf = item => item.bookId ?? defaultBookId;
 const pageKey = item => bookIdOf(item) + ':' + item.page;
@@ -130,9 +130,12 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
     const thisMonth = finished.filter(item => item.finishedAt >= monthStart && item.finishedAt < monthEnd);
-    const books = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
+    // Visits include standalone collections. A draft and a post can also share one page.
+    const explored = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
+    const books = [...explored].filter(id => collections[id]?.kind === 'book');
     get('stat-pages').textContent = new Set(finished.map(pageKey)).size;
-    get('stat-books').textContent = books.size;
+    get('stat-books').textContent = books.length;
+    get('stat-saved').textContent = new Set(artwork.map(pageKey)).size;
     get('stat-favorites').textContent = artwork.filter(item => item.favorite).length;
     get('stat-month').textContent = new Set(thisMonth.map(pageKey)).size;
     const first = finished[0];
@@ -178,7 +181,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     continuation.replaceChildren();
     gallery.replaceChildren();
     status.textContent = '';
-    for (const field of ['pages', 'books', 'favorites', 'month', 'first', 'recent']) {
+    for (const field of ['pages', 'books', 'saved', 'favorites', 'month', 'first', 'recent']) {
       get('stat-' + field).textContent = '—';
     }
   }
