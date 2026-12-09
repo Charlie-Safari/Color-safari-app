@@ -33,7 +33,7 @@ For older browser-only username accounts, open the original browser and site and
 
 ## Entrance and sign-in
 
-**Get started** opens the easel age dial. Turn or scroll it or use the arrows. **Let’s go!** opens the username, password, confirmation, and acknowledgment form. Gary the Disco Giraffe appears while the app checks for a saved session and while a login is submitted. A verified returning artist goes straight to Home or the requested page. The entrance appears only if needed. A successful new signup gets a five-second welcome before Home opens. The original five-second arcade beat uses a sound control and plays when the browser permits it. Reduced motion uses the original still image and stationary lighting. Session checks that take longer keep the loading screen open until they finish.
+**Get started** opens the easel age dial. Turn or scroll it or use the arrows. **Let’s go!** opens the username, password, confirmation, and acknowledgment form. The disco giraffe appears while the app checks for a saved session and while a login is submitted. A verified returning artist goes straight to Home or the requested page. The entrance appears only if needed. A successful new signup gets a five-second welcome before Home opens. Both giraffe loading screens show “Almost there.” and play the same five-second arcade beat when the browser permits it. The sound controls share a mute preference for the current visit. Reduced motion uses the original still image and stationary lighting. Session checks that take longer keep the loading screen open until they finish.
 
 Supabase manages passwords and remembers the session in each browser. Sign out in Profile settings when using a shared device.
 
@@ -102,11 +102,19 @@ Use the page arrows to move between the two editable pages. The next page opens 
 
 Signed-in artists get an automatic draft after two seconds without edits. Home and switching away from the tab also request a save. Wait for **Saved** before closing the app. An interrupted connection can delay saving. Keep the tab open and use **Save progress** to retry. Guests can still choose when to sign in. **Save progress** beside Post saves the current page and keeps the studio open. The studio’s X closes immediately when every page matches its saved state. If any page has unsaved edits, the Save or Wipe prompt opens. Save keeps the edited pages in Profile → My artwork → In progress. Wipe discards unsaved changes. Closing returns to the page picker or the collection that opened the studio.
 
+Custom generation remains a preview. The Abracadabra button shows the proposed four-token cost and asks for confirmation, while clearly stating the sample costs nothing. Daily included generation is a planned monthly-plan benefit, and extra generations are quoted at four tokens. Royal Coins do not expire, can redeem a month of CS+ for 10 coins, and are planned for eligible exclusive editions.
+
+The photo tracer is an unrestricted development prototype. Any visitor can select an image, adjust the line detail and open the result in Draw. It does not apply age or subject checks. The photo is processed locally in a temporary session. Print and download are available; saving, posting, email and in-app sharing are not enabled for these pages. Independent device and privacy checks remain outstanding.
+
+The script policy currently allows `unsafe-eval` for the standard OpenCV runtime, at the owner's request. This weakens script protection. NSFW, screenshot, person and age checks are not enabled. A CSP-compatible OpenCV build and a review of safeguards remain future work.
+
 **Post to Home feed** opens the framed art-studio preview. Add a title and tags, use the page’s tag suggestions, or print, download or email a copy. Below 100% the preview offers **Save to drafts** and **Keep working on it**. At 100% a signed-in artist can publish. The meter counts painted white and ignores untouched paper. The separate **Mark finished** action does not qualify a page for posting.
 
 Home currently shows the signed-in artist’s own posts with exactly 100% recorded coverage. Older incomplete or unmeasured pictures stay in **Profile → My artwork**. Use **…** on a post to edit its caption or tags, or confirm **Delete post**. These edits are separate from the gallery title and tags. Removal clears the post overrides and reactions while keeping the picture, favorites, finished status, drafts and earned milestones. Concurrent changes trigger a refresh.
 
 Production received `supabase/migrations/202612090010_feed_posts.sql` on December 9, 2026. Do not rerun it there. On a fresh database, apply it once after the Neon migration, before deploying the revised gallery. The database requires the client’s numeric 100 for new posts. It does not remeasure the image. Run `supabase/tests/feed_posts.sql` only on a disposable migrated database.
+
+Current Projects in Draw offers a Delete button with confirmation. This permanently removes the selected draft, including its editable progress. Posts and other pictures stay. The server rejects stale autosaves that try to recreate a deleted project. Production received `202612090011_delete_projects.sql` on December 9, 2026. Apply it once on a new database after `202612090010_feed_posts.sql`.
 
 Profile opens the most recent unfinished saved picture under **Continue coloring**. Artists can mark pictures finished themselves, move them back to In progress, or star them for Favorites. Posting does not automatically mark the picture finished. The statistics count distinct finished pages, explored books, and starred pictures. Edit profile changes the display name and animal avatar across devices. The original username still works for login.
 

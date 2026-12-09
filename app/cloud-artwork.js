@@ -126,6 +126,39 @@ export function createCloudArtwork(client) {
     return result;
   }
 
+  async function saveUploadedPage(owner, { id, image, width, height }, draft) {
+    const artist = await userId(owner);
+    checkImage(image, true);
+    const item = await pack(draft);
+    const results = await dataOf(client.rpc('safari_add_uploaded_page', {
+      p_owner: artist, p_id: id, p_image: image, p_width: width, p_height: height, p_item: item,
+    }));
+    return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
+  }
+
+  async function getUploadedPage(owner, bookId) {
+    const artist = await userId(owner);
+    if (!/^uploaded-[0-9a-f-]{36}$/.test(bookId)) throw new Error('Invalid uploaded page.');
+    const row = await dataOf(client.from('safari_uploaded_pages').select('image,width,height')
+      .eq('owner_id', artist).eq('id', bookId.slice(9)).single());
+    return row;
+  }
+
+  async function tracerStatus(owner) {
+    try {
+      await userId(owner);
+      const { data, error } = await client.auth.getSession();
+      const token = data?.session?.access_token;
+      if (error || !token || 'supabase:' + data.session.user?.id !== owner) return false;
+      const response = await fetch('/api/tracer-status', {
+        method: 'GET', headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store', signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return false;
+      return (await response.json()).open === true;
+    } catch { return false; }
+  }
+
   async function listArtwork(owner) {
     const id = await userId(owner);
     const items = [];
@@ -173,6 +206,11 @@ export function createCloudArtwork(client) {
     const packed = await Promise.all(items.map(pack));
     const results = await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
+  }
+
+  async function deleteProject(owner, artworkId, revision) {
+    const id = await userId(owner);
+    await dataOf(client.rpc('safari_delete_project', { p_owner: id, p_id: artworkId, p_revision: revision }));
   }
 
   async function managePost(owner, artworkId, revision, patch) {
@@ -281,7 +319,7 @@ export function createCloudArtwork(client) {
     getAvatar: owner => accountCall(owner, 'safari_my_avatar'),
     saveAvatar: (owner, avatar) => accountCall(owner, 'safari_save_avatar', { p_avatar: avatar }),
     react: (owner, post, reaction) => accountCall(owner, 'safari_react', { p_post: post, p_reaction: reaction }),
-    managePost, redeemWildCard,
+    managePost, deleteProject, redeemWildCard,
     exchangeStatus: owner => exchangeRequest(owner, false),
     buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),
     redeemPlus: owner => purchase(owner, 'safari_redeem_plus'),
@@ -289,5 +327,5 @@ export function createCloudArtwork(client) {
     creationCodesEnabled,
     setCreationCode: (owner, code) => creationCode(owner, 'safari_set_creation_code', code),
     unlockCreations: (owner, code) => creationCode(owner, 'safari_unlock_creations', code),
-    listCurrentProjects, listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+    saveUploadedPage, getUploadedPage, tracerStatus, listCurrentProjects, listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

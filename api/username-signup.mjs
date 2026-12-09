@@ -57,7 +57,7 @@ export default async function usernameSignup(req, res) {
       email: alias,
       password: input.password,
       email_confirm: true,
-      app_metadata: { safari_username_alias: alias },
+      app_metadata: { safari_username_alias: alias, signup_age_tier: input.tier },
       user_metadata: { username: display, username_color: input.color.toLowerCase(), signup_age_tier: input.tier },
     });
     if (error?.code === 'email_exists' || error?.code === 'user_already_exists') return reply(res, 409, 'username_taken');

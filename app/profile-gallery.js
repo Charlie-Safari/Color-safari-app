@@ -1,5 +1,4 @@
 import { appendCoverage } from './levels.js';
-import { appendPagePrice } from './pricing.js';
 import { artworkLabel as pageLabel, collections, defaultBookId } from './coloring-pages.js';
 
 const bookIdOf = item => item.bookId ?? defaultBookId;
@@ -21,7 +20,6 @@ function element(tag, text, className) {
 
 function artworkHeading(item) {
   const heading = element('h3', item.title || pageLabel(item));
-  appendPagePrice(heading, item.bookId, item.page);
   appendCoverage(heading, item);
   return heading;
 }

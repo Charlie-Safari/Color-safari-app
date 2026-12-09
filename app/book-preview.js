@@ -1,7 +1,6 @@
 import { coloringPageNumber } from './book-numbering.js';
-import { appendPagePrice, bookQuote, pageQuote, pagePrice, tokenBadge } from './pricing.js';
 import { createArtDetails } from './art-details.js';
-import { connectArtworkExports } from './artwork-export.js';
+import { connectArtworkExports, printLocalTrace, downloadLocalTrace } from './artwork-export.js';
 import { createPageZoom, pagePosition } from './page-zoom.js';
 import { createDrawEngine } from './draw-engine.js';
 import { createDrawingGuides } from './drawing-guides.js';
@@ -9,8 +8,9 @@ import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
 import { collections, defaultBookId, artworkLabel, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish }) {
+export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getOwner, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
+  const traceKey = '__private_trace__';
   const studio = get('draw-studio');
   const closeStudio = get('studio-close');
   const heading = get('studio-title');
@@ -66,6 +66,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   let autosaveTimer;
   let noticeTimer;
   let pendingOpen;
+  let uploadRequest = 0;
 
   const details = createArtDetails(get, metadata => {
     if (!composer || composer.saved || !session) return;
@@ -73,7 +74,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     markChanged();
   });
   connectArtworkExports({
-    getArtwork: () => composer && { art: composer.art, page: composer.page, title: details.value().title },
+    getArtwork: () => !session?.privateTrace && composer && { art: composer.art, page: composer.page, title: details.value().title },
     status: postStatus,
   });
 
@@ -158,6 +159,10 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     zoom.updateControls();
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     directSave.disabled = share.disabled || autosaving;
+    share.hidden = Boolean(session?.privateTrace || session?.privateUpload);
+    directSave.hidden = Boolean(session?.privateTrace);
+    get('trace-exports').hidden = !session?.privateTrace;
+    get('trace-print').disabled = get('trace-download').disabled = !ready || writing;
     draftSave.disabled = writing || autosaving;
     postSend.disabled = draftSave.disabled || !canPost();
     exitSave.disabled = writing || !session?.changed.size;
@@ -185,7 +190,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   }
 
   function canAutosave() {
-    return getOwner() && session?.changed.size && !exitDialog.open && !autosaving && !writing;
+    return !session?.privateTrace && getOwner() && session?.changed.size && !exitDialog.open && !autosaving && !writing;
   }
 
   function scheduleAutosave() {
@@ -249,10 +254,6 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     draftStatus.textContent = '';
     ready = false;
     previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas';
-    const pageLabel = pageNumber.parentElement;
-    pageLabel.querySelector('.token-price')?.remove();
-    const price = pagePrice(session.bookId, index);
-    if (price != null) pageLabel.append(tokenBadge(price));
     pageNumber.textContent = `Page ${coloringPageNumber(book, index)}`;
     paper.hidden = !page;
     tools.hidden = !page;
@@ -263,8 +264,6 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     updateControls();
     if (!page) {
       get('studio-lock-title').textContent = 'The rest of ' + book.title;
-      const quote = pageQuote(book, index);
-      get('studio-lock-price').textContent = quote || (book.kind === 'book' ? bookQuote(book) : '');
       get('studio-back-to-page').textContent = 'Back to page ' + coloringPageNumber(book, session.page);
       if (document.activeElement === next) get('studio-unlock').focus();
       return;
@@ -289,7 +288,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
       ready = true;
       canvas.hidden = false;
       guides.setPage(page.image);
-      if (book.kind !== 'canvas') onBookOpened(session.bookId);
+      if (book.kind !== 'canvas' && !session.privateTrace && !session.privateUpload) onBookOpened(session.bookId);
       status.hidden = true;
       updateControls();
     } catch {
@@ -357,7 +356,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
       }
       resetSession();
     }
-    if (!session) session = { bookId, page: target, draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
+    if (!session) session = { bookId, page: target, privateUpload: bookId.startsWith('uploaded-'), draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
     if (blank) {
       session.previousTools = { mode: current.mode, brush: current.brush };
       fullScreen.setMode('draw');
@@ -369,23 +368,53 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   }
 
   function activeProject() {
-    if (!session?.changed.size) return;
+    if (session?.privateTrace || !session?.changed.size) return;
     const { bookId, changed, draftIds, details } = session;
     const page = changed.has(session.page) ? session.page : [...changed.keys()].at(-1);
     const image = collections[bookId].pages[page].image;
     const art = engine.preview(image);
-    if (art) return { bookId, page, coverage: engine.coverage(image).percent, id: draftIds.get(page)?.id, title: details.get(page)?.title, art };
+    if (art) return { bookId, page, coverage: engine.coverage(image).percent, id: draftIds.get(page)?.id, revision: draftIds.get(page)?.revision, title: details.get(page)?.title, art };
   }
 
   function resume(page = session?.page) {
     if (!session || studio.open) return;
     studio.showModal();
-    if (index !== page) void showPage(page);
+    if (index !== page || !ready) void showPage(page);
     closeStudio.focus();
   }
 
-  function openDraft(draft) {
+  async function discardProject(item, remove) {
+    const samePage = session && session.bookId === (item.bookId ?? defaultBookId) &&
+      (session.draftIds.get(item.page)?.id === item.id || (!item.id && session.changed.has(item.page)));
+    const activeSession = session;
+    if (samePage && (writing || autosaving)) throw new Error('Still saving. Try again in a moment.');
+    if (samePage) {
+      writing = true;
+      clearTimeout(autosaveTimer);
+    }
+    try {
+      if (item.id) await remove();
+      if (samePage && session === activeSession) {
+        session.changed.delete(item.page);
+        session.draftIds.delete(item.page);
+        session.details.delete(item.page);
+        session.savedDetails.delete(item.page);
+        engine.forget(collections[session.bookId].pages[item.page].image);
+        if (index === item.page) ready = false;
+      }
+    } finally {
+      if (samePage && session === activeSession) { writing = false; scheduleAutosave(); }
+    }
+  }
+
+  async function openDraft(draft) {
     const bookId = draft.bookId ?? defaultBookId;
+    if (bookId.startsWith('uploaded-') && collections[bookId]?.uploadedOwner !== getOwner()) {
+      const owner = getOwner(), request = uploadRequest;
+      const page = await getUploadedPage(owner, bookId);
+      if (!owner || owner !== getOwner() || request !== uploadRequest) throw new Error('Account changed.');
+      registerUploadedPage(bookId, page, owner);
+    }
     const sameBook = session?.bookId === bookId;
     const open = sameBook ? session.draftIds.get(draft.page) : null;
     if (open?.id === draft.id && (session.changed.has(draft.page) || open.revision === draft.revision)) {
@@ -405,7 +434,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   }
 
   function canPost() {
-    return composer && !composer.saved && composer.coverage === 100;
+    return !session?.privateTrace && !session?.privateUpload && composer && !composer.saved && composer.coverage === 100;
   }
 
   function setComposerBusy(busy) {
@@ -414,13 +443,14 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   }
 
   function openComposer() {
-    if (!ready) return;
+    if (!ready || session?.privateTrace || session?.privateUpload) return;
     const drawing = engine.snapshot();
     if (!drawing) return;
     showArtwork({ ...drawing, ...session.details.get(index), bookId: session.bookId, page: index, postId: crypto.randomUUID() }, false);
   }
 
   function showArtwork(item, saved) {
+    if (session?.privateTrace) return;
     composer = { ...item, saved };
     if (!saved) postDialog.append(autosaveStatus);
     const source = collections[item.bookId ?? defaultBookId]?.pages[item.page];
@@ -429,7 +459,6 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     postArt.src = item.art;
     const label = artworkLabel(item);
     postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
-    appendPagePrice(postCaption, item.bookId, item.page);
     if (Number.isInteger(item.coverage)) {
       const percent = !saved && !item.coverage && engine.coverage().started ? '<1' : item.coverage;
       postCaption.append(' · ' + percent + '% colored');
@@ -459,6 +488,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
   }
 
   function hasChanges(page, drawing) {
+    if (session.pendingUpload) return true;
     // An Undo, eraser, or reverted title can leave an edited page exactly as saved.
     const current = session.details.get(page);
     const saved = session.savedDetails.get(page);
@@ -469,6 +499,11 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
 
   function requestExit(destination) {
     if (writing || exitDialog.open) return;
+    if (session?.privateTrace) {
+      resetSession();
+      onTraceFinish();
+      return;
+    }
     finishStroke();
     clearTimeout(autosaveTimer);
     pendingOpen = destination;
@@ -512,12 +547,20 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
       fullScreen.setMode(session.previousTools.mode);
       fullScreen.setBrush(session.previousTools.brush);
     }
+    const releaseTrace = session?.privateTrace && session.releaseTrace;
+    if (session?.privateUpload) delete collections[session.bookId];
     session = undefined;
+    delete collections[traceKey];
     pendingOpen = undefined;
     for (const dialog of [exitDialog, postDialog, refreshDialog, offer, studio]) {
       if (dialog.open) dialog.close();
     }
     engine.reset();
+    if (releaseTrace) {
+      try { releaseTrace(); } catch { /* Still finish clearing studio state. */ }
+    }
+    share.hidden = directSave.hidden = false;
+    get('trace-exports').hidden = true;
     draftStatus.textContent = '';
   }
 
@@ -533,7 +576,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     const automatic = source === 'auto';
     const feedback = { auto: autosaveStatus, exit: exitStatus, studio: draftStatus, composer: postStatus }[source];
     const owner = getOwner();
-    if (!session || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
+    if (!session || session.privateTrace || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
     if (kind === 'post' && (!postDialog.open || !canPost())) return;
     const active = session;
     if (!owner) {
@@ -583,8 +626,12 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
         feedback.textContent = '';
         return;
       }
-      const saved = await saveArtworks(owner, items);
+      const pendingUpload = active.pendingUpload;
+      const saved = pendingUpload
+        ? await saveUploadedPage(owner, pendingUpload, items[0])
+        : await saveArtworks(owner, items);
       if (active !== session || owner !== getOwner()) return;
+      if (pendingUpload) active.pendingUpload = undefined;
       succeeded = true;
       if (kind === 'draft') {
         for (const record of saved) {
@@ -643,6 +690,7 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     else requestExit();
   });
   home.addEventListener('click', () => {
+    if (session?.privateTrace) { resetSession(); onHome(); return; }
     finishStroke();
     autosave();
     zoom.reset();
@@ -681,6 +729,17 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
     }
     refreshDialog.close();
   });
+  async function exportTrace(print) {
+    if (!session?.privateTrace || !ready || writing) return;
+    try {
+      const art = engine.snapshot()?.art;
+      if (!art) throw new Error('No picture');
+      if (print) await printLocalTrace(art, draftStatus);
+      else downloadLocalTrace(art);
+    } catch { draftStatus.textContent = 'Could not export this picture. Please try again.'; }
+  }
+  get('trace-print').addEventListener('click', () => { void exportTrace(true); });
+  get('trace-download').addEventListener('click', () => { void exportTrace(false); });
   share.addEventListener('click', openComposer);
   postClose.addEventListener('click', () => postDialog.close());
   keepWorking.addEventListener('click', () => postDialog.close());
@@ -708,12 +767,84 @@ export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, o
 
   get('book-offer-close').addEventListener('click', () => offer.close());
 
+  function registerUploadedPage(bookId, {image, width, height}, owner) {
+    if (typeof image !== 'string' || !image.startsWith('data:image/png;base64,') ||
+        !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 1400 || height > 1400) throw new Error('Invalid page.');
+    collections[bookId] = { kind: 'standalone', title: 'My uploaded coloring page', uploadedOwner: owner, lockedPreview: false,
+      pages: [{ image, fillBoundary: image, width, height, alwaysFree: true,
+        title: 'My uploaded coloring page', description: 'Your private uploaded coloring page', private_only: true }] };
+  }
+
+  async function openUploaded({file} = {}) {
+    const owner = getOwner(), request = uploadRequest;
+    if (!owner || !file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)
+      throw new Error('Choose a PNG, JPEG or WebP image under 10 MB.');
+    if (writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
+    const bitmap = await createImageBitmap(file);
+    let image, width, height;
+    try {
+      if (bitmap.width * bitmap.height > 40000000) throw new Error('Image dimensions are too large.');
+      const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+      width = Math.max(1, Math.round(bitmap.width * scale));
+      height = Math.max(1, Math.round(bitmap.height * scale));
+      const page = document.createElement('canvas'); page.width = width; page.height = height;
+      const context = page.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, width, height);
+      context.drawImage(bitmap, 0, 0, width, height);
+      image = page.toDataURL('image/png');
+      page.width = page.height = 0;
+      if (image.length > 8 * 1024 * 1024) throw new Error('This image is too large.');
+    } finally { bitmap.close(); }
+    if (owner !== getOwner() || request !== uploadRequest || writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
+    const id = crypto.randomUUID(), bookId = 'uploaded-' + id;
+    if (session) resetSession();
+    registerUploadedPage(bookId, {image, width, height}, owner);
+    session = { bookId, page: 0, privateUpload: true, pendingUpload: {id, image, width, height},
+      draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
+    const active = session;
+    try {
+      studio.showModal();
+      await showPage(0);
+      if (active !== session || !ready || owner !== getOwner() || request !== uploadRequest) throw new Error('This page could not open.');
+      closeStudio.focus();
+      markChanged();
+      await submit('draft', 'studio');
+      return true;
+    } catch (error) { if (session === active) resetSession(); throw error; }
+  }
+
+  function clearPrivateUploads() {
+    uploadRequest++;
+    for (const bookId of Object.keys(collections)) if (bookId.startsWith('uploaded-')) delete collections[bookId];
+  }
+
   return {
+    openUploaded,
+    clearPrivateUploads,
+    openTrace({ image, width, height, release } = {}) {
+      // Only a local, already-traced PNG can enter this private session.
+      if (writing || autosaving || (session && session.changed.size) || typeof image !== 'string' ||
+          image.length > 16000000 || !image.startsWith('data:image/png;base64,') ||
+          !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+          width > 1400 || height > 1400 || typeof release !== 'function') return false;
+      if (session) resetSession();
+      collections[traceKey] = { kind: 'standalone', title: 'My traced page', lockedPreview: false,
+        pages: [{ image, fillBoundary: image, width, height, alwaysFree: true, title: 'My traced page',
+          description: 'Your private traced coloring page', origin: 'trace', private_only: true }] };
+      session = { bookId: traceKey, page: 0, privateTrace: true, releaseTrace: release,
+        draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
+      try {
+        studio.showModal();
+        void showPage(0);
+        closeStudio.focus();
+        return true;
+      } catch (error) { if (session === active) resetSession(); throw error; }
+    },
     openOwnedPage: ({ bookId, index }) => openPage(index, undefined, bookId),
     openDraft,
     openSaved: item => showArtwork(item, true),
     resume,
     activeProject,
-    close: resetSession,
+    discardProject,
+    close() { resetSession(); clearPrivateUploads(); },
   };
 }

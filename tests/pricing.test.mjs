@@ -40,9 +40,9 @@ test('whole books cost exactly 75% of the full page count, without rounding', ()
     assert.throws(() => wholeBookPrice(bad), RangeError);
   }
 });
-test('daily allowances are shared on standard and split by source on CS+', () => {
+test('included daily allowances require a monthly plan', () => {
   for (const source of ['photo', 'text']) {
-    assert.equal(generationPrice('standard', source), 0);
+    assert.equal(generationPrice('standard', source), 4);
     assert.equal(generationPrice('standard', source, { photo: 1 }), 4);
     assert.equal(generationPrice('standard', source, { text: 1 }), 4);
     assert.equal(generationPrice('cs-plus', source, { text: 1, photo: 1 }), 0);

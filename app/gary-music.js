@@ -1,6 +1,6 @@
 // A self-contained, deterministic five-second arcade groove. Playback can
 // be refused by the browser until an artist interacts with the page.
-export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalThis.webkitAudioContext) {
+export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalThis.webkitAudioContext, onPlaying = () => {}) {
   let context;
 
   function stop() {
@@ -16,6 +16,9 @@ export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalT
     if (!AudioEngine) return;
     try {
       const audio = context = new AudioEngine();
+      audio.onstatechange = () => {
+        if (context === audio) onPlaying(audio.state === 'running');
+      };
       const t0 = audio.currentTime + 0.035;
       const master = audio.createGain();
       master.gain.setValueAtTime(0.16, t0);
@@ -68,3 +71,48 @@ export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalT
 
   return { start, stop };
 }
+
+// Both giraffe loaders use one preference, so muting either mutes both.
+export function createLoadingSound(engine) {
+  let enabled = true, owner = null, playing = false;
+  const buttons = new Set();
+  function render() {
+    for (const button of buttons) {
+      button.textContent = playing ? '🔊 Sound on' : enabled ? '🔇 Tap for music' : '🔇 Sound off';
+      button.setAttribute('aria-pressed', String(playing));
+    }
+  }
+  const music = createGaryMusic(engine, value => {
+    if (!owner) return;
+    playing = value;
+    render();
+  });
+  function start(source) {
+    owner = source;
+    playing = enabled && Boolean(music.start());
+    render();
+  }
+  function stop(source) {
+    if (owner !== source) return;
+    owner = null;
+    playing = false;
+    music.stop();
+    render();
+  }
+  function bind(button, source) {
+    buttons.add(button);
+    button.addEventListener('click', () => {
+      if (playing) {
+        enabled = false;
+        stop(source);
+      } else {
+        enabled = true;
+        start(source);
+      }
+    });
+    render();
+  }
+  return { start, stop, bind };
+}
+
+export const loadingSound = createLoadingSound();

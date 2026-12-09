@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { createGaryMusic } from './gary-music.js';
+import { loadingSound } from './gary-music.js';
 import { hasLegacyAccounts, verifyLegacyAccount } from './device-accounts.js';
 import { createCloudArtwork } from './cloud-artwork.js';
 import { usernameEmail } from './username-identity.js';
@@ -34,26 +34,8 @@ const signoutButton = $('signout');
 const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
 const gerry = $('signup-loading');
-const music = createGaryMusic();
-const soundButton = $('gary-sound');
-let soundEnabled = true;
-function startGaryMusic() {
-  const playing = soundEnabled && music.start();
-  soundButton.textContent = playing ? '🔊 Sound on' : '🔇 Tap for music';
-  soundButton.setAttribute('aria-pressed', String(Boolean(playing)));
-}
-soundButton.addEventListener('click', () => {
-  if (soundButton.getAttribute('aria-pressed') === 'true') {
-    soundEnabled = false;
-    music.stop();
-    soundButton.textContent = '🔇 Sound off';
-    soundButton.setAttribute('aria-pressed', 'false');
-  } else {
-    soundEnabled = true;
-    startGaryMusic();
-  }
-});
-startGaryMusic();
+loadingSound.bind($('gary-sound'), 'entrance');
+loadingSound.start('entrance');
 const loadingDuration = 5000;
 const initialLoading = new Promise(resolve => window.setTimeout(resolve, loadingDuration));
 const config = __SUPABASE_CONFIG__;
@@ -127,13 +109,13 @@ guestSave.addEventListener('cancel', event => {
 function finishLaunch() {
   // Workspace includes the intro, artist links and guest coloring links.
   if (!workspace.isOpen()) entrance.hidden = false;
-  music.stop();
+  loadingSound.stop('entrance');
   gerry.close();
 }
 
 async function withAccountLoader(operation) {
   gerry.showModal();
-  startGaryMusic();
+  loadingSound.start('entrance');
   try {
     const [result] = await Promise.all([
       operation(),
@@ -141,7 +123,7 @@ async function withAccountLoader(operation) {
     ]);
     return result;
   } finally {
-    music.stop();
+    loadingSound.stop('entrance');
     gerry.close();
   }
 }

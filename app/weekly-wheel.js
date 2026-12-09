@@ -76,7 +76,7 @@ export function createWeeklyWheel({ spin, refresh }) {
       <div class="weekly-confetti" aria-hidden="true"></div>
       <button id="weekly-spin-close" type="button" aria-label="Close and collect">×</button>
       <div class="weekly-win">
-        <img width="320" height="240" alt="Gary the Disco Giraffe dancing under a mirror ball">
+        <img width="320" height="240" alt="The disco giraffe dancing under a mirror ball">
         <h2 id="weekly-spin-prize"></h2>
         <p id="weekly-spin-credit">Already added to your regular tokens.</p>
         <button id="weekly-spin-collect" type="button" autofocus>Collect</button>

@@ -4,8 +4,9 @@ import { artistLevel, appendCoverage } from './levels.js';
 import { createPostMenu } from './post-menu.js';
 import { feedActions } from './feed-actions.js';
 import { createExchange } from './exchange.js';
-import { appendPagePrice } from './pricing.js';
+import { renderExploreCategories } from './explore-categories.js';
 import { setupCreatePreview } from './create-preview.js';
+import { createUploadPage } from './upload-page.js';
 import { artworkLabel, collections } from './coloring-pages.js';
 import { currentProjects, renderDrawPages } from './draw-library.js';
 import { setupStories } from './stories.js';
@@ -18,7 +19,9 @@ import { createProfileGallery, isHomePost } from './profile-gallery.js';
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
-  const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel);
+  const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel, {
+    onTrace: result => bookPreview.openTrace(result),
+  });
   const accountName = document.getElementById('account-name');
   const guestLogin = document.getElementById('guest-login');
   const homeLogo = document.getElementById('workspace-home');
@@ -100,7 +103,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       if (request !== draftRequest || account !== owner) return;
       feedback.textContent = '';
       pageOpener = opener;
-      bookPreview.openDraft(artwork);
+      await bookPreview.openDraft(artwork);
     } catch {
       if (request === draftRequest && account === owner) feedback.textContent = 'Your picture couldn’t load. Check your connection and try again.';
     }
@@ -108,6 +111,13 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
 
   const projects = currentProjects({
     openDraft,
+    async removeProject(item) {
+      const account = owner;
+      await bookPreview.discardProject(item, () => cloud.deleteProject(account, item.id, item.revision));
+      if (owner !== account) return;
+      savedProjects = savedProjects.filter(project => project.id !== item.id);
+      await Promise.all([refreshProjects(), account ? refreshArtwork() : Promise.resolve()]);
+    },
     resume(page, opener) {
       draftRequest++;
       pageOpener = opener;
@@ -126,6 +136,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   });
   // The studio binds all page buttons once, including the owned pages in Draw.
   renderDrawPages();
+  renderExploreCategories();
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => {
       draftRequest++;
@@ -137,6 +148,8 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     getOwner: () => owner,
     onGuestSave,
     saveArtworks: (account, items) => cloud.saveArtworks(account, items),
+    saveUploadedPage: (account, page, draft) => cloud.saveUploadedPage(account, page, draft),
+    getUploadedPage: (account, bookId) => cloud.getUploadedPage(account, bookId),
     async onBookOpened(bookId) {
       const account = owner;
       if (!account || openedBooks.has(bookId)) return;
@@ -155,7 +168,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
         opener.focus();
         if (!drawPanel.hidden) void refreshProjects();
       } else {
-        showPanel(collections[bookId].exploreOnly ? 'explore' : 'draw', true);
+        showPanel(collections[bookId]?.exploreOnly ? 'explore' : 'draw', true);
       }
     },
     onArtworkSaved(kind) {
@@ -167,6 +180,9 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     },
   });
+
+  const uploads = createUploadPage({ cloud, getOwner: () => owner,
+    onUpload: ({ file }) => bookPreview.openUploaded({ file }), navigate: showPanel });
 
   const artistPanel = document.getElementById('artist-panel');
   const back = document.getElementById('showcase-back');
@@ -285,7 +301,6 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     name.className = accountName.className;
     name.style.color = accountName.style.color;
     name.textContent = accountName.textContent;
-    appendPagePrice(caption, item.bookId, item.page);
     const byline = document.createElement('header');
     byline.className = 'feed-byline';
     byline.append(name, exchange.star());
@@ -352,6 +367,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination !== 'home') postMenu.reset();
     exchange.visit(destination);
     creations.visit(destination);
+    uploads.visit(destination);
     pageOpener = undefined;
     draftRequest++;
     if (destination === 'read') renderStories();
@@ -403,6 +419,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     exchange.reset();
     showcase.reset();
     creations.reset();
+    uploads.reset();
     cancelIntro();
     projectRevision++;
     savedProjects = [];

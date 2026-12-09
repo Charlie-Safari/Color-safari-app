@@ -61,7 +61,7 @@ function prepareGuide() {
     row.insertCell().textContent = wheelOdds.plus[index] + '%';
   }
   const rows = [
-    ['Custom artwork', 'Your first generated page each day is included. Extra generations cost ' + tokenLabel(rates.extraCreation) + ' each.'],
+    ['Custom artwork', 'Coming soon. Explorer Basic includes one text-to-page and one photo-to-page creation per day. CS+ includes two of each per day. Extra generations cost ' + tokenLabel(rates.extraCreation) + ' each.'],
     ['Greeting cards', tokenLabel(rates.greetingCard) + ' each'],
     ['Coloring books', tokenLabel(rates.bookPage) + ' per coloring page. Save ' + rates.bookDiscount + '% when you rent a whole book.'],
     ['Special palettes', 'Coming soon. Token prices to be announced.'],

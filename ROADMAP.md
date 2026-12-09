@@ -12,7 +12,7 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Artist progress and help — December 9, 2026
 
-The app now includes the Disco Giraffe age check, a private avatar maker, a drawing coverage meter, Home reactions and image sharing, and a fixed How To shortcut with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Home is still private to each artist. Verify the 100% posting requirement, saving an incomplete draft, editing captions and tags, and removing a post while keeping its library copy. Shared feeds and moderation still need a separate release.
+The app now includes the Disco Giraffe age check, a private avatar maker, a drawing coverage meter, Home reactions and image sharing, and a How To button beside Profile settings with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Home is still private to each artist. Verify the 100% posting requirement, saving an incomplete draft, editing captions and tags, and removing a post while keeping its library copy. Current Projects supports confirmed draft deletion. Explore displays every planned category with Coming soon for empty categories. Shared feeds and moderation still need a separate release.
 
 ## Weekly promotions
 
@@ -42,7 +42,7 @@ Version 0.5 is available for local review only. Use `npm run review:agreements` 
 
 - Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
 - Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
-- Show Gary the Disco Giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
+- Show The disco giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
 - New accounts start with an empty Home feed and six bottom destinations. Create sits between Home and Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
 
 Later work includes community posts, stars, favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
@@ -164,3 +164,11 @@ Keep them coming soon. Do not invent partner agreements or promise the earlier b
 - Real payment/redemption work is clearly distinguished from beta access.
 
 Keep checks focused on these user journeys and data boundaries. The user does not want a long test detour for cosmetic work.
+
+## Photo tracer prototype
+
+The photo tracer is currently available to all visitors without age or subject restrictions for prototype testing. Independently review network traffic, file metadata, storage cleanup, fill quality, private-studio controls, and phone and tablet load time before relying on it. The owner plans to revisit safeguards and replace the temporary `unsafe-eval` allowance when possible.
+
+## CS+ uploaded coloring pages
+
+The Draw upload path accepts PNG, JPEG and WebP line art from active CS+ artists, opens the existing studio and stores the source and private draft for cross-device reopening. It keeps existing work accessible after CS+ ends and does not post uploads to Home. Deploy the uploaded-pages migration before release and verify saving, reopening, account isolation and fill behavior on real devices.

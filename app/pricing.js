@@ -21,7 +21,7 @@ export const wheelOdds = {
 export const rates = {
   neonTokens: 15, neonRoyals: 1, signup: 10, extraCreation: 4, greetingCard: 10, bookPage: 1, bookDiscount: 25,
 };
-const standard = { dailyPhotos: 1, dailyText: 1, dailyTotal: 1 };
+const standard = { dailyPhotos: 0, dailyText: 0, dailyTotal: 0 };
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const dollarPrice = offer => usd.format(offer.cents / 100);

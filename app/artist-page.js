@@ -1,5 +1,4 @@
 import { coloringPageNumber } from './book-numbering.js';
-import { appendPagePrice, bookQuote } from './pricing.js';
 import { collections, ownedPages } from './coloring-pages.js';
 import { artistStats } from './profile-gallery.js';
 import { createCreationLock } from './creation-lock.js';
@@ -97,7 +96,6 @@ function library(openPage) {
         const cover = book.sheets?.find(sheet => sheet.colorable === false && sheet.image === book.cover);
         coverCaption.textContent = cover ? cover.title + ' · ' + cover.pageNumber : '';
         coverCaption.hidden = !cover;
-        get('showcase-book-quote').textContent = bookQuote(book);
         status.textContent = '';
         dialog.showModal();
       });
@@ -115,7 +113,6 @@ function library(openPage) {
       image.loading = 'lazy';
       link.href = '?color=' + encodeURIComponent(page.slug);
       link.append(image, 'Page ' + coloringPageNumber(book, index) + ' · ' + page.title);
-      appendPagePrice(link, bookId, index);
       link.setAttribute('aria-haspopup', 'dialog');
       link.addEventListener('click', event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

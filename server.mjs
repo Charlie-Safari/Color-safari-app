@@ -1,17 +1,22 @@
 import { isLocalReview, serveReview } from './server/legal-review.mjs';
 import account from './api/account.mjs';
 import usernameSignup from './api/username-signup.mjs';
+import tracerStatus from './api/tracer-status.mjs';
 import http from 'node:http';
 import { access, readFile } from 'node:fs/promises';
 import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
 
 const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
-const types = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const types = { '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const appFiles = new Set([
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
   'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',
+  'assets/tracer/vision_bundle.mjs',
+  'assets/tracer/opencv.js', 'assets/tracer/efficientdet_lite0.tflite', 'assets/tracer/detector-worker.js',
+  'assets/tracer/wasm/vision_wasm_internal.js', 'assets/tracer/wasm/vision_wasm_internal.wasm',
+  'assets/tracer/wasm/vision_wasm_module_internal.js', 'assets/tracer/wasm/vision_wasm_module_internal.wasm',
   'index.html', 'app.js', 'style.css', 'profile.css', 'artist-page.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
   'assets/disco-giraffe-0001.webp', 'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
   'assets/collection-trails.svg', 'assets/art-studio.webp',
@@ -22,7 +27,7 @@ const appFiles = new Set([
   'assets/supply-all.svg', 'assets/supply-new.svg', 'assets/supply-popular.svg',
   'assets/supply-autumn.svg', 'assets/supply-christmas.svg', 'assets/supply-neon.svg', 'assets/supply-paper.svg',
   'exchange.css', 'weekly-wheel.css', 'assets/royal-coin.svg', 'drawing-prices.css', 'assets/safari-tokens.svg',
-  'create.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
+  'create.css', 'photo-tracer.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
   'assets/age-easel.svg', 'assets/running-giraffe.svg', 'assets/blank-canvas.svg', 'stories.css',
   'assets/studio-palette.webp', 'assets/studio-pencil.webp', 'assets/studio-paint.webp', 'assets/studio-watercolor.webp',
   'studio-palettes.css', 'mixing-slab.css', 'full-screen.css', 'drawing-guides.css',
@@ -42,6 +47,7 @@ http.createServer(async (req, res) => {
   if (reviewOnly && pathname.startsWith('/api/')) return res.writeHead(404).end('Offline review');
   if (pathname === '/api/account') return account(req, res);
   if (pathname === '/api/username-signup') return usernameSignup(req, res);
+  if (pathname === '/api/tracer-status') return tracerStatus(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
   if (pathname.startsWith('/legal-review/')) return serveReview(req, res, pathname);
   if (pathname === '/lab') { res.writeHead(302, { Location: '/lab/' }).end(); return; }
@@ -58,7 +64,7 @@ http.createServer(async (req, res) => {
       'Content-Type': types[file.slice(file.lastIndexOf('.'))],
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${connectSource}; form-action 'none'; object-src 'none'; base-uri 'none'`,
+      'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${connectSource}; form-action 'none'; object-src 'none'; base-uri 'none'`,
     });
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch { res.writeHead(500).end('Unable to read page'); }

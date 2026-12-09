@@ -1,6 +1,5 @@
 import { coloringPageCount, coloringPageNumber } from './book-numbering.js';
 import { appendCoverage } from './levels.js';
-import { appendPagePrice } from './pricing.js';
 import { collections, defaultBookId, ownedPages } from './coloring-pages.js';
 
 function element(tag, className, text) {
@@ -40,11 +39,6 @@ function bookHeading(book) {
 // Only pages an artist can open immediately belong here. The blank sheet
 // has its own launcher, and Awareness and Support lives in Explore.
 export function renderDrawPages() {
-  // The blank sheet and awareness feature use illustrated launchers in the HTML.
-  for (const choice of document.querySelectorAll('.blank-launch, .awareness-page')) {
-    const target = choice.querySelector('.blank-copy strong, .awareness-page-copy strong');
-    appendPagePrice(target, choice.dataset.bookId, Number(choice.dataset.drawPage));
-  }
   const categories = new Map();
   const container = document.getElementById('draw-categories');
   for (const [bookId, book] of Object.entries(collections)) {
@@ -71,8 +65,7 @@ export function renderDrawPages() {
       choice.setAttribute('aria-haspopup', 'dialog');
       choice.append(thumbnail(page.thumbnail || page.image, page.width, page.height));
       const info = element('small');
-      if (book.kind === 'book') info.append('Page ' + coloringPageNumber(book, index), element('span', 'page-owned', 'Owned'));
-      appendPagePrice(info, bookId, index);
+      if (book?.kind === 'book') info.append('Page ' + coloringPageNumber(book, index), element('span', 'page-owned', 'Owned'));
       choice.append(info);
       choice.append(page.title);
       choices.append(choice);
@@ -83,14 +76,47 @@ export function renderDrawPages() {
   container.parentElement.hidden = !categories.size;
 }
 
-export function currentProjects({ openDraft, resume }) {
+export function currentProjects({ openDraft, resume, removeProject }) {
   const list = document.getElementById('current-projects-list');
   const status = document.getElementById('current-projects-status');
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  const confirmation = document.createElement('dialog');
+  confirmation.className = 'delete-project-dialog';
+  confirmation.setAttribute('aria-labelledby', 'delete-project-heading');
+  confirmation.innerHTML = `<h2 id="delete-project-heading">Delete this project?</h2>
+    <p>This removes the saved draft and its unfinished changes. Your posts and other artwork stay.</p>
+    <p class="delete-project-status" role="status"></p>
+    <div class="delete-project-actions"><button type="button" class="secondary" data-cancel>Cancel</button>
+    <button type="button" class="primary" data-delete>Delete project</button></div>`;
+  document.body.append(confirmation);
+  const cancel = confirmation.querySelector('[data-cancel]');
+  const remove = confirmation.querySelector('[data-delete]');
+  const feedback = confirmation.querySelector('.delete-project-status');
+  let target;
+  cancel.addEventListener('click', () => confirmation.close());
+  confirmation.addEventListener('cancel', event => { if (remove.disabled) event.preventDefault(); });
+  confirmation.addEventListener('close', () => { target = undefined; });
+  remove.addEventListener('click', async () => {
+    if (!target || remove.disabled) return;
+    const chosen = target;
+    remove.disabled = cancel.disabled = true;
+    feedback.textContent = 'Deleting…';
+    try {
+      await removeProject(chosen);
+      confirmation.close();
+      status.textContent = 'Project deleted.';
+    } catch (error) {
+      feedback.textContent = error.message || 'Could not delete this project. Try again.';
+    } finally {
+      remove.disabled = cancel.disabled = false;
+    }
+  });
+
 
   function project(item, active) {
     const book = collections[item.bookId ?? defaultBookId];
-    const page = book.pages[item.page];
+    const uploaded = item.bookId?.startsWith('uploaded-');
+    const page = book?.pages[item.page] ?? (uploaded ? { title: 'My uploaded page', image: item.art, width: 1, height: 1 } : undefined);
     const title = item.title || (item.bookId === 'blank-canvas' ? 'Original drawing' : page.title);
     const button = element('button', 'project-tile');
     button.type = 'button';
@@ -98,15 +124,25 @@ export function currentProjects({ openDraft, resume }) {
     const name = element('strong', '', title);
     name.dir = 'auto';
     const info = element('small', '', active ? 'Resume' : date.format(item.updated));
-    if (book.kind === 'book') info.append(' · Page ' + coloringPageNumber(book, item.page));
-    appendPagePrice(info, item.bookId, item.page);
+    if (book?.kind === 'book') info.append(' · Page ' + coloringPageNumber(book, item.page));
     appendCoverage(info, item);
     button.append(thumbnail(item.art || page.image, page.width, page.height), name, info);
     button.addEventListener('click', () => {
       if (active) resume(item.page, button);
       else openDraft(item, status, button);
     });
-    return button;
+    const card = element('div', 'project-card');
+    const deleteButton = element('button', 'project-delete', 'Delete');
+    deleteButton.type = 'button';
+    deleteButton.setAttribute('aria-label', 'Delete ' + title);
+    deleteButton.addEventListener('click', () => {
+      target = item;
+      feedback.textContent = '';
+      confirmation.showModal();
+      cancel.focus();
+    });
+    card.append(button, deleteButton);
+    return card;
   }
 
   function render(items, active, message) {
@@ -114,12 +150,13 @@ export function currentProjects({ openDraft, resume }) {
     const projects = active ? [active, ...items.filter(item => item.id !== active.id)] : items;
     const recent = projects.filter(item => {
       const book = collections[item.bookId ?? defaultBookId];
-      return !book?.exploreOnly && ownedPages(book)[item.page] &&
+      const uploaded = item.bookId?.startsWith('uploaded-') && item.page === 0;
+      return !book?.exploreOnly && (ownedPages(book)[item.page] || uploaded) &&
         (item === active || (item.kind === 'draft' && !item.finishedAt));
     }).slice(0, 3);
     list.replaceChildren(...recent.map(item => project(item, item === active)));
     status.textContent = message || (recent.length ? '' : 'Your three most recent drawings will appear here.');
   }
 
-  return { render, clear() { list.replaceChildren(); status.textContent = ''; } };
+  return { render, clear() { if (confirmation.open) confirmation.close(); list.replaceChildren(); status.textContent = ''; } };
 }

@@ -137,3 +137,12 @@ export async function shareArtwork(item, status) {
   download(picture.src, picture.filename);
   status.textContent = 'A copy was downloaded for you to share.';
 }
+
+// A private trace may only leave the app through an explicit local export.
+export async function printLocalTrace(art, status) {
+  return printPicture(exportPicture({ art, title: 'My coloring page', page: 0 }), status);
+}
+export function downloadLocalTrace(art) {
+  const picture = exportPicture({ art, title: 'My coloring page', page: 0 });
+  download(picture.src, picture.filename);
+}

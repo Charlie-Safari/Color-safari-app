@@ -1,11 +1,13 @@
-import { tokenBadge } from './pricing.js';
+import { loadingSound } from './gary-music.js';
 const dinerImage = 'assets/coming-soon-diner.png';
 
-export function setupCreatePreview(panel, cloud, navigate) {
+export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
   const get = id => document.getElementById(id);
   const start = get('create-start');
   const prompt = get('create-prompt');
   const loading = get('create-loading');
+  const confirm = get('create-confirm');
+  loadingSound.bind(get('create-loading-sound'), 'create');
   const result = get('create-result');
   const notice = panel.querySelector('.create-notice');
   const title = get('creation-title');
@@ -16,12 +18,22 @@ export function setupCreatePreview(panel, cloud, navigate) {
   const libraryNote = get('creation-library-note');
   const viewer = get('creation-viewer');
   // Every current Create preview uses the same no-charge sample.
-  get('create-preview-note').append(' ', tokenBadge(0));
-  result.querySelector('.create-badge').append(' ', tokenBadge(0));
-  viewer.querySelector('h2').before(tokenBadge(0));
   let timer, active, owner, pageId;
   let revision = 0;
   let temporaryPages = [];
+  let tracerInstance;
+  let tracerRequest = 0;
+  const tracerFile = get('tracer-file');
+  const tracerStatus = get('tracer-status');
+  const photo = get('create-photo');
+
+  function invalidateTracer() {
+    tracerRequest++;
+    tracerStatus.textContent = '';
+    tracerFile.value = '';
+    tracerInstance?.close();
+    tracerInstance = undefined;
+  }
 
   function clearNotice() {
     clearTimeout(timer);
@@ -32,6 +44,7 @@ export function setupCreatePreview(panel, cloud, navigate) {
 
   function show(step, focus) {
     clearNotice();
+    if (step !== loading) loadingSound.stop('create');
     for (const view of [start, loading, result]) view.hidden = view !== step;
     if (focus) {
       window.scrollTo(0, 0);
@@ -40,14 +53,18 @@ export function setupCreatePreview(panel, cloud, navigate) {
   }
 
   // The prompt is never read or sent anywhere. Every preview uses the same image.
-  get('create-magic').addEventListener('click', () => {
+  get('create-magic').addEventListener('click', () => confirm.showModal());
+  get('create-confirm-cancel').addEventListener('click', () => confirm.close());
+  get('create-confirm-preview').addEventListener('click', () => {
+    confirm.close();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     loading.querySelector('img').src = reduced ? 'assets/giraffe-disco.png' : 'assets/giraffe-disco.gif';
     get('create-diner').src = dinerImage;
     title.value = status.textContent = '';
     pageId = undefined;
     show(loading, loading.querySelector('p'));
-    timer = setTimeout(() => show(result, result.querySelector('h2')), reduced ? 650 : 2400);
+    loadingSound.start('create');
+    timer = setTimeout(() => show(result, result.querySelector('h2')), 5000);
   });
   get('create-back').addEventListener('click', () => show(start, panel.querySelector('h1')));
 
@@ -63,8 +80,42 @@ export function setupCreatePreview(panel, cloud, navigate) {
     timer = setTimeout(clearNotice, 2200);
   }
 
-  const photo = get('create-photo');
-  photo.addEventListener('click', () => comingSoon(photo));
+  photo.addEventListener('click', () => {
+    tracerStatus.textContent = '';
+    // Click synchronously while the user's gesture is active on iOS.
+    tracerFile.click();
+  });
+  tracerFile.addEventListener('change', async () => {
+    let file = tracerFile.files?.[0];
+    tracerFile.value = '';
+    if (!file) return;
+    const request = ++tracerRequest;
+    try {
+      const { openPhotoTracer } = await import('./photo-tracer.js');
+      if (tracerRequest !== request || panel.hidden) return;
+      const localFile = file;
+      file = undefined;
+      tracerInstance = await openPhotoTracer({
+        file: localFile,
+        async onTrace(result) {
+          if (tracerRequest !== request || panel.hidden) { result?.release?.(); return false; }
+          try {
+            if (!await onTrace(result)) {
+              result?.release?.();
+              tracerStatus.textContent = 'Finish your current drawing before opening this page.';
+              return false;
+            }
+            return true;
+          }
+          catch { result?.release?.(); tracerStatus.textContent = 'The tracer’s helpers are napping. Please try again in a little while.'; return false; }
+        },
+        onClose() { if (tracerRequest === request) tracerInstance = undefined; },
+      });
+      if (tracerRequest !== request) { tracerInstance?.close(); tracerInstance = undefined; }
+    } catch {
+      if (tracerRequest === request) tracerStatus.textContent = 'The tracer’s helpers are napping. Please try again in a little while.';
+    } finally { file = undefined; }
+  });
   const tags = result.querySelector('[data-soon]');
   tags.addEventListener('click', () => comingSoon(tags));
   panel.addEventListener('dragover', event => event.preventDefault());
@@ -116,7 +167,7 @@ export function setupCreatePreview(panel, cloud, navigate) {
     const caption = document.createElement('span');
     caption.dir = 'auto';
     caption.textContent = item.title;
-    button.append(image, caption, ' ', tokenBadge(0));
+    button.append(image, caption);
     button.addEventListener('click', () => {
       get('creation-page-title').textContent = item.title;
       viewer.querySelector('img').src = dinerImage;
@@ -152,6 +203,8 @@ export function setupCreatePreview(panel, cloud, navigate) {
   }
 
   function visit(destination) {
+    if (confirm.open) confirm.close();
+    invalidateTracer();
     revision++;
     show(start);
     busy(false);

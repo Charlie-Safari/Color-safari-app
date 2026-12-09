@@ -9,7 +9,7 @@ const topics = [
   {
     id: 'general', name: 'General', color: '#f47762', art: 'disco-detective.png',
     entries: [
-      ['Make an account', 'Choose Get started. Turn the age dial or use the arrows, then tap Let’s go! Check the number with Gary the Disco Giraffe. Choose Correct to continue or Change it to try again.'],
+      ['Make an account', 'Choose Get started. Turn the age dial or use the arrows, then tap Let’s go! Check the number with the disco giraffe. Choose Correct to continue or Change it to try again.'],
       ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, check OK, continue and tap Let’s go! Opening the agreement is optional.'],
       ['Try a page first', 'Choose Explore as a guest, open Draw and pick a page. Tap Save progress to log in or create an account while your drawing stays open.'],
       ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → My artwork. On a shared device, sign out in Profile settings before you leave.'],
@@ -30,10 +30,10 @@ const topics = [
       ['Follows and spending', `Your first follow for each collection earns ${points.follow} points. Each regular token spent on art earns ${points.token} points. The points have no cash or purchase value.`],
       ['Use a Wild card 🃏', 'Look for an access code inside participating Color Safari coloring books purchased on Amazon. Tap 🃏 in Exchange to open Wild card in Profile settings. Enter your code, then tap 🃏 to claim your reward. Each code works once per account. Some have a limited number of uses across all artists.'],
       ['Spin for tokens', `Open Profile → Exchange. Accounts start with ${rates.signup} welcome tokens. Spin once a week for 1–5 regular tokens, up to 20 a month. Collect and × both keep the prize. The wheel resets every Monday at 00:00 UTC.`],
-      ['Check your balance', 'Regular tokens expire at the start of each month in UTC. Royal Coins carry over. Your level points stay with you. Exchange shows your next reset in local time.'],
+      ['Check your balance', 'Regular tokens expire at the start of each month in UTC. Royal Coins don’t expire and carry over from month to month. Save them for exclusive editions when available, or use 10 for a month of CS+. Your level points stay with you. Exchange shows your next reset in local time.'],
       ['Unlock Neon', `Choose Neon under Brush packs or next to Highlight in Draw. Spend ${rates.neonTokens} tokens or ${rates.neonRoyals} Royal Coin once. Your brush stays unlocked on this account.`],
       ['One month of CS+', `Spend ${plus.royalMonthCost} Royal Coins in Monthly plans. Get ${plus.tokens} regular tokens and ${plus.royalCoins} Royal Coin right away, a gold star and better odds of spinning 3–5 tokens. Regular tokens still reset at the start of the month. CS+ lasts one month from activation and never renews automatically.`],
-      ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month and one creation each from text and photos per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. These creative benefits and USD checkout are coming soon.`],
+      ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month, one text-to-page and one photo-to-page creation per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. Extra generations will cost ${rates.extraCreation} tokens each. Greeting cards will cost ${rates.greetingCard} tokens each. These creative benefits and USD checkout are coming soon.`],
       ['Shop for supplies', 'Open New, Popular or All under Color palettes. Tap Autumn or Christmas to see a preview. Both palettes and the canvas and paper packs are coming soon.'],
       ['Rent or own', 'Checkout is coming soon. Regular tokens will rent eligible pages for one month of drawing, printing and PDF downloads. Keep the PDFs you download. Royal Coins will buy lifetime access to select pages.'],
     ],
@@ -41,10 +41,11 @@ const topics = [
   {
     id: 'create', name: 'Create page', color: '#8c71c7', art: 'create-teleporter.svg',
     entries: [
-      ['Try the preview', 'Type an idea and tap Abracadabra. After Gary dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
+      ['Try the preview', 'Type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
       ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → User Creations to see it again. Tap the thumbnail to open it.'],
       ['Look for the save note', 'For guests and artists under 13, the sample lasts for this visit. Other signed-in artists can return to their named samples on another device.'],
-      ['Coming soon', 'Generating your own pages from text or photos, adding tags to these pages and coloring your creations are planned.'],
+      ['Trace a photo', 'Choose Upload a photo to turn a picture into outlines, adjust the detail and open it in Draw. Print or download your work before leaving because this drawing is temporary.'],
+      ['Coming soon', 'Generating original pages from text or photos, adding tags and coloring those generated creations are planned.'],
     ],
   },
   {
@@ -59,6 +60,7 @@ const topics = [
     id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
+      ['Upload your own page', 'With an active CS+ membership, choose a PNG, JPEG or WebP coloring page below Blank Canvas. Color it with the studio tools and save it privately to your account. Your saved work stays available if your membership ends.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
@@ -223,11 +225,7 @@ export function createHowTo() {
     return button;
   }
 
-  const currentTopic = () => {
-    const current = document.querySelector('[data-panel]:not([hidden])')?.dataset.panel;
-    return current === 'artist' ? 'profile' : current || 'general';
-  };
-  document.querySelector('.workspace-nav').prepend(shortcut(currentTopic));
+  document.querySelector('.artist-top-actions').prepend(shortcut('profile'));
   document.getElementById('account-panel').append(shortcut(() => {
     const details = document.querySelector('#signup-view:not([hidden]) #signup-details-form:not([hidden])');
     return details ? 'agreements' : 'general';

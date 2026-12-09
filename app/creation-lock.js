@@ -1,5 +1,4 @@
 import { avatarPortrait } from './avatar-maker.js';
-import { appendPagePrice } from './pricing.js';
 
 // This extra prompt belongs to the artist page. Draw and the private workspace
 // still belong to the signed-in artist and retain their existing access rules.
@@ -109,7 +108,6 @@ export function createCreationLock({ cloud, getOwner, creations, getOriginals, o
     title.dir = 'auto';
     title.textContent = item.title || 'Original drawing';
     button.append(image, title);
-    appendPagePrice(button, item.bookId, item.page);
     button.addEventListener('click', () => {
       if (item.finishedAt) previewSaved(item, note);
       else openDraft(item, note, button);

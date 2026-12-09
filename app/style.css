@@ -486,6 +486,26 @@ dialog p { line-height: 1.65; }
 }
 .blank-launch:hover { border-color: #497758; background-color: #e2efd6; }
 .blank-launch:active { transform: translateY(2px); }
+.upload-own-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: -12px 0 32px;
+  padding: clamp(16px, 3vw, 22px);
+  color: #26513c;
+  border: 1px solid #d5c995;
+  border-radius: 16px 22px 16px 20px;
+  background: radial-gradient(ellipse at top left, #fff9d5, transparent 65%), #f8f6e8;
+  box-shadow: inset 0 1px #fff, 0 3px #e3dcc1, 0 7px 16px #3245200c;
+}
+.upload-own-page > div { flex: 1 1 240px; }
+.upload-own-page h2 { margin: 0 0 6px; font: 700 clamp(1.12rem, 3vw, 1.4rem)/1.2 Georgia, serif; }
+.upload-own-page h2 span { display: inline-block; padding: 3px 8px; color: #5d4311; background: #f9df77; border-radius: 999px; font: 700 .7rem/1.2 system-ui, sans-serif; vertical-align: middle; }
+.upload-own-page p { margin: 0; font-size: .92rem; line-height: 1.4; }
+.upload-own-page .upload-own-formats { margin-top: 5px; color: #61715b; font-size: .8rem; }
+.upload-own-page .upload-own-status { flex-basis: 100%; color: #71462e; }
+.upload-own-status:empty { display: none; }
 .blank-sketch { width: clamp(86px, 22vw, 136px); flex: none; position: relative; }
 .blank-sketch img { display: block; width: 100%; height: auto; }
 .blank-sketch img + img { position: absolute; width: 68%; right: 1%; top: 10%; transform: rotate(-8deg); }
@@ -1464,3 +1484,24 @@ dialog p { line-height: 1.65; }
   .is-saving::before { animation: studio-saving .8s linear infinite; }
   @keyframes studio-saving { to { transform: rotate(360deg); } }
 }
+
+/* Reveal the loading message once, leaving it visible while work finishes. */
+.loading-type { display: inline-block; overflow: hidden; white-space: pre; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; width: 13ch; vertical-align: bottom; }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-type { animation: loading-type-in 3.9s steps(13, end) both; }
+  @keyframes loading-type-in { from { width: 0; } to { width: 13ch; } }
+}
+
+/* Explore shows the complete set of paths, including those awaiting pages. */
+.explore-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 30px; }
+.explore-category { padding: 14px; border: 1px solid #d8dbc9; border-radius: 18px; background: #fffdf7; box-shadow: 0 4px 12px #344e3510; }
+.explore-category svg { display: block; width: min(100%, 120px); height: 78px; margin: 0 auto 10px; }
+.explore-category h2 { margin: 0; color: #28503c; font: 700 1.1rem/1.2 Georgia, serif; }
+.explore-category p { margin: 8px 0 0; color: #65715d; font-size: .88rem; }
+
+.project-card { min-width: 0; }
+.project-tile { width: 100%; }
+.project-delete { border: 1px solid #caaea5; color: #8b3935; background: #fffaf5; border-radius: 9px; min-height: 38px; padding: 5px 12px; margin-top: 8px; }
+.delete-project-dialog { width: min(400px, calc(100% - 32px)); }
+.delete-project-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.delete-project-actions button { flex: 1 1 120px; }

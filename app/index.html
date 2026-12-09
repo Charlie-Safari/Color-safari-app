@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="artist-page.css">
   <link rel="stylesheet" href="create.css">
+  <link rel="stylesheet" href="photo-tracer.css">
   <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="studio-palettes.css">
   <link rel="stylesheet" href="mixing-slab.css">
@@ -43,7 +44,7 @@
         <source media="(prefers-reduced-motion: reduce)" srcset="assets/giraffe-disco.png">
         <img id="signup-loading-art" src="assets/giraffe-disco.gif" width="160" height="120" alt="" fetchpriority="high">
       </picture>
-      <p id="signup-loading-status" role="status">Gary’s getting your safari ready…</p>
+      <p id="signup-loading-status" role="status"><span class="loading-type" aria-hidden="true">Almost there.</span><span class="sr-only">Almost there.</span></p>
       <button id="gary-sound" type="button" class="gary-sound" aria-pressed="false">🔇 Tap for music</button>
       <a class="launch-retry" href="">Taking a while? Reload Color Safari</a>
       <noscript>
@@ -185,7 +186,7 @@
     </section>
   </dialog>
   <dialog id="age-check" aria-labelledby="age-check-title">
-    <img width="240" height="240" alt="Gary the Disco Giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
+    <img width="240" height="240" alt="Disco giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
     <div>
       <h2 id="age-check-title"><span id="age-check-number"></span> Is this correct?</h2>
       <div class="age-check-actions">
@@ -257,15 +258,15 @@
             <div class="create-spell">
               <button type="button" id="create-magic" class="create-target" aria-describedby="create-hint">
                 Abracadabra <span aria-hidden="true">🪄✨</span>
+                <small>Cost 4 tokens</small>
               </button>
               <span class="create-bubble" id="create-hint">Generate coloring page</span>
             </div>
           </div>
           <div class="create-or" aria-hidden="true">or</div>
-          <button type="button" id="create-photo" class="create-target" aria-describedby="create-preview-note">
+          <button type="button" id="create-photo" class="create-target" aria-describedby="tracer-helper">
             <img class="create-beam" src="assets/create-teleporter.svg" width="420" height="270" loading="lazy" alt="">
             <span class="create-photo-copy">
-              <span class="create-badge">Coming soon!</span>
               <strong>Turn a photo into a coloring page</strong>
               <span class="create-upload">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -275,10 +276,22 @@
               </span>
             </span>
           </button>
+          <p id="tracer-helper" class="tracer-helper">Pick a photo to turn into a coloring page.</p>
+          <input id="tracer-file" type="file" accept="image/*" tabindex="-1" hidden>
+          <p id="tracer-status" role="status" class="field-note"></p>
         </div>
+        <dialog id="create-confirm" class="create-confirm" aria-labelledby="create-confirm-title" aria-describedby="create-confirm-note">
+          <h2 id="create-confirm-title">Use 4 tokens?</h2>
+          <p id="create-confirm-note">Generation is coming soon. This preview uses a sample page and won’t spend tokens.</p>
+          <div class="create-confirm-actions">
+            <button type="button" id="create-confirm-cancel" class="secondary" autofocus>Cancel</button>
+            <button type="button" id="create-confirm-preview" class="primary">See preview</button>
+          </div>
+        </dialog>
         <div id="create-loading" hidden>
           <img width="320" height="240" alt="">
-          <p role="status" tabindex="-1">Gary’s getting your sample ready…</p>
+          <p role="status" tabindex="-1"><span class="loading-type" aria-hidden="true">Almost there.</span><span class="sr-only">Almost there.</span></p>
+          <button id="create-loading-sound" type="button" class="create-loading-sound" aria-pressed="false">🔇 Tap for music</button>
         </div>
         <div id="create-result" hidden>
           <div class="create-print">
@@ -303,6 +316,7 @@
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
+        <div id="explore-categories" class="explore-categories" aria-label="Explore categories"></div>
         <section class="awareness-collection" aria-labelledby="awareness-title">
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#awareness-and-support"/></svg>
@@ -338,6 +352,17 @@
           <span class="blank-copy"><strong>Blank Canvas</strong>Draw something of your own.</span>
           <span class="blank-plus" aria-hidden="true">+</span>
         </button>
+
+        <section class="upload-own-page" aria-labelledby="upload-own-heading">
+          <div>
+            <h2 id="upload-own-heading">Upload your own coloring page <span>CS+</span></h2>
+            <p>Use Color Safari tools to color a page of your own and save it to your library.</p>
+            <p class="upload-own-formats">Choose a PNG, JPEG, or WebP image.</p>
+          </div>
+          <button type="button" id="upload-own-button" class="secondary">Upload a page</button>
+          <input id="upload-own-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <p id="upload-own-status" class="upload-own-status" role="status"></p>
+        </section>
 
         <section class="available-now" aria-labelledby="available-heading">
           <h2 id="available-heading">Available to Draw Now</h2>
@@ -537,7 +562,7 @@
                 <img src="assets/royal-coin.svg" width="144" height="144" alt="">
               </div>
               <h3>Royal Coins</h3>
-              <p>Buy lifetime access to select pages and exclusive editions. Royal Coins carry over.</p>
+              <p>Royal Coins don’t expire. Keep them from month to month, use 10 for a month of CS+, and save them for exclusive editions and lifetime access to eligible pages when those arrive.</p>
               <button type="button" class="exchange-buy" data-offer="royal-1" aria-haspopup="dialog"></button>
               <button type="button" class="exchange-buy" data-offer="royal-10" aria-haspopup="dialog"></button>
             </article>
@@ -609,9 +634,11 @@
       <section id="profile-panel" class="workspace-section artist-profile" data-panel="profile" aria-labelledby="profile-heading" hidden>
         <div class="artist-topline">
           <h1 id="profile-heading" tabindex="-1">Profile</h1>
+          <div class="artist-top-actions">
           <button id="artist-settings-open" class="artist-icon-button" type="button" aria-label="Open profile settings" title="Settings" aria-haspopup="dialog" aria-controls="artist-settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 1-2h4l1 2 2 1 2-.3 2 3.5-1.3 1.7v3l1.3 1.7-2 3.5-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.5 1.3-1.7v-3L3 8.2l2-3.5 2 .3Z"/><circle cx="12" cy="11.5" r="3.1"/></svg>
           </button>
+          </div>
         </div>
         <header class="artist-identity">
           <div id="artist-avatar" class="artist-avatar" aria-hidden="true"></div>
@@ -898,6 +925,11 @@
             <button id="studio-share" type="button" class="primary studio-share" aria-haspopup="dialog" disabled>Post to Home feed</button>
             <button id="studio-save-direct" type="button" class="secondary" disabled>Save progress</button>
           </div>
+          <div id="trace-exports" hidden>
+            <p>Traced pages stay on this device. Print it or download it to keep it.</p>
+            <button id="trace-print" type="button" class="secondary">Print</button>
+            <button id="trace-download" type="button" class="secondary">Download</button>
+          </div>
           <p id="studio-draft-status" class="studio-save-status" role="status"></p>
         </div>
       </aside>
@@ -935,7 +967,7 @@
         <div class="studio-lock-card">
           <h3 id="studio-lock-title">The rest of Jungle Safari</h3>
           <p id="studio-lock-price"></p>
-          <button type="button" id="studio-unlock" class="primary">Unlock full book</button>
+          <button type="button" id="studio-unlock" class="primary"><span aria-hidden="true">🪙</span> Unlock</button>
           <button type="button" id="studio-back-to-page" class="secondary">Back to page 2</button>
         </div>
       </div>

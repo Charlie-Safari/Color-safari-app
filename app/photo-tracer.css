@@ -1,0 +1,11 @@
+.photo-tracer { width: min(620px,calc(100vw - 28px)); max-width: none; max-height: calc(100dvh - 28px); overflow: auto; }
+.photo-tracer h2 { margin: 0 0 12px; }
+.photo-tracer p { line-height: 1.5; }
+.photo-tracer canvas { display:block; width:100%; height:auto; max-height:48dvh; object-fit:contain; background:#fff; border:1px solid #d7d4c6; border-radius:10px; }
+.photo-tracer canvas[hidden] { display:none; }
+.photo-tracer label { display:flex; align-items:center; gap:10px; font-size:.9rem; }
+.photo-tracer label[hidden] { display:none; }
+.photo-tracer input { flex:1; min-width:80px; }
+.photo-tracer-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.photo-tracer-actions button { flex:1; border:1px solid #a9bca7; border-radius:10px; padding:8px 14px; color:#234f3c; background:#fff; }
+.photo-tracer-actions #photo-tracer-use { color:#fff; background:#215c42; }

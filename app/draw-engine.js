@@ -713,6 +713,18 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       return true;
     },
 
+    forget(url) {
+      const target = pages.get(url);
+      if (!target) return;
+      pages.delete(url);
+      if (page === target) {
+        loadRevision += 1;
+        page = undefined;
+        stroke = undefined;
+        onChange();
+      }
+    },
+
     reset() {
       loadRevision += 1;
       page = undefined;
