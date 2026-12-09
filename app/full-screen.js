@@ -40,6 +40,7 @@ function connectTools(studio, option, onTool) {
     choice.button.addEventListener('click', () => select(choice));
     choice.mini.addEventListener('click', () => select(choice));
   }
+  return value => select(choices.find(choice => choice.value === value));
 }
 
 export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }) {
@@ -54,8 +55,8 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
   const paletteHome = palettes.parentElement;
   const paletteDrawer = menu.querySelector('#studio-mini-palettes');
   const paletteSlot = paletteDrawer.querySelector('.studio-section-content');
-  connectTools(studio, 'brush', onTool);
-  connectTools(studio, 'mode', onTool);
+  const setBrush = connectTools(studio, 'brush', onTool);
+  const setMode = connectTools(studio, 'mode', onTool);
   let active = false;
   let nativeActive = false;
   const setColor = connectSpectrum(spectrumInput, onColor);
@@ -105,5 +106,5 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
   });
   toggle.addEventListener('click', () => showMenu(menu.hidden));
   for (const exit of exits) exit.addEventListener('click', () => leave());
-  return { setColor, leave, isActive: () => active };
+  return { setColor, setBrush, setMode, leave, isActive: () => active };
 }

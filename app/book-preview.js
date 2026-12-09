@@ -1,3 +1,4 @@
+import { appendPagePrice, bookQuote, pageQuote, pagePrice, tokenBadge } from './pricing.js';
 import { createArtDetails } from './art-details.js';
 import { connectArtworkExports } from './artwork-export.js';
 import { createPageZoom, pagePosition } from './page-zoom.js';
@@ -5,7 +6,7 @@ import { createDrawEngine } from './draw-engine.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
-import { collections, defaultBookId, artworkLabel } from './coloring-pages.js';
+import { collections, defaultBookId, artworkLabel, ownedPages } from './coloring-pages.js';
 
 export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish }) {
   const get = id => document.getElementById(id);
@@ -72,6 +73,30 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     status: postStatus,
   });
 
+  const meter = document.createElement('span');
+  meter.className = 'page-coverage';
+  meter.title = 'Area colored';
+  meter.setAttribute('role', 'progressbar');
+  meter.setAttribute('aria-label', 'Area colored');
+  const miniMeter = meter.cloneNode();
+  closeStudio.before(meter);
+  get('studio-mini-menu').prepend(miniMeter);
+
+  function updateCoverage() {
+    const coverage = ready && engine.coverage();
+    for (const indicator of [meter, miniMeter]) {
+      indicator.hidden = !coverage;
+      if (!coverage) continue;
+      const percent = coverage.percent;
+      const text = !percent && coverage.started ? '<1%' : percent + '%';
+      if (indicator.textContent === text) continue;
+      indicator.textContent = text;
+      indicator.style.setProperty('--colored-area', text === '<1%' ? '1%' : text);
+      indicator.setAttribute('aria-valuenow', String(percent));
+      indicator.setAttribute('aria-valuetext', text + ' colored');
+    }
+  }
+
   const engine = createDrawEngine(canvas, { onChange: updateControls });
   const current = { color: '#df554a' };
   const palettes = createStudioPalettes(get('studio-palettes'), { onColor: color => selectColor(color, false) });
@@ -99,6 +124,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   }
 
   function updateControls() {
+    updateCoverage();
     zoom.updateControls();
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     directSave.disabled = share.disabled || autosaving;
@@ -107,7 +133,8 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
     const book = collections[session?.bookId ?? defaultBookId];
-    const lastPage = book.lockedPreview ? book.pages.length : book.pages.length - 1;
+    const count = ownedPages(book).length;
+    const lastPage = book.lockedPreview || count < book.pages.length ? count : count - 1;
     next.disabled = writing || index >= lastPage;
     fullScreenUndo.disabled = undo.disabled = share.disabled || !engine.canUndo();
   }
@@ -185,11 +212,16 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     const request = ++pageRequest;
     index = target;
     const book = collections[session.bookId];
-    const page = book.pages[index];
+    const page = ownedPages(book)[index];
     if (page) session.page = index;
     showTitle(book.pages.length === 1 ? book.pages[0].title : book.title);
     draftStatus.textContent = '';
     ready = false;
+    previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas';
+    const pageLabel = pageNumber.parentElement;
+    pageLabel.querySelector('.token-price')?.remove();
+    const price = pagePrice(session.bookId, index);
+    if (price != null) pageLabel.append(tokenBadge(price));
     pageNumber.textContent = `Page ${index + 1}`;
     paper.hidden = !page;
     tools.hidden = !page;
@@ -199,6 +231,10 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     if (retry) retry.hidden = true;
     updateControls();
     if (!page) {
+      get('studio-lock-title').textContent = 'The rest of ' + book.title;
+      const quote = pageQuote(book, index);
+      get('studio-lock-price').textContent = quote || (book.kind === 'book' ? bookQuote(book) : '');
+      get('studio-back-to-page').textContent = 'Back to page ' + (session.page + 1);
       if (document.activeElement === next) get('studio-unlock').focus();
       return;
     }
@@ -208,7 +244,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     status.hidden = false;
     canvas.setAttribute('aria-label', page.description);
     try {
-      const loaded = await engine.loadPage(page.image, page.fillBoundary);
+      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas');
       if (request !== pageRequest || !loaded) return;
       if (draft) {
         const restored = await engine.restore(draft.drawing);
@@ -222,7 +258,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
       ready = true;
       canvas.hidden = false;
       guides.setPage(page.image);
-      onBookOpened(session.bookId);
+      if (book.kind !== 'canvas') onBookOpened(session.bookId);
       status.hidden = true;
       updateControls();
     } catch {
@@ -279,8 +315,10 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   }
 
   function openPage(target, draft, bookId = defaultBookId) {
-    if (!collections[bookId]?.pages[target]) throw new Error('This coloring page is unavailable.');
-    if (session && session.bookId !== bookId) {
+    if (!ownedPages(collections[bookId])[target]) throw new Error('This coloring page is unavailable.');
+    const blank = collections[bookId].kind === 'canvas';
+    // Originals share a white background but must never share a draft ID or ink.
+    if (session && (session.bookId !== bookId || blank)) {
       if (session.changed.size) {
         resume();
         requestExit({ target, draft, bookId });
@@ -289,15 +327,29 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
       resetSession();
     }
     if (!session) session = { bookId, page: target, draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
+    if (blank) {
+      session.previousTools = { mode: current.mode, brush: current.brush };
+      fullScreen.setMode('draw');
+      if (current.brush === 'eraser') fullScreen.setBrush('pencil');
+    }
     if (!studio.open) studio.showModal();
     void showPage(target, draft);
     closeStudio.focus();
   }
 
-  function resume() {
+  function activeProject() {
+    if (!session?.changed.size) return;
+    const { bookId, changed, draftIds, details } = session;
+    const page = changed.has(session.page) ? session.page : [...changed.keys()].at(-1);
+    const image = collections[bookId].pages[page].image;
+    const art = engine.preview(image);
+    if (art) return { bookId, page, coverage: engine.coverage(image).percent, id: draftIds.get(page)?.id, title: details.get(page)?.title, art };
+  }
+
+  function resume(page = session?.page) {
     if (!session || studio.open) return;
     studio.showModal();
-    if (index !== session.page) void showPage(session.page);
+    if (index !== page) void showPage(page);
     closeStudio.focus();
   }
 
@@ -306,7 +358,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     const sameBook = session?.bookId === bookId;
     const open = sameBook ? session.draftIds.get(draft.page) : null;
     if (open?.id === draft.id && (session.changed.has(draft.page) || open.revision === draft.revision)) {
-      openPage(draft.page, undefined, bookId);
+      resume(draft.page);
     } else if (sameBook && session.changed.has(draft.page)) {
       // Replacing this page from a draft would overwrite the current edits.
       resume();
@@ -342,6 +394,8 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     postArt.src = item.art;
     const label = artworkLabel(item);
     postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
+    appendPagePrice(postCaption, item.bookId, item.page);
+    if (Number.isInteger(item.coverage)) postCaption.append(' · ' + item.coverage + '% colored');
     postArt.alt = item.title || 'Finished artwork from ' + label;
     postDialog.classList.toggle('is-saved-artwork', saved);
     postClose.setAttribute('aria-label', saved ? 'Close artwork preview' : 'Back to drawing');
@@ -381,7 +435,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
       finishSession();
       return;
     }
-    if (!collections[session.bookId].pages[index]) void showPage(session.page);
+    if (!ownedPages(collections[session.bookId])[index]) void showPage(session.page);
     exitStatus.textContent = !getOwner() ? 'Log in or create an account to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
     updateControls();
@@ -404,6 +458,10 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     for (const feedback of [autosaveStatus, draftStatus, exitStatus, postStatus]) feedback.classList.remove('is-saving');
     details.close();
     composer = undefined;
+    if (session?.previousTools) {
+      fullScreen.setMode(session.previousTools.mode);
+      fullScreen.setBrush(session.previousTools.brush);
+    }
     session = undefined;
     pendingOpen = undefined;
     for (const dialog of [exitDialog, postDialog, refreshDialog, offer, studio]) {
@@ -431,7 +489,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
       if (kind === 'draft') {
         onGuestSave(() => {
           if (active !== session || !getOwner()) return;
-          onBookOpened(active.bookId);
+          if (collections[active.bookId].kind !== 'canvas') onBookOpened(active.bookId);
           void submit(kind, source);
         });
       } else {
@@ -460,7 +518,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
           active.changed.delete(page);
           continue;
         }
-        const item = { kind, bookId: active.bookId, page, art: drawing.art, ...active.details.get(page) };
+        const item = { kind, bookId: active.bookId, page, art: drawing.art, coverage: drawing.coverage, ...active.details.get(page) };
         if (kind === 'draft') {
           if (!active.draftIds.has(page)) active.draftIds.set(page, { id: crypto.randomUUID() });
           Object.assign(item, active.draftIds.get(page));
@@ -524,7 +582,6 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     }
   }
 
-  get('book-preview-open').addEventListener('click', () => openPage(0));
   for (const choice of document.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => openPage(Number(choice.dataset.drawPage), undefined, choice.dataset.bookId));
   }
@@ -591,22 +648,20 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   postSend.addEventListener('click', () => { void submit('post', 'composer'); });
   draftSave.addEventListener('click', () => { void submit('draft', 'composer'); });
   retry?.addEventListener('click', () => { void showPage(index); });
-  get('studio-back-to-free').addEventListener('click', () => {
-    void showPage(collections[session.bookId].pages.length - 1);
+  get('studio-back-to-page').addEventListener('click', () => {
+    void showPage(session.page);
     next.focus();
   });
-  get('studio-unlock').addEventListener('click', () => showOffer('Unlocking the full Jungle Safari book is coming soon.'));
+  get('studio-unlock').addEventListener('click', () => showOffer('Unlocking the full ' + collections[session.bookId].title + ' book is coming soon.'));
 
-  for (const [id, format] of [['book-buy-digital', 'digital book'], ['book-buy-paperback', 'paperback']]) {
-    get(id).addEventListener('click', () => showOffer(`Buying the Jungle Safari ${format} is coming soon.`));
-  }
   get('book-offer-close').addEventListener('click', () => offer.close());
 
   return {
-    openFreePage: ({ bookId, index }) => openPage(index, undefined, bookId),
+    openOwnedPage: ({ bookId, index }) => openPage(index, undefined, bookId),
     openDraft,
     openSaved: item => showArtwork(item, true),
     resume,
+    activeProject,
     close: resetSession,
   };
 }

@@ -23,7 +23,7 @@ Run `npm run review:agreements` on this Mac and open [the review page](http://12
 
 ## Cross-device accounts and saves
 
-1. Open the Color Safari Supabase project’s SQL Editor. Run the files in `supabase/migrations/` once each in filename order, using a fresh query for each. They set up account-private artwork and profiles, registration controls, artwork titles and tags, trading cards, one-time recovery codes and collection follows.
+1. Open the Color Safari Supabase project’s SQL Editor. Run the files in `supabase/migrations/` once each in filename order, using a fresh query for each. They set up account-private artwork and profiles, registration controls, artwork titles and tags, trading cards, one-time recovery codes, collection follows, named Create previews, Personal Creations codes and the Exchange ledger with weekly rewards.
 2. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the browser, and `SUPABASE_SECRET_KEY` for the signup and account functions. Use the same project for all three. Store the values in the ignored `.env.local` for development and in the Color Safari Vercel project's environment variables for deployment. Keep the secret server-side. Restart local development or redeploy Vercel after changing these values.
 3. Open two independent browser profiles. Create a username in the first, color a page, press **Save progress**, and sign out after the save succeeds. In the other browser, log in with the same credentials and open **Profile → Continue coloring**. Edits, favorites and the animal avatar belong to the account. A separate artist should see only their own work.
 
@@ -54,7 +54,7 @@ Implement age-appropriate consent before features collect personal information f
 
 For any future public email signup, configure custom SMTP in Supabase and verify confirmation delivery. Keep **Confirm email** enabled and set the auth Site URL to `https://www.colorsafari.app/`.
 
-## Free coloring links
+## Direct coloring links
 
 Use these public links as Pin destinations. Each opens a fresh page for guests and signed-in artists.
 
@@ -62,23 +62,41 @@ Use these public links as Pin destinations. Each opens a fresh page for guests a
 - [Toucan by the stream](https://colorsafari.app/?color=toucan-by-the-stream)
 - [Afghan Women](https://colorsafari.app/?color=afghan-women)
 
-Only pages with a unique `freeSlug` in `app/coloring-pages.js` can be linked. Keep slugs stable when reordering or renaming artwork. Guests can choose **Save progress**, log in or create an account in the same tab, and continue with their drawing. Until a save succeeds, guest edits live in memory and closing or reloading the tab loses them.
+Direct links use a unique `slug` in `app/coloring-pages.js` and only open pages available through `ownedPages`. Keep slugs stable when reordering or renaming artwork. Guests can choose **Save progress**, log in or create an account in the same tab, and continue with their drawing. Until a save succeeds, guest edits live in memory and closing or reloading the tab loses them.
 
-## Explore sample
+## Artist pages and Personal Creations
 
-**Draw** lists every free page from the catalog, including standalone pages. In Profile statistics, only catalog entries marked `kind: 'book'` count as books. Pages saved and pages completed count each source page once across drafts and posts.
+Select the artist’s name in Profile or on a Home post. Both links open a separate, account-specific artist page. The current feed contains only the signed-in artist’s posts. The URL fragment selects the view, and Supabase still restricts all artwork to its owner. The page shows statistics, earned accolades, a trading card carousel with enlargement, and separate counts for books and pages. The two starter pages count as owned pages. Book visits never grant ownership. Jungle Safari opens a purchase preview until a real listing exists.
 
-Each upcoming collection in **Explore** opens a themed prompt and a free page to try. **Notify me in Color Safari** saves an account-private follow. To announce a release on Home, give the published catalog entry a `collectionId` matching the trail’s `data-collection` and at least one free page. Dismissing the release stops that follow. This feature sends no email or push messages.
+Create a six-digit code in **Profile → Settings → Personal Creations**. Open the artist page and enter it in **Personal Creations** to view saved blank canvas drawings and named Create previews. Leaving the page, closing the section or signing out locks the section again. This extra prompt applies to that section alone. The signed-in artist retains the usual access through Draw and My artwork. There is no cross-account access by code.
 
-Open **Preview 2 free pages** in Explore, or select a Jungle Safari page in **Draw**. The studio logo returns to Home. During the same session, selecting Draw from any tab reopens the last editable page and its coloring. Palette opens on the spectrum slider. Its icons also offer Basic, 33 colors, the 88-key color piano, Pastel shades as unwrapped oil pastel sticks, the mixing Slab, and Code. Code displays the current hex value and color chip. Palette and Brushes each fold closed. The Undo arrow sits above Palette and Clean page sits below Brushes. Basic includes black and white. Select Pencil, Paint, Water Color, Pen, or Crayon, and switch between Fill, Draw, and Highlight. In Fill mode, Eraser clears the tapped region’s fill. In Draw mode, it clears the color under your fingertip. In Highlight mode, each pass lifts 45% of the remaining opacity from the fill and freehand layers. **Clean page** clears the color from the current page after confirmation.
+Migration `202612090004_personal_creations.sql` enables code creation and verification. Codes are set once per account, stored as salted hashes, and separate from login and recovery. Five incorrect entries pause verification for 15 minutes. No reset flow is available yet. To pause new setups and unlocks while preserving codes, the database owner can run the following in Supabase. Set the value to `true` to resume.
+
+```sql
+update safari_private.creation_settings set enabled = false where singleton;
+```
+
+## Draw, Explore and Read
+
+**Draw** opens with Current Projects. It shows up to three unfinished drawings, most recently edited first. A suspended drawing can be resumed here during the visit. Signed-in artists can also open saved drafts from Profile. **Blank Canvas** starts a new white sheet in Draw mode. Each sheet saves independently. Fill follows closed outlines drawn on the sheet. A blank sheet has no page navigation, reference image or number guide.
+
+**Available to Draw Now** groups immediately accessible pages by category. Everyone starts with the first two pages of each book. **Create → Save to Draw** opens **Draw → User Creations**. Profile counts individual original drawings separately and counts only catalog entries marked `kind: 'book'` as books.
+
+**Explore** reserves space for future purchases. Its only current collection is **Awareness and Support**, where artists can color Afghan Women now. Donations and token exchange are pending. The previous upcoming collection prompts are retired. Saved collection follows remain in the database.
+
+**Read** introduces ongoing stories. With no published episodes, the shelves show empty states. In `app/stories.js`, `setupStories` accepts episode metadata, favorite series IDs, owned episode IDs and an open handler. Favorites shows the next scheduled cover for each favorite before its most recent release. Trending sorts released episodes by date, owner count, difficulty or genre. Owned requires both a released episode and access. Account data, publication and a reader will be connected when stories launch.
+
+## Drawing studio
+
+The studio logo returns to Home. Select a project in Draw to resume it. Palette opens on the spectrum slider. Its icons also offer Basic, 33 colors, the 88-key color piano, Pastel shades as unwrapped oil pastel sticks, the mixing Slab, and Code. Code displays the current hex value and color chip. Palette and Brushes each fold closed. The Undo arrow sits above Palette and Clean page sits below Brushes. Basic includes black and white. Select Pencil, Paint, Water Color, Pen, or Crayon, and switch between Fill, Draw, and Highlight. In Fill mode, Eraser clears the tapped region’s fill. In Draw mode, it clears the color under your fingertip. In Highlight mode, each pass lifts 45% of the remaining opacity from the fill and freehand layers. **Clean page** clears the color from the current page after confirmation.
 
 Pencil builds fine, crossed hatch marks. Paint leaves broad washes and visible bristles, Water Color builds translucent washes, Pen lays down even ink, and Crayon leaves patches of exposed paper between wax marks. Each medium carries its texture into Fill, Draw, and Highlight.
 
 The full-screen button above the artwork’s top-right corner expands the current coloring page. The spectrum slider changes the drawing color. Open the circular-arrow menu and choose **Palettes** for all seven palettes, including the mixing slab and hex entry. Your selected palette, color, and mixed pigments carry between views.
 
-On either free page, switch **Reference** on to see the full-color example directly on the page. Switch it off to resume your own coloring. **Color by number** shows matching numbers on the page and the palette. Select a numbered color to paint with the current medium. For a small shape, use **Pick number** and tap it to select its suggested color before painting. Both guides start off and can be switched independently. They stay out of saved and posted artwork.
+On either Jungle Safari page, switch **Reference** on to see the full-color example directly on the page. Switch it off to resume your own coloring. **Color by number** shows matching numbers on the page and the palette. Select a numbered color to paint with the current medium. For a small shape, use **Pick number** and tap it to select its suggested color before painting. Both guides start off and can be switched independently. They stay out of saved and posted artwork.
 
-Use the page arrows to move between the two editable pages. The next page opens a blurred placeholder with **Unlock full book** and **Back to page 2**. Unlock and the two book-format buttons show **Coming soon**. The preview serves only the free pages and public cover art.
+Use the page arrows to move between the two editable pages. The next page opens a blurred placeholder with **Unlock full book** and **Back to page 2**. Unlock shows **Coming soon**. Keep unpublished and paid source files outside the public build.
 
 Signed-in artists get an automatic draft after two seconds without edits. Home and switching away from the tab also request a save. Wait for **Saved** before closing the app. An interrupted connection can delay saving. Keep the tab open and use **Save progress** to retry. Guests can still choose when to sign in. **Save progress** beside Post saves the current page and keeps the studio open. The studio’s X closes immediately when every page matches its saved state. If any page has unsaved edits, the Save or Wipe prompt opens. Save keeps the edited pages in Profile → My artwork → In progress. Wipe discards unsaved changes. Closing returns to the page picker or the collection that opened the studio.
 
@@ -145,3 +163,29 @@ Fill regions are authored paths; this is not automatic flood filling arbitrary u
 Local storage is temporary device-local prototype persistence, subject to browser clearing and quota. The lab runs independently of Supabase sign-in. It has no ownership enforcement, cloud backup, cross-device sync, purchases, offline installation guarantees, or admin publishing yet. Do not use this as paid content access.
 
 The first full milestone remains **one authorized book someone can own, color, save, reopen, and print**, including private saves and admin publishing. Prototype success does not complete that milestone.
+
+## Profile and Exchange
+
+Apply `supabase/migrations/202612090005_exchange.sql` once after the Personal Creations migration on a new database. It credits existing registered users and future signups once each with 10 tokens. The shared signup event key prevents duplicate credits. Anonymous guests are excluded. Four ledger units equal one token. The private ledger applies each entry to the account balance in the same transaction. Account deletion removes the associated records.
+
+The authenticated `safari_exchange_status()` call takes no user ID and returns the caller’s balance and active plan. A failed read shows Unavailable. There is no browser write access to token balances, entries or membership. The Create sample is always zero. The prices in `app/pricing.js` are preview quotes only. Checkout, subscriptions, paid generation, redemptions and donations are off. Reconfirm prices and entitlements on the server before connecting payment fulfillment.
+
+Run `npm run test:pricing` for rates and allowances. Run `supabase/tests/exchange.sql` and `supabase/tests/wheel.sql` only in a disposable local test database after all migrations. Its fixtures roll back. Never run test fixtures on the live project.
+
+On a new database, apply `202612090006_weekly_wheel.sql` once after the Exchange migration. This migration was applied to the Color Safari production database on December 9, 2026. The authenticated `safari_spin_wheel()` call accepts no arguments, locks the account and credits one prize per Monday–Sunday UTC week. Repeated requests return the credited result. Dismissing the celebration performs no wallet operation. The 1–5 token probabilities are 35%, 30%, 20%, 10%, 5% for Standard and Explorer Basic, reversed for active CS+ members. Cap prizes at 20 per UTC calendar month and reserve one token for each remaining Monday.
+
+The first wallet read or entry in a new UTC month records a single expiration debit for any remaining regular tokens, including welcome credits. Royal Coins and saved artwork are unaffected. Rental access will last one month from redemption, independently of wallet resets. The current catalog stays free. Future exclusive pages can specify `royalCost` in whole coins. Use `tokenCost` alongside it for a rental option and `cause: { name, centsPerToken }` for a participating rental with an exact whole-cent USD allocation. These are display quotes. Before enabling sales, implement server-side payment verification, entitlement checks and accounting for cause contributions.
+
+## Artist progress and private portraits
+
+On December 9, 2026, the Color Safari production database received `202612090002_collection_follows.sql` and `202612090007_artist_progress.sql` together. Do not rerun them there. For a fresh database apply all migrations in filename order. Run the rollback fixture `supabase/tests/artist_progress.sql` only in a disposable test database. Run `npm test` for scoring and coverage tests. With Playwright available, set `CHROMIUM` to a local Chromium browser executable and run `node tests/coverage-browser.cjs` for the drawing checks.
+
+The progress migration credits existing saved, finished and posted pages. Editable drafts recalculate coverage when opened. A flattened image cannot distinguish painted white from untouched paper, so its historical coverage stays unknown. Coverage is measured by the client. Keep the resulting levels cosmetic and independent of purchases, entitlements and redeemable rewards. Server records deduplicate milestones and limit access to the signed-in account. The private portrait is available to its creator in Edit profile. The artist page displays it only inside the code-gated Personal Creations section.
+
+The score table in `app/levels.js` also supplies the How To guide. The current schedule awards 10 points for a first save, 15 for marking finished, 10 for posting and 100 for full coverage, each once per source page. The first reaction per post earns 2 points, and the first follow per collection earns 5. Each 100 points advances one level. At Level 100, prestige increases and the level returns to 1. The proposed 10 points per regular token spent on art will apply when checkout supports verified art purchases. Checkout remains off.
+
+### Detective Disco Giraffe
+
+Created with the built-in ImageGen tool using the app’s Disco Giraffe artwork as reference. The signup portrait is `app/assets/disco-detective.png`.
+
+> Dress Color Safari’s Disco Giraffe as a retro British investigator. Keep the reference mascot’s lanky spotted neck, smirk, mirror-ball helmet and bold pixel art. Add a tweed deerstalker, shades and trench coat, with one hoof holding a brass magnifying glass up to one eye. Waist-up, square portrait on a purple disco floor with pink and blue spotlights. No text, card frame or realism.

@@ -18,11 +18,20 @@
   <link rel="manifest" href="/manifest.webmanifest?v=3">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="artist-page.css">
   <link rel="stylesheet" href="create.css">
+  <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="studio-palettes.css">
   <link rel="stylesheet" href="mixing-slab.css">
   <link rel="stylesheet" href="full-screen.css">
   <link rel="stylesheet" href="drawing-guides.css">
+  <link rel="stylesheet" href="exchange.css">
+  <link rel="stylesheet" href="weekly-wheel.css">
+  <link rel="stylesheet" href="drawing-prices.css">
+  <link rel="stylesheet" href="coverage.css">
+  <link rel="stylesheet" href="community.css">
+  <link rel="stylesheet" href="avatar-maker.css">
+  <link rel="stylesheet" href="how-to.css">
 </head>
 <body>
   <main id="entrance-view" class="entrance">
@@ -38,7 +47,7 @@
       <div id="landing-view" class="landing-actions">
         <button id="get-started" type="button" class="primary">Get started</button>
         <button id="login-open" type="button" class="secondary">Log in</button>
-        <button id="explore-as-guest" type="button" class="guest-explore">Explore free previews</button>
+        <button id="explore-as-guest" type="button" class="guest-explore">Explore as a guest</button>
       </div>
 
       <div id="login-view" hidden>
@@ -158,6 +167,17 @@
       </div>
     </section>
   </dialog>
+  <dialog id="age-check" aria-labelledby="age-check-title">
+    <img width="240" height="240" alt="Disco Giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
+    <div>
+      <h2 id="age-check-title"><span id="age-check-number"></span> Is this correct?</h2>
+      <div class="age-check-actions">
+        <button type="button" class="primary" id="age-correct" autofocus>Correct</button>
+        <button type="button" id="age-change">Change it</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="signup-agreement-dialog" aria-labelledby="signup-agreement-title">
     <h2 id="signup-agreement-title">Coming soon</h2>
     <p>Color Safari’s user agreement is being prepared.</p>
@@ -185,7 +205,6 @@
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
-        <div id="collection-releases" aria-label="New in collections you follow" hidden></div>
         <div id="home-empty-feed" class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
@@ -259,7 +278,7 @@
               <label class="sr-only" for="creation-title">Page title</label>
               <input id="creation-title" type="text" maxlength="80" placeholder="Give it a title…" dir="auto" required>
               <button type="button" class="create-field" data-soon>＋ Add tags <small>Coming soon!</small></button>
-              <button type="submit" class="primary" id="creation-add">Add to library</button>
+              <button type="submit" class="primary" id="creation-add">Save to Draw</button>
               <p class="field-note" id="creation-note"></p>
               <p class="field-note" role="status" id="creation-status"></p>
             </form>
@@ -271,28 +290,12 @@
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
-        <article class="explore-book" aria-labelledby="jungle-book-title">
-          <div class="book-cover">
-            <img src="assets/jungle-cover.jpg" width="1080" height="720" loading="lazy" alt="A colorful jungle with a toucan, a waterfall, and an explorer hiding among the leaves">
-          </div>
-          <div class="book-details">
-            <p class="book-category">Adventures · Sample book</p>
-            <h2 id="jungle-book-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
-            <p>Find Charlie Safari among jungle leaves, waterfalls, and hidden wildlife.</p>
-            <button type="button" id="book-preview-open" class="primary" aria-haspopup="dialog">Preview 2 free pages</button>
-            <div class="book-formats" role="group" aria-label="Book formats">
-              <button type="button" id="book-buy-digital" class="secondary" aria-haspopup="dialog">Buy digital book</button>
-              <button type="button" id="book-buy-paperback" class="secondary" aria-haspopup="dialog">Buy paperback</button>
-            </div>
-          </div>
-        </article>
-
         <section class="awareness-collection" aria-labelledby="awareness-title">
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#awareness-and-support"/></svg>
             <div>
               <h2 id="awareness-title">Awareness and Support</h2>
-              <p>Color a ribbon for a cause or a message of encouragement for someone you care about.</p>
+              <p>Color a page to show your support. Optional donations are coming soon.</p>
             </div>
           </header>
           <button type="button" class="awareness-page" data-book-id="awareness-and-support" data-draw-page="0" aria-haspopup="dialog">
@@ -304,131 +307,273 @@
           </button>
         </section>
 
-        <section class="upcoming-collections" aria-labelledby="upcoming-heading">
-          <h2 id="upcoming-heading">Upcoming collections</h2>
-          <ul class="collection-trails" role="list">
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="stories" data-try-page="toucan-by-the-stream"
-                      data-prompt="The toucan has a secret. Is it keeping watch at sunrise or sneaking out under the moon? Let the sky tell the story.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
-                <span><strong>Stories</strong><span>Familiar characters in new stories.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="animals" data-try-page="toucan-by-the-stream"
-                      data-prompt="Give the toucan a bright beak. Then hide one of those same colors somewhere in the leaves.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#animals"/></svg>
-                <span><strong>Animals</strong><span>Wildlife from coast to canopy.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="puzzles" data-try-page="jungle-hide-and-seek"
-                      data-prompt="Pick a color just for butterflies. How many can you find among the leaves?">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#puzzles"/></svg>
-                <span><strong>Puzzles</strong><span>Mazes and hidden-picture mysteries.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="places" data-try-page="afghan-women"
-                      data-prompt="Start with the farthest mountain. As you work your way toward the city, make each ridge a little darker.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#places"/></svg>
-                <span><strong>Places</strong><span>Landmarks and landscapes to color.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="holidays" data-try-page="jungle-hide-and-seek"
-                      data-prompt="Think of a holiday you love. Give every flower in the jungle the colors of that celebration.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#holidays"/></svg>
-                <span><strong>Holidays</strong><span>Celebrations around the calendar.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="spiritual" data-try-page="toucan-by-the-stream"
-                      data-prompt="Take a quiet minute by the stream. Pick two peaceful colors and follow the water with them.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#spiritual"/></svg>
-                <span><strong>Spiritual</strong><span>Sacred patterns and quiet reflection.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="heritage" data-try-page="afghan-women"
-                      data-prompt="Look closely at the embroidery on the sleeves. Choose a pair of colors and repeat them along each row.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#heritage"/></svg>
-                <span><strong>Heritage</strong><span>People, traditions, and ancient worlds.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="adventures" data-try-page="jungle-hide-and-seek"
-                      data-prompt="Find Charlie Safari before you start coloring. Can you make his hat blend into the jungle?">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#adventures"/></svg>
-                <span><strong>Adventures</strong><span>Find Charlie in the jungle.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="party" data-try-page="toucan-by-the-stream"
-                      data-prompt="Turn the jungle into a dance floor. Give the toucan a neon beak and light up the leaves with bright pinks and blues.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#party"/></svg>
-                <span><strong>Party</strong><span>Disco lights and groovy patterns.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" aria-haspopup="dialog" aria-controls="collection-detail"
-                      data-collection="greeting-cards" data-try-page="jungle-hide-and-seek"
-                      data-prompt="Think of someone you miss. Color a jungle picture in their favorite colors, then print it or send it by email.">
-                <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#greeting-cards"/></svg>
-                <span><strong>Greeting Cards</strong><span>Color a card for your friends and loved ones, then print it, download it, or send it by email.</span></span>
-              </button>
-            </li>
-          </ul>
-          <dialog id="collection-detail" aria-labelledby="collection-name" aria-describedby="collection-prompt">
-            <button type="button" id="collection-close" class="studio-close" aria-label="Close collection" autofocus>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>
-            </button>
-            <div id="collection-art" aria-hidden="true"></div>
-            <h3 id="collection-name"></h3>
-            <p class="collection-status">Collection coming soon</p>
-            <p id="collection-prompt"></p>
-            <button type="button" id="collection-try" class="primary" aria-haspopup="dialog"></button>
-            <button type="button" id="collection-follow" class="secondary" hidden>Notify me in Color Safari</button>
-            <p class="field-note" id="collection-follow-status" role="status"></p>
-          </dialog>
-        </section>
       </section>
 
       <section id="draw-panel" class="workspace-section" data-panel="draw" aria-labelledby="draw-heading" hidden>
         <h1 id="draw-heading" tabindex="-1">Draw</h1>
-        <section id="draw-jungle-safari" class="draw-book" aria-labelledby="draw-book-title">
-          <header class="draw-book-header">
-            <img src="assets/jungle-cover.jpg" width="1080" height="720" loading="lazy" alt="">
-            <h2 id="draw-book-title" class="jungle-wordmark" aria-label="Jungle Safari"><span aria-hidden="true"><i>J</i><i>u</i><i>n</i><i>g</i><i>l</i><i>e</i></span> <span aria-hidden="true"><i>S</i><i>a</i><i>f</i><i>a</i><i>r</i><i>i</i></span></h2>
-          </header>
+        <section class="current-projects" aria-labelledby="current-projects-heading">
+          <h2 id="current-projects-heading">Current Projects</h2>
+          <div id="current-projects-list"></div>
+          <p id="current-projects-status" role="status"></p>
         </section>
-      </section>
 
-      <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
-        <h1 id="read-heading" tabindex="-1">My library</h1>
-        <section class="creation-shelf" aria-labelledby="creation-shelf-heading">
-          <h2 id="creation-shelf-heading">User Creations</h2>
+        <button type="button" class="blank-launch" data-book-id="blank-canvas" data-draw-page="0" aria-haspopup="dialog">
+          <span class="blank-sketch" aria-hidden="true">
+            <img src="assets/age-easel.svg" width="340" height="300" alt="">
+            <img src="assets/create-pencil.svg" width="195" height="128" alt="">
+          </span>
+          <span class="blank-copy"><strong>Blank Canvas</strong>Draw something of your own.</span>
+          <span class="blank-plus" aria-hidden="true">+</span>
+        </button>
+
+        <section class="available-now" aria-labelledby="available-heading">
+          <h2 id="available-heading">Available to Draw Now</h2>
+          <div id="draw-categories"></div>
+        </section>
+        <section id="creation-shelf" class="creation-shelf" aria-labelledby="creation-shelf-heading">
+          <h2 id="creation-shelf-heading" tabindex="-1">User Creations</h2>
           <p class="field-note" id="creation-library-note" role="status"></p>
           <div id="creation-catalogue"></div>
           <button type="button" id="creation-new" class="secondary">＋ Create a page</button>
         </section>
-        <section class="creation-shelf" aria-labelledby="creation-books">
-          <h2 id="creation-books">My books</h2>
-          <p>Your owned coloring books will appear here.</p>
+      </section>
+
+      <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
+        <h1 id="read-heading" tabindex="-1">Stories</h1>
+        <div id="stories-coming">
+          <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
+          <div>
+            <h2>Coming soon</h2>
+            <p id="stories-description">Each episode picks up where the last one left off. Follow your favorite characters and color their adventures as the story unfolds.</p>
+          </div>
+        </div>
+        <section class="story-shelf" aria-labelledby="stories-favorites-heading">
+          <h2 id="stories-favorites-heading">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffd656" d="m15 3 5 8 10 1-7 7 2 10-9-5-10 5 2-10-6-7 9-1Z"/><path d="m9 14 4-1 2-4" stroke="#fffce0"/></svg>
+            Favorites
+          </h2>
+          <p>New episodes of your favorite stories will appear here, along with their release dates.</p>
+          <ul id="stories-favorites" class="story-covers" role="list" hidden></ul>
         </section>
-        <dialog id="creation-viewer" aria-labelledby="creation-page-title">
-          <h2 id="creation-page-title" dir="auto"></h2>
-          <img width="1536" height="1024" alt="Retro diner coloring page with a Coming Soon! sign">
-          <button type="button" class="secondary" autofocus>Back to library</button>
+        <section class="story-shelf" aria-labelledby="stories-trending-heading">
+          <div class="story-shelf-tools">
+            <h2 id="stories-trending-heading">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f89a79" d="M3 21 13 11l5 4 6-6-4-3 10-2-1 11-2-3-9 10-5-4-8 9Z"/></svg>
+              Trending
+            </h2>
+            <label for="stories-sort">Sort by
+              <select id="stories-sort">
+                <option value="date">Date</option>
+                <option value="popularity" selected>Popularity</option>
+                <option value="difficulty">Difficulty</option>
+                <option value="genre">Genre</option>
+              </select>
+            </label>
+          </div>
+          <p>See which stories other artists are adding to their shelves.</p>
+          <ul id="stories-trending" class="story-covers" role="list" hidden></ul>
+        </section>
+        <section class="story-shelf" aria-labelledby="stories-owned-heading">
+          <h2 id="stories-owned-heading">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#a5dcca" d="M5 7q0-3 4-3l17-1v23L9 28q-4 0-4-3Z"/><path fill="#fffdf3" d="M27 23 9 25q-5 0-3 4 1 1 4 1l17-2Z"/><path fill="#f7adcd" d="m12 4 1 12 4-4 4 3-1-11Z"/></svg>
+            Owned
+          </h2>
+          <p>Find every episode you own here, ready to read and color.</p>
+          <ul id="stories-owned" class="story-covers" role="list" hidden></ul>
+        </section>
+      </section>
+
+      <section id="artist-panel" class="workspace-section showcase" data-panel="artist" aria-labelledby="showcase-name" hidden>
+        <button id="showcase-back" type="button"><span aria-hidden="true">←</span> Back</button>
+        <header class="showcase-header">
+          <div id="showcase-avatar" aria-hidden="true"></div>
+          <div class="showcase-signature">
+            <h1 id="showcase-name" class="username" tabindex="-1" dir="auto"></h1>
+            <p id="showcase-since"></p>
+          </div>
+          <div class="showcase-pencils" aria-hidden="true">
+            <img src="assets/studio-pencil.webp" alt="">
+            <img src="assets/studio-paint.webp" alt="">
+          </div>
+        </header>
+        <p id="showcase-message" role="status"></p>
+        <details id="showcase-stats">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#97d8af"><rect x="5" y="21" width="7" height="13" rx="2"/><rect x="16" y="13" width="7" height="21" rx="2" fill="#ffcb63"/><rect x="27" y="5" width="7" height="29" rx="2" fill="#fa9878"/></g><path d="M3 35h34"/></svg>
+            Statistics
+          </summary>
+          <dl class="showcase-numbers">
+            <div><dt>Pages completed</dt><dd id="showcase-finished">—</dd></div>
+            <div><dt>Books explored</dt><dd id="showcase-explored">—</dd></div>
+            <div><dt>Pages saved</dt><dd id="showcase-saved">—</dd></div>
+            <div><dt>Posts</dt><dd id="showcase-posts">—</dd></div>
+          </dl>
+        </details>
+        <details id="showcase-accolades">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#ef8461" d="M11 20 6 36l8-3 4 5 4-17m7 0 5 15-8-3-4 5-3-15"/><circle cx="20" cy="15" r="13" fill="#ffc84c"/><path fill="#fff6cd" d="m20 6 2 6 7 1-5 4 1 6-5-3-6 3 2-6-5-4 7-1Z"/></svg>
+            Accolades
+          </summary>
+          <div class="showcase-body" id="showcase-awards"></div>
+        </details>
+        <details id="showcase-cards">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="21" height="29" rx="3" fill="#b88de9" transform="rotate(-13 16 21)"/><g transform="rotate(10 22 20)"><rect x="12" y="4" width="22" height="30" rx="3" fill="#f5dbfc"/><path d="m23 9 2 6 6 2-6 3-2 7-2-7-6-2 6-3Z" fill="#ffce68"/></g></svg>
+            Trading Cards <span id="showcase-card-count" class="showcase-count">—</span>
+          </summary>
+          <div class="showcase-body">
+            <div class="card-stage" role="region" aria-roledescription="carousel" aria-label="Trading cards">
+              <button id="card-prev" type="button" class="artist-icon-button" aria-label="Previous card" disabled>←</button>
+              <button id="card-zoom" type="button" aria-label="Enlarge trading card" aria-haspopup="dialog" disabled>
+                <span class="artist-card-back" aria-hidden="true">✦</span>
+                <img alt="" width="1081" height="1455" hidden>
+              </button>
+              <button id="card-next" type="button" class="artist-icon-button" aria-label="Next card" disabled>→</button>
+            </div>
+            <p id="card-caption" aria-live="polite"></p>
+          </div>
+        </details>
+        <details id="showcase-books">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#6dbedd" d="M7 9Q7 5 12 5h21v26H11q-4 0-4 4Z"/><path d="M13 6v24M18 12h10M18 17h7"/><path fill="#fff5d6" d="M33 30H11q-7 3 0 6h22q-2-3 0-6Z"/><path d="M25 31v7l-3-2-3 2v-7" fill="#ef8161"/></svg>
+            Owned Books <span id="showcase-books-count" class="showcase-count">0</span>
+          </summary>
+          <div class="showcase-body" id="showcase-books-list"></div>
+        </details>
+        <details id="showcase-pages">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#ffe4ac" d="M4 9h23v27H4z"/><path fill="#fffff7" d="M11 3h17l7 7v21H11Z"/><path d="M28 3v7h7M15 26l6-9 5 5 2-3 4 7Z" fill="#92c993"/><circle cx="20" cy="11" r="3" fill="#ffc454"/></svg>
+            Owned Pages <span id="showcase-pages-count" class="showcase-count">0</span>
+          </summary>
+          <div id="showcase-pages-list" class="showcase-body showcase-tiles"></div>
+        </details>
+        <details id="showcase-private">
+          <summary>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 18v-6a9 9 0 0 1 18 0v6" stroke-width="4"/><rect x="6" y="15" width="28" height="21" rx="5" fill="#ffb8ae"/><circle cx="20" cy="23" r="2.8" fill="currentColor"/><path d="M20 25v5" stroke-width="3"/></svg>
+            Personal Creations <span id="private-state" class="showcase-count">Locked</span>
+          </summary>
+          <div class="showcase-body">
+            <form id="creation-unlock" autocomplete="off">
+              <label for="creation-pin">Enter your unlock code</label>
+              <div class="creation-unlock-row">
+                <input id="creation-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 digits" maxlength="6" autocomplete="off" required disabled>
+                <button class="primary" type="submit" disabled>Unlock</button>
+              </div>
+            </form>
+            <p id="private-note" class="field-note" role="status"></p>
+            <div id="private-gallery" class="showcase-tiles"></div>
+            <button type="button" class="secondary" id="private-relock" hidden>Lock again</button>
+          </div>
+        </details>
+        <dialog id="card-dialog" aria-labelledby="card-dialog-title">
+          <h2 id="card-dialog-title"></h2>
+          <img width="1081" height="1455" alt="">
+          <button class="secondary" type="button" autofocus>Close</button>
+        </dialog>
+        <dialog id="showcase-book" aria-labelledby="showcase-book-title">
+          <h2 id="showcase-book-title"></h2>
+          <div id="showcase-book-quote"></div>
+          <img alt="">
+          <button class="primary" type="button">Buy digital book</button>
+          <p role="status"></p>
+          <button class="secondary" type="button" autofocus>Close</button>
+        </dialog>
+      </section>
+
+      <section id="exchange-panel" class="workspace-section exchange-shop" data-panel="exchange" aria-labelledby="exchange-heading" hidden>
+        <div class="exchange-top">
+          <button type="button" id="exchange-back">← Profile</button>
+          <div class="exchange-pockets" aria-live="polite">
+            <span class="exchange-pocket" title="Regular tokens"><strong id="exchange-balance">🪙 —</strong></span>
+            <span class="exchange-pocket royal-pocket" title="Royal Coins"><img src="assets/royal-coin.svg" alt="Royal Coins" width="25" height="25"><strong id="exchange-royals">—</strong></span>
+          </div>
+        </div>
+        <h1 class="jungle-wordmark" id="exchange-heading" aria-label="Exchange" tabindex="-1"><span aria-hidden="true"><i>E</i><i>x</i><i>c</i><i>h</i><i>a</i><i>n</i><i>g</i><i>e</i></span></h1>
+        <p id="exchange-intro"></p>
+        <p id="exchange-error" role="status" hidden>We couldn’t load your balance. <button type="button" id="exchange-retry">Try again</button></p>
+        <section id="weekly-wheel" aria-label="Weekly spin"></section>
+        <details class="wheel-odds">
+          <summary>Wheel odds &amp; resets</summary>
+          <p>One free spin every Monday at 00:00 UTC. Your prize goes straight into your regular token balance.</p>
+          <p id="wheel-progress" hidden></p>
+          <table>
+            <caption>Chance of winning each prize before the monthly limit</caption>
+            <thead><tr><th scope="col">Tokens</th><th scope="col">Standard &amp; Explorer</th><th scope="col">CS+</th></tr></thead>
+            <tbody id="wheel-odds-body"></tbody>
+          </table>
+          <p>You can win up to 20 tokens per calendar month. We reserve at least one for each remaining weekly spin. If a prize exceeds this week’s limit, you win the limit.</p>
+        </details>
+        <section aria-labelledby="exchange-packs-title">
+          <h2 id="exchange-packs-title">One-time packs</h2>
+          <p class="exchange-note">Prices in USD. Checkout and subscriptions are coming soon.</p>
+          <div class="exchange-packs">
+            <article class="exchange-pack">
+              <img src="assets/safari-tokens.svg" width="320" height="225" alt="">
+              <h3>Regular tokens</h3>
+              <p>Start with 10 welcome tokens. Unused regular tokens expire at the end of each calendar month.</p>
+              <button type="button" class="exchange-buy" data-offer="tokens-15" aria-haspopup="dialog"></button>
+              <button type="button" class="exchange-buy" data-offer="tokens-100" aria-haspopup="dialog"></button>
+            </article>
+            <article class="exchange-pack royal-pack">
+              <div class="royal-illustration" aria-hidden="true">
+                <img src="assets/royal-coin.svg" width="144" height="144" alt="">
+              </div>
+              <h3>Royal Coins</h3>
+              <p>Buy lifetime access to select pages and exclusive editions. Royal Coins carry over.</p>
+              <button type="button" class="exchange-buy" data-offer="royal-1" aria-haspopup="dialog"></button>
+              <button type="button" class="exchange-buy" data-offer="royal-10" aria-haspopup="dialog"></button>
+            </article>
+          </div>
+        </section>
+        <section aria-labelledby="exchange-plans-title">
+          <h2 id="exchange-plans-title">Monthly plans</h2>
+          <div class="exchange-plans">
+            <article class="exchange-plan" data-offer="explorer">
+              <header>
+                <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="33" r="26" fill="#fffdea"/><path d="M32 8v5m0 39v5M6 32h6m40 0h6"/><path d="m46 16-7 22-13-11Z" fill="#f98863"/><path d="m26 27 13 11-22 10Z" fill="#78cbb9"/><circle cx="32" cy="33" r="3" fill="#ffde7d"/></svg>
+                <div><h3></h3><p class="exchange-price"></p></div>
+              </header>
+              <ul></ul>
+              <button type="button" class="secondary exchange-buy" aria-haspopup="dialog">Choose Explorer Basic</button>
+            </article>
+            <article class="exchange-plan" data-offer="cs-plus">
+              <header>
+                <svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 4 9 18 20 3-15 14 4 20-18-10-18 10 4-20L3 25l20-3Z" fill="#ffcb43"/><path d="m15 28 12-2 5-11" fill="none" stroke="#fff4b4" stroke-width="4"/><path d="M46 11h12m-6-6v12M2 46h8m-4-4v8"/></svg>
+                <div><h3></h3><p class="exchange-price"></p></div>
+              </header>
+              <ul></ul>
+              <button type="button" class="primary exchange-buy" aria-haspopup="dialog">Choose CS+</button>
+            </article>
+          </div>
+        </section>
+        <section class="exchange-guide" aria-labelledby="exchange-guide-title">
+          <h2 id="exchange-guide-title">What do my tokens unlock?</h2>
+          <p>All current drawings stay free. Here’s how future releases will work.</p>
+          <div class="access-options">
+            <article>
+              <h3>🪙 Rent for a month</h3>
+              <p>Spend fewer tokens for one month of unlimited coloring, PDF downloads and printing. Your month starts when you rent the page.</p>
+            </article>
+            <article>
+              <h3><img src="assets/royal-coin.svg" alt="" width="27" height="27"> Buy for life</h3>
+              <p>Use Royal Coins for lifetime access to eligible pages. Return to draw, download or print whenever you like.</p>
+            </article>
+          </div>
+          <p class="exchange-print-note">Downloaded PDFs are yours to keep and print, even after a rental ends.</p>
+          <dl id="exchange-rates"></dl>
+          <details class="book-estimate">
+            <summary>Calculate a whole-book price</summary>
+            <label for="exchange-pages">Number of pages</label>
+            <input type="number" id="exchange-pages" placeholder="Page count" min="1" step="1" inputmode="numeric">
+            <output for="exchange-pages" id="exchange-total"></output>
+          </details>
+        </section>
+        <dialog id="exchange-offer" aria-labelledby="offer-title" aria-describedby="offer-detail offer-note">
+          <img src="assets/safari-tokens.svg" alt="" width="142" height="100">
+          <h2 id="offer-title">Coming soon!</h2>
+          <p id="offer-detail"></p>
+          <p id="offer-note">Checkout isn’t open yet. No money or tokens have been spent.</p>
+          <button type="button" class="primary" id="exchange-offer-close" autofocus>Back to Exchange</button>
         </dialog>
       </section>
 
@@ -442,11 +587,25 @@
         <header class="artist-identity">
           <div id="artist-avatar" class="artist-avatar" aria-hidden="true"></div>
           <div class="artist-nameplate">
-            <h2 id="account-name" class="username" hidden></h2>
+            <h2><a id="account-name" class="username artist-link" dir="auto" hidden></a></h2>
             <p id="artist-since" hidden></p>
+            <p id="artist-level" class="level-label" hidden></p>
+            <div class="exchange-pockets">
+              <button type="button" id="token-balance" aria-controls="exchange-panel" aria-label="Open Exchange">🪙 —</button>
+              <button type="button" id="royal-balance" class="exchange-pocket royal-pocket" aria-controls="exchange-panel">
+                <img src="assets/royal-coin.svg" alt="Royal Coins" width="25" height="25"><span id="royal-count">—</span>
+              </button>
+            </div>
           </div>
           <button type="button" class="secondary artist-edit" id="artist-edit" aria-haspopup="dialog" aria-controls="artist-settings">Edit profile</button>
         </header>
+        <section id="exchange" aria-label="Exchange">
+          <button id="exchange-open" type="button" aria-controls="exchange-panel">
+            <img src="assets/safari-tokens.svg" alt="" width="320" height="225">
+            <span><strong>Exchange</strong><small>Weekly spin, coins &amp; plans</small></span>
+            <span aria-hidden="true" class="exchange-circle">→</span>
+          </button>
+        </section>
         <p class="artist-storage-note">Draw saves to your account when you pause. Find your pictures here on any device.</p>
 
         <section class="artist-section" aria-labelledby="artist-continue-heading">
@@ -510,11 +669,27 @@
             <h3>Personal details</h3>
             <label for="artist-display-input">Display name</label>
             <input id="artist-display-input" type="text" maxlength="40" autocomplete="off" required>
+            <button type="button" id="avatar-create" aria-haspopup="dialog" class="secondary">Create avatar</button>
+            <p class="field-note">Your personal avatar stays private. Enter your code in Personal Creations to see it on your artist page.</p>
             <p id="artist-avatar-label" class="artist-field-label">Animal avatar</p>
             <div id="artist-avatar-options" class="artist-avatar-options" role="group" aria-labelledby="artist-avatar-label"></div>
             <button class="primary" type="submit">Save profile</button>
             <p id="artist-form-status" class="field-note" role="status"></p>
           </form>
+          <section class="artist-settings-section">
+            <h3>Personal Creations</h3>
+            <p class="field-note">This code locks the Personal Creations section on your artist page. You can still open your own work in Draw and My artwork.</p>
+            <button id="creation-code-open" class="secondary" type="button" aria-controls="creation-code-form" aria-expanded="false">Create unlock code for Personal Creations</button>
+            <form id="creation-code-form" autocomplete="off" hidden>
+              <p class="field-note">Choose a code you’ll remember. You can set it once. Reset isn’t available yet.</p>
+              <label for="creation-code">Choose a six-digit code</label>
+              <input id="creation-code" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+              <label for="creation-confirm">Confirm your code</label>
+              <input id="creation-confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+              <button class="primary" type="submit">Save unlock code</button>
+            </form>
+            <p id="creation-code-status" class="field-note" role="status"></p>
+          </section>
           <section class="artist-settings-section">
             <h3>Saving</h3>
             <p>Look for Saved after you pause, or choose Save progress. If a save fails, keep the page open, reconnect and try again.</p>
@@ -544,6 +719,12 @@
         </dialog>
       </section>
     </div>
+
+        <dialog id="creation-viewer" aria-labelledby="creation-page-title">
+          <h2 id="creation-page-title" dir="auto"></h2>
+          <img width="1536" height="1024" alt="Retro diner coloring page with a Coming Soon! sign">
+          <button type="button" class="secondary" autofocus>Back to Draw</button>
+        </dialog>
 
     <nav class="workspace-nav" aria-label="Main navigation">
       <div class="workspace-nav-inner">
@@ -588,7 +769,7 @@
         <button id="studio-previous" class="studio-page-button" type="button" aria-label="Previous page" disabled>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>
         </button>
-        <span id="studio-page-number" aria-live="polite" aria-atomic="true">Page 1</span>
+        <span class="studio-page-label"><span id="studio-page-number" aria-live="polite" aria-atomic="true">Page 1</span></span>
         <button id="studio-next" class="studio-page-button" type="button" aria-label="Next page">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>
         </button>
@@ -702,9 +883,10 @@
       </div>
       <div id="studio-locked" class="studio-locked" hidden>
         <div class="studio-lock-card">
-          <h3>The rest of Jungle Safari</h3>
+          <h3 id="studio-lock-title">The rest of Jungle Safari</h3>
+          <p id="studio-lock-price"></p>
           <button type="button" id="studio-unlock" class="primary">Unlock full book</button>
-          <button type="button" id="studio-back-to-free" class="secondary">Back to page 2</button>
+          <button type="button" id="studio-back-to-page" class="secondary">Back to page 2</button>
         </div>
       </div>
     </div>
@@ -799,6 +981,12 @@
   <dialog id="book-offer-dialog" aria-labelledby="book-offer-title" aria-describedby="book-offer-message">
     <h2 id="book-offer-title">Coming soon</h2>
     <p id="book-offer-message"></p>
+    <div class="book-access-preview">
+      <strong>🪙 Rent for one month</strong>
+      <p>Color, print and download as often as you like during your rental. Keep your PDFs afterwards.</p>
+      <strong><img src="assets/royal-coin.svg" width="24" height="24" alt=""> Buy for life</strong>
+      <p>Use Royal Coins for permanent access to eligible titles.</p>
+    </div>
     <button type="button" id="book-offer-close" class="primary">Close</button>
   </dialog>
   <dialog id="account-dialog" aria-labelledby="account-title" aria-describedby="account-description">

@@ -1,4 +1,4 @@
-import { collections } from './coloring-pages.js';
+import { collections, ownedPages } from './coloring-pages.js';
 
 // Release notices stay inside the app. A catalog entry opts in with its
 // collectionId when the first public page in that collection is available.
@@ -32,14 +32,13 @@ export function createCollectionFollows({ cloud, onOpen }) {
     const remaining = new Set(following);
     for (const [bookId, book] of Object.entries(collections)) {
       if (!remaining.has(book.collectionId)) continue;
-      const index = book.pages.findIndex(page => page.freeSlug);
-      if (index < 0) continue;
+      if (!ownedPages(book).length) continue;
       remaining.delete(book.collectionId);
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'secondary';
       open.textContent = 'Now available · ' + book.title;
-      open.addEventListener('click', () => onOpen({ bookId, index }, open));
+      open.addEventListener('click', () => onOpen({ bookId, index: 0 }, open));
       const dismiss = document.createElement('button');
       dismiss.type = 'button';
       dismiss.className = 'guest-explore';

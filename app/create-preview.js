@@ -1,3 +1,4 @@
+import { tokenBadge } from './pricing.js';
 const dinerImage = 'assets/coming-soon-diner.png';
 
 export function setupCreatePreview(panel, cloud, navigate) {
@@ -11,8 +12,13 @@ export function setupCreatePreview(panel, cloud, navigate) {
   const save = get('creation-add');
   const status = get('creation-status');
   const catalogue = get('creation-catalogue');
+  const shelfHeading = get('creation-shelf-heading');
   const libraryNote = get('creation-library-note');
   const viewer = get('creation-viewer');
+  // Every current Create preview uses the same no-charge sample.
+  get('create-preview-note').append(' ', tokenBadge(0));
+  result.querySelector('.create-badge').append(' ', tokenBadge(0));
+  viewer.querySelector('h2').before(tokenBadge(0));
   let timer, active, owner, pageId;
   let revision = 0;
   let temporaryPages = [];
@@ -69,7 +75,7 @@ export function setupCreatePreview(panel, cloud, navigate) {
 
   function busy(value) {
     save.disabled = title.disabled = get('create-back').disabled = value;
-    save.textContent = value ? 'Saving…' : 'Add to library';
+    save.textContent = value ? 'Saving…' : 'Save to Draw';
   }
 
   get('creation-form').addEventListener('submit', async event => {
@@ -88,7 +94,11 @@ export function setupCreatePreview(panel, cloud, navigate) {
     try {
       if (owner) await cloud.saveDinerPage(owner, item);
       else temporaryPages.unshift(item);
-      if (request === revision) navigate('read', true);
+      if (request === revision) {
+        navigate('draw', false);
+        shelfHeading.focus({ preventScroll: true });
+        shelfHeading.scrollIntoView({ block: 'start' });
+      }
     } catch {
       if (request === revision) status.textContent = 'Your page couldn’t be saved. Please try again.';
     } finally {
@@ -99,35 +109,45 @@ export function setupCreatePreview(panel, cloud, navigate) {
   function card(item) {
     const button = document.createElement('button');
     button.type = 'button';
-    const image = new Image();
+    const image = new Image(1536, 1024);
     image.loading = 'lazy';
     image.alt = '';
     image.src = dinerImage;
     const caption = document.createElement('span');
     caption.dir = 'auto';
     caption.textContent = item.title;
-    button.append(image, caption);
+    button.append(image, caption, ' ', tokenBadge(0));
     button.addEventListener('click', () => {
       get('creation-page-title').textContent = item.title;
       viewer.querySelector('img').src = dinerImage;
+      viewer.querySelector('button').textContent = catalogue.contains(button) ? 'Back to Draw' : 'Back to profile';
       viewer.showModal();
     });
     return button;
   }
 
+  viewer.addEventListener('close', () => { get('creation-page-title').textContent = ''; });
   viewer.querySelector('button').addEventListener('click', () => viewer.close());
   get('creation-new').addEventListener('click', () => navigate('create', true));
+
+  async function personalCards() {
+    // Keep the same age-tier and temporary-page behavior in both views.
+    const items = owner ? await cloud.listDinerPages(owner) : temporaryPages;
+    return items.map(card);
+  }
 
   async function refreshLibrary(request) {
     libraryNote.textContent = 'Opening your pages…';
     try {
-      const items = owner ? await cloud.listDinerPages(owner) : temporaryPages;
+      const cards = await personalCards();
       if (request !== revision) return;
-      catalogue.replaceChildren(...items.map(card));
-      libraryNote.textContent = !items.length ? 'Pages you name in Create will appear here.'
+      catalogue.replaceChildren(...cards);
+      libraryNote.textContent = !cards.length ? 'Pages you name in Create will appear here.'
         : owner ? 'Private to your account.' : 'Preview pages last for this visit only.';
+      // The saved card may have arrived after the first scroll to the empty shelf.
+      if (document.activeElement === shelfHeading) shelfHeading.scrollIntoView({ block: 'start' });
     } catch {
-      if (request === revision) libraryNote.textContent = 'Your pages couldn’t load. Open Read again to retry.';
+      if (request === revision) libraryNote.textContent = 'Your pages couldn’t load. Open Draw again to retry.';
     }
   }
 
@@ -138,7 +158,7 @@ export function setupCreatePreview(panel, cloud, navigate) {
     if (viewer.open) viewer.close();
     catalogue.replaceChildren();
     prompt.value = title.value = status.textContent = get('creation-page-title').textContent = '';
-    if (destination === 'read') void refreshLibrary(revision);
+    if (destination === 'draw') void refreshLibrary(revision);
   }
 
   function reset() {
@@ -149,12 +169,12 @@ export function setupCreatePreview(panel, cloud, navigate) {
   }
 
   return {
-    visit, reset,
+    visit, reset, personalCards,
     setArtist(account, tier) {
       reset();
       if (tier !== 'kinder' && tier !== 'explorer') owner = account;
       get('creation-note').textContent = owner
-        ? 'Private to you in Read → User Creations.'
+        ? 'Private to you in Draw → User Creations.'
         : 'Preview only. This page disappears when you leave or reload.';
     },
   };

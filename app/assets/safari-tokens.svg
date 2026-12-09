@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 225" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="coin" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="#fff8ad"/><stop offset=".56" stop-color="#ffdb54"/><stop offset="1" stop-color="#f6ae29"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#b2dfb2"/><stop offset=".5" stop-color="#57b993"/><stop offset="1" stop-color="#18836f"/>
+    </linearGradient>
+    <g id="paw" fill="#ae600f" stroke="none">
+      <path d="M-19 10C-19 4-9-7-2-8S18 3 18 10C18 24 6 17 0 17S-18 24-19 10Z"/>
+      <ellipse rx="5" ry="8" cx="-20" cy="-8" transform="rotate(-31 -20 -8)"/>
+      <ellipse rx="5.5" ry="8.5" cx="-8" cy="-19" transform="rotate(-10 -8 -19)"/>
+      <ellipse rx="5.5" ry="8.5" cx="7" cy="-19" transform="rotate(13 7 -19)"/>
+      <ellipse rx="5" ry="8" cx="19" cy="-8" transform="rotate(32 19 -8)"/>
+    </g>
+    <g id="medal" stroke="#814612" stroke-width="2.7">
+      <circle cy="5" r="42" fill="#cd7721"/>
+      <circle r="42" fill="url(#coin)"/>
+      <circle r="34" stroke="#e79523" fill="#ffce43"/>
+      <path d="M-27 19Q-47-19-7-33M5-38L13-36" stroke="#fff5b2" stroke-width="4"/>
+      <path d="M14 31Q36 23 33-6" stroke="#ffe889" stroke-width="3"/>
+      <use href="#paw" transform="translate(0 4)" opacity=".18" stroke="#fff9be"/>
+      <use href="#paw" transform="translate(0 1)"/>
+    </g>
+    <g id="edge" stroke="#844916" stroke-width="2.6">
+      <path d="M-38 0C-35-13 32-13 38 0V10C35 23-36 22-38 10Z" fill="#efac31"/>
+      <ellipse rx="38" ry="10" fill="#ffe379"/>
+      <path d="M-29 8V13M-21 10V16M-13 10V17M-5 11V18M4 11V18M13 10V17M21 10V16M29 8V13" stroke="#bd711c" stroke-width="2"/>
+      <path d="M-26-4Q-11-9 12-6" stroke="#fff6b7" stroke-width="3"/>
+    </g>
+    <path id="spark" d="M0-15Q2-2 12 0 2 2 0 16-2 2-12 0-2-2 0-15Z" fill="#ffe05a" stroke="#ae671e" stroke-width="2.4"/>
+  </defs>
+  <ellipse cx="154" cy="197" rx="136" ry="13" fill="#90601a" opacity=".15"/>
+  <g stroke="#234c3e" stroke-width="3.2">
+    <path d="M86 173Q37 159 19 89q17-3 44 16l4 17 2-12q24 16 17 63Z" fill="#9bcb65"/>
+    <path d="M87 178q-16-39-54-76m26 26-15-3m23 16 1-12"/>
+    <path d="M215 164q-5-52 31-75l-1 16 9-23q22-17 46-14-4 36-22 50l-16-1 9 7q-31 38-56 40Z" fill="#80c18b"/>
+    <path d="M217 161q24-46 67-80m-38 35 19-6m-30 19 1-16"/>
+    <path d="M112 71 81 24q13-6 33 2l7-12q15-7 42 2l18 14q10-10 26-3l-29 48Z" fill="url(#cloth)"/>
+    <path d="m116 28 13 32m50-27-16 25m-23-36 4 19" stroke="#367760" stroke-width="4.5"/>
+    <path d="M111 65C98 82 57 112 61 152S93 201 141 201C212 201 234 186 229 145 226 115 193 83 174 67Z" fill="url(#cloth)"/>
+    <path d="M78 123Q89 100 109 85M80 145l-1-8" stroke="#dbf0bc" stroke-width="5"/>
+    <path d="M88 177q48 25 118-1m-33-88q26 21 34 43" stroke="#216953" stroke-dasharray="3 6" stroke-width="2.5"/>
+    <path d="M169 61q54-32 42-7-9 15-42 11 44 0 53 20m-52-19q32 12 22 48" stroke="#815021" stroke-width="8"/>
+    <path d="M169 61q54-32 42-7-9 15-42 11 44 0 53 20m-52-19q32 12 22 48" stroke="#ffc95e" stroke-width="3.5"/>
+    <path d="M106 55q33-6 70 1c6 1 6 9 0 10l-1 8q-38-5-69 0c-7 0-8-7-4-10q-4-4 4-9Z" fill="#ffd57b" stroke="#885226"/>
+    <path d="M104 64q24-5 64 0" stroke="#ad7027" stroke-width="2"/>
+  </g>
+  <use href="#medal" transform="translate(136 133) rotate(-9) scale(.89)"/>
+  <use href="#edge" transform="translate(244 180) rotate(2)"/>
+  <use href="#edge" transform="translate(246 165) rotate(2)"/>
+  <use href="#edge" transform="translate(242 150) rotate(-2)"/>
+  <use href="#medal" transform="translate(202 175) rotate(17) scale(.8)"/>
+  <use href="#edge" transform="translate(64 188) rotate(-7) scale(.86)"/>
+  <use href="#medal" transform="translate(59 158) rotate(-19) scale(.62)"/>
+  <use href="#spark" transform="translate(45 57) rotate(8)"/>
+  <use href="#spark" transform="translate(239 30) rotate(-8) scale(.78)"/>
+  <use href="#spark" transform="translate(265 50) scale(.45)"/>
+  <use href="#spark" transform="translate(290 143) scale(.67)"/>
+</svg>

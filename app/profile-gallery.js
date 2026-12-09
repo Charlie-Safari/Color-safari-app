@@ -1,7 +1,10 @@
+import { appendCoverage } from './levels.js';
+import { appendPagePrice } from './pricing.js';
 import { artworkLabel as pageLabel, collections, defaultBookId } from './coloring-pages.js';
 
 const bookIdOf = item => item.bookId ?? defaultBookId;
-const pageKey = item => bookIdOf(item) + ':' + item.page;
+const pageKey = item => collections[bookIdOf(item)]?.kind === 'canvas'
+  ? 'original:' + item.id : bookIdOf(item) + ':' + item.page;
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const emptyMessages = {
   'in-progress': 'Your unfinished pictures will appear here.',
@@ -14,6 +17,13 @@ function element(tag, text, className) {
   if (text) node.textContent = text;
   if (className) node.className = className;
   return node;
+}
+
+function artworkHeading(item) {
+  const heading = element('h3', item.title || pageLabel(item));
+  appendPagePrice(heading, item.bookId, item.page);
+  appendCoverage(heading, item);
+  return heading;
 }
 
 function artworkImage(item, className) {
@@ -31,6 +41,18 @@ function actionButton(text, action, className = 'secondary') {
   return button;
 }
 
+export function artistStats(artwork, exploredBooks = []) {
+  const finished = artwork.filter(item => item.finishedAt).sort((a, b) => a.finishedAt - b.finishedAt);
+  const explored = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
+  return {
+    finished,
+    pages: new Set(finished.map(pageKey)).size,
+    books: [...explored].filter(id => collections[id]?.kind === 'book').length,
+    saved: new Set(artwork.map(pageKey)).size,
+    posts: artwork.filter(item => item.kind === 'post').length,
+  };
+}
+
 export function createProfileGallery({ openDraft, previewSaved, goDraw, onChangeArtwork, onError }) {
   const get = id => document.getElementById('artist-' + id);
   const continuation = get('continue');
@@ -46,7 +68,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
   function showContinuation(item) {
     const copy = element('div', '', 'artist-resume-copy');
     if (item) {
-      copy.append(element('h3', pageLabel(item)), actionButton('Resume', () => openDraft(item), 'primary'));
+      copy.append(artworkHeading(item), actionButton('Resume', () => openDraft(item), 'primary'));
       continuation.replaceChildren(artworkImage(item, 'artist-resume-preview'), copy);
     } else {
       copy.append(element('p', 'Save a picture while coloring to pick it up here.'),
@@ -98,7 +120,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     star.prepend(icon);
     star.setAttribute('aria-pressed', String(Boolean(item.favorite)));
     actions.append(finish, star);
-    article.append(artworkImage(item), element('h3', item.title || pageLabel(item)));
+    article.append(artworkImage(item), artworkHeading(item));
     if (item.tags?.length) article.append(element('p', item.tags.map(tag => '#' + tag).join('  ')));
     article.append(
       element('small', item.kind === 'post' ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
@@ -125,17 +147,14 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
   }
 
   function showStats(exploredBooks) {
-    const finished = artwork.filter(item => item.finishedAt).sort((a, b) => a.finishedAt - b.finishedAt);
+    const { finished, pages, books, saved } = artistStats(artwork, exploredBooks);
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
     const thisMonth = finished.filter(item => item.finishedAt >= monthStart && item.finishedAt < monthEnd);
-    // Visits include standalone collections. A draft and a post can also share one page.
-    const explored = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
-    const books = [...explored].filter(id => collections[id]?.kind === 'book');
-    get('stat-pages').textContent = new Set(finished.map(pageKey)).size;
-    get('stat-books').textContent = books.length;
-    get('stat-saved').textContent = new Set(artwork.map(pageKey)).size;
+    get('stat-pages').textContent = pages;
+    get('stat-books').textContent = books;
+    get('stat-saved').textContent = saved;
     get('stat-favorites').textContent = artwork.filter(item => item.favorite).length;
     get('stat-month').textContent = new Set(thisMonth.map(pageKey)).size;
     const first = finished[0];

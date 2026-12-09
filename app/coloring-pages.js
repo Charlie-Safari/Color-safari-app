@@ -3,18 +3,20 @@ export const defaultBookId = 'jungle-safari';
 export const collections = {
   [defaultBookId]: {
     kind: 'book',
+    category: 'Adventures',
+    cover: 'assets/jungle-cover.jpg',
     title: 'Jungle Safari',
     lockedPreview: true,
     pages: [
       {
-        freeSlug: 'jungle-hide-and-seek',
+        slug: 'jungle-hide-and-seek', alwaysFree: true,
         title: 'Jungle hide-and-seek', description: 'Jungle hide-and-seek coloring page',
         image: 'assets/jungle-sample.jpg', fillBoundary: 'assets/jungle-boundaries.png',
         width: 1320, height: 880,
         tags: ['Jungle', 'Butterflies', 'Waterfall', 'Hide and seek', 'Wildlife', 'Hibiscus'],
       },
       {
-        freeSlug: 'toucan-by-the-stream',
+        slug: 'toucan-by-the-stream', alwaysFree: true,
         title: 'Toucan by the stream', description: 'Toucan by the stream coloring page',
         image: 'assets/canopy-sample.jpg', fillBoundary: 'assets/canopy-boundaries.png',
         width: 1200, height: 800,
@@ -22,12 +24,23 @@ export const collections = {
       },
     ],
   },
+  'blank-canvas': {
+    kind: 'canvas',
+    title: 'Blank Canvas',
+    lockedPreview: false,
+    pages: [{
+      title: 'Blank Canvas', alwaysFree: true, description: 'Blank drawing canvas',
+      image: 'assets/blank-canvas.svg', width: 1500, height: 1000,
+      tags: ['Original artwork', 'Sketch', 'Doodle', 'Illustration', 'Abstract'],
+    }],
+  },
   'awareness-and-support': {
     kind: 'standalone',
+    exploreOnly: true,
     title: 'Awareness and Support',
     lockedPreview: false,
     pages: [{
-      freeSlug: 'afghan-women',
+      slug: 'afghan-women', alwaysFree: true,
       thumbnail: 'assets/afghan-women-thumb.webp',
       title: 'Afghan Women',
       description: 'Afghan Women coloring page. A woman sits beside books and tea, with a city and mountains behind her.',
@@ -38,17 +51,31 @@ export const collections = {
   },
 };
 
-// Only pages explicitly marked for free sharing can be opened by URL.
-export function findFreePage(slug) {
+// Every artist owns the first two pages of each book. Standalone entries
+// are published individually. Keep these pages separate from saved artwork.
+export function ownedPages(book) {
+  if (!book) return [];
+  // Keep original page indexes stable. The reader only advances through
+  // consecutive included pages until server-verified purchases are supported.
+  const firstLocked = book.pages.findIndex((page, index) => {
+    if (page.alwaysFree || book.kind === 'canvas') return false;
+    if (book.kind === 'book') return index >= 2;
+    return book.kind === 'greeting-card' || page.royalCost != null || (page.tokenCost ?? 0) !== 0;
+  });
+  return firstLocked === -1 ? book.pages : book.pages.slice(0, firstLocked);
+}
+
+export function findOwnedPage(slug) {
   if (!slug) return;
   for (const [bookId, book] of Object.entries(collections)) {
-    const index = book.pages.findIndex(page => page.freeSlug === slug);
+    const index = ownedPages(book).findIndex(page => page.slug === slug);
     if (index !== -1) return { bookId, index };
   }
 }
 
 export function artworkLabel(item) {
   const book = collections[item.bookId ?? defaultBookId];
+  if (book?.kind === 'canvas') return 'Original drawing';
   const title = item.bookTitle || book?.title || 'Coloring page';
   const page = book?.pages[item.page];
   return page && book.pages.length === 1 ? title + ' · ' + page.title : title + ' · Page ' + (item.page + 1);

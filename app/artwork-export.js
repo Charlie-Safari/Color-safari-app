@@ -106,3 +106,30 @@ export function connectArtworkExports({ getArtwork, status }) {
   connect('art-download', picture => download(picture.src, picture.filename));
   connect('art-email', emailPicture);
 }
+
+// Export the full picture alone. Private profile links and IDs stay in the app.
+export async function shareArtwork(item, status) {
+  const picture = exportPicture(item);
+  if (navigator.canShare && navigator.share) {
+    const bytes = Uint8Array.from(atob(picture.payload), char => char.charCodeAt(0));
+    const file = new File([bytes], picture.filename, { type: picture.type });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ title: picture.title, files: [file] });
+        status.textContent = '';
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          status.textContent = 'Sharing canceled.';
+          return;
+        }
+        if (error.name === 'NotAllowedError' && navigator.userActivation?.isActive === false) {
+          status.textContent = 'Tap Share now to choose where to send your picture.';
+          return 'retry';
+        }
+      }
+    }
+  }
+  download(picture.src, picture.filename);
+  status.textContent = 'A copy was downloaded for you to share.';
+}

@@ -16,10 +16,12 @@ First milestone: **one book that a user can own, color, save, reopen, and print.
 - GitHub remote: `https://github.com/Charlie-Safari/Color-safari-app.git`. The local `main` branch has an initial commit and tracks `origin/main`.
 - The user reports the initial push and Vercel connection are set up and has selected `colorsafari.app` as the app domain. No new live deployment or DNS check was requested for this step.
 - The approved signup design is saved in `design/onboarding/`. The app now reads the dedicated Color Safari Supabase configuration for existing-user email/password login. The username signup endpoint and private artwork migrations support cross-device accounts.
-- The Jungle Safari sample includes two free, editable pages in the full-screen Draw preview. Guests can open Explore from the entrance. Purchase buttons show Coming soon.
+- Everyone starts with the first two pages of every book in Draw. Jungle hide-and-seek and Toucan by the stream are the first two owned images. Guests can open Explore from the entrance. Unlock shows Coming soon.
 - Draw includes a pencil-illustrated palette, six tools including Eraser and Water Color, and a giraffe confirmation for clearing the current page. Undo reverses the last stroke, fill, or eraser action on that page and becomes available again after another edit. Its art-studio preview displays the finished coloring in a gilded frame. Artists can add an optional title and tags before posting, or print, download, and email the artwork. Posts appear on the signed-in account's Home feed, and editable drafts reopen from Profile → My artwork → In progress on a second device after sign-in.
+- Selecting the name on Profile or a Home post opens the signed-in artist’s page. Statistics, Accolades, Trading Cards, Owned Books, Owned Pages and Personal Creations each expand separately. A card can be enlarged. Full books and individual starter pages have independent counts. Purchase previews show Coming soon.
+- Profile settings lets each artist create a six-digit unlock code once. Personal Creations on the artist page then opens saved blank canvas drawings and named Create previews. Draw and My artwork keep their existing private access. Sharing profiles or unlocking other artists’ work is outside this step.
 - Profile includes collectible Trading Cards. Marking one drawing finished earns Disco Giraffe #0001 permanently for that account.
-- The three current Draw pages use invisible fill boundaries aligned with the original artwork. Each page’s black-and-white boundary PNG closes gaps for tap-to-fill while the original line art is used for drawing, printing, and export.
+- The three catalog illustrations use invisible fill boundaries aligned with the original artwork. Each page’s black-and-white boundary PNG closes gaps for tap-to-fill while the original line art is used for drawing, printing, and export.
 - The browser preview offers seven palettes in a collapsible Palette section. The spectrum slider opens by default. Other choices include Basic with black and white, 33 colors, an 88-key color piano, pastel sticks, a mixing slab, and hexadecimal entry. The Brushes section collapses independently. On phones, the Tools drawer starts closed, and Save progress stays in the bottom row while the drawer scrolls. In both studio views, artists can pinch to zoom and move two fingers together to pan. On a computer, the + and − controls zoom around the center, the mouse wheel zooms toward the pointer, and holding Space while dragging pans the page. Full-screen drawing keeps the current medium and mode, with a quick color spectrum and all seven palettes available under Palettes in the collapsible tool menu.
 - Both sample pages offer independent full-color and color-by-number guides. Guides start off, and the artist can use any color or medium with them enabled. Drafts and posts contain the user’s coloring only.
 - Local runtime: `npm run dev` serves sign-in at `/` and the separate drawing experiment at `/lab/`. `npm run build` prepares static output for the existing Vercel workflow.
@@ -35,7 +37,7 @@ The app is a separate project from the existing Color Safari marketing website. 
 ### Accounts, age entry, and library
 
 - Use the dedicated Supabase project for sign-in and private account data.
-- The entrance has **Get started**, **Log in**, and **Explore free previews**. Get started opens the easel age picker, then a screen for a username, password, password confirmation, and OK checkbox. The public user-agreement link shows **Coming soon**. The December 9 v0.5 agreements and supporting materials are for local review only. On successful signup, the disco giraffe plays for seven seconds, then Home opens with the new browser profile signed in.
+- The entrance has **Get started**, **Log in**, and **Explore as a guest**. Get started opens the easel age picker. Detective Disco Giraffe repeats the age so the artist can confirm or change it. Confirmation leads to a screen for a username, password, password confirmation, and OK checkbox. The public user-agreement link shows **Coming soon**. The December 9 v0.5 agreements and supporting materials are for local review only. On successful signup, the disco giraffe plays for seven seconds, then Home opens with the new browser profile signed in.
 - Username and password sign-in restores the artist’s saved work across browsers. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
 - All four tiers use the same username signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
 - Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Keep bright colors intact and outline light usernames for readability. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
@@ -72,21 +74,26 @@ Users should be able to erase and recolor. Saving, reopening, and preserving a u
 - Users can buy digital designs/books from their phone and print at home.
 - Purchased pages should be printable from the app using device printing, with a printable-file path where needed. Do not promise compatibility with every printer.
 - Final book artwork must support both professional book PDF production and the app. A print PDF alone does not define the enclosed regions needed for reliable tap-to-fill.
-- The latest Read-page request includes ordering a paperback colored with the user's own artwork. This is a future personalized print/fulfillment feature, not an existing ordering flow or an assumed KDP capability. Production, pricing, ownership, and fulfillment need separate investigation.
+- A longer-term request includes ordering a paperback colored with the user's own artwork. This is a future personalized print/fulfillment feature, not an existing ordering flow or an assumed KDP capability. Production, pricing, ownership, and fulfillment need separate investigation.
 
-### Color Safari Unlimited
+### Artist portraits, progress and help
 
-**Color Safari Unlimited** is a separate planned membership at **$9.99 per month**. While subscribed, members can access every published coloring book, download each complete book as a PDF, and print it. There is no monthly book or download count limit. A member can download or print the entire catalog during one paid month.
+The animal avatar remains the profile picture. Edit profile opens a separate private portrait maker with a level display and a preview-only Avatar Shop. The artist page reveals the portrait inside Personal Creations after the owner enters the unlock code. Sharing an artwork sends only the exported image. Home currently shows the signed-in artist’s own posts, with eight reaction choices including Like.
 
-Provide a **Download PDF** control and a **Print** icon for every book covered by Unlimited. Print opens the device's print dialog so the user can choose an available printer. The downloaded copies and printouts remain with the user. Access through Unlimited ends when the paid membership period ends. Keep independently purchased digital books in the user's owned library. A download never marks a title as owned.
+The live drawing meter counts colored pixels, including painted white, while excluding printed lines and untouched paper. Artists can still mark a page finished at any percentage. Saving 100% coverage earns one full level once per source page across drafts and posts. Blank Canvas counts as one source page. The provisional level schedule and the ten-topic How To guide use the same point values. Points stay separate from tokens and Royal Coins.
 
-Unlimited is separate from Color Safari Pro and its proposed $0.99 per month or $9.99 per year pricing. Palette benefits for Unlimited are still open.
+### Exchange and token pricing
 
-### Purchase buttons before checkout opens
+The December 9 Exchange preview uses Explorer Basic and CS+. Keep the earlier Pro and Unlimited ideas out of the current offers. The provider and launch date remain open. All purchase controls show **Coming soon**. Never collect card information or grant paid access in a preview.
 
-Prepare the purchase controls as part of the catalog and membership screens. A book detail can offer **Buy digital book** and **Buy paperback**, and the membership screen can offer **Upgrade to Color Safari Pro** and **Subscribe to Color Safari Unlimited**. During this stage, each button opens a dismissible **Coming soon** message. Checkout and granting paid access belong to the later payments step. The payment provider is open.
-
-The first two pages of each book and the basic palette remain free under the planned access rules. Book prices are TBD. Pro has proposed pricing of $0.99 per month or $9.99 per year, pending launch. Keep purchase controls tied to the specific book format or membership plan so checkout can be connected to the right offer later.
+- Show a private account balance above Exchange on Profile. Each existing artist and each new signup gets 10 tokens once. Guest previews do not earn tokens. One-time packs cost $1.99 for 15 regular tokens or $10 for 100. Purple Royal Coins cost $1 each or $10 for 10.
+- One free spin per registered artist resets Monday at 00:00 UTC. Award 1–5 regular tokens automatically, even if the artist closes the celebration. The base odds favor 1–3 for Standard and Explorer Basic, 3–5 for CS+. The monthly wheel limit is 20 tokens.
+- All unused regular tokens, including welcome credits and wheel prizes, expire at the start of each calendar month in UTC. Royal Coins and owned artwork carry over. Show both balances separately.
+- Regular tokens rent eligible pages for one month from redemption. Include unlimited drawing, PDF downloads and printing during that month. Artists can keep and print downloaded PDFs afterward. Royal Coins buy lifetime access to eligible pages and exclusive editions.
+- All current drawings stay free permanently. Keep the first two pages of each book available to everyone, along with the basic palette. Future books cost one token per page or 75% of the total page count for the whole book. Preserve exact quarter tokens. A PDF download does not establish digital ownership.
+- Standard includes one custom generation a day. Extra generations cost four tokens each. Sample diner previews always cost zero and consume no generation slots. Greeting cards cost 10 tokens. Awareness and Support will usually be free or reduced, with a specified dollar amount per rental for participating causes. Show the recipient, amount and retained share arrangement before checkout. No cause or rate has been selected. Special palette pricing remains open. Trading cards are earned only. Future experience and spending milestones remain undecided.
+- Explorer Basic is previewed at $1.99 a month with 25 monthly tokens and two photo generations a day. This membership is separate from the Explorer age tier.
+- CS+ is $9.99 a month with 1,500 monthly tokens, two photo and two text generations a day, a gold star by the artist’s name, extended palettes and one printable greeting card PDF each month.
 
 ### Optional page styles - requested for Draw, Print, and author publishing
 
@@ -119,13 +126,13 @@ The fixed bottom navigation runs Home, Create, Explore, Draw, Read, Profile. Dra
 | Tab | Requested behavior |
 | --- | --- |
 | **Home** | Return to the community feed. |
-| **Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Read → User Creations. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
+| **Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Draw → User Creations. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
 | **Profile** | A circle showing the user's profile picture opens their page. The personal profile now includes Continue coloring, a filtered artwork gallery, creative statistics, and a settings drawer. The earlier community profile outline calls for **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
-| **Explore** | Compass icon; discovery focuses on new releases while exposing the full catalog/library. |
-| **Draw** | An emphasized easel button for quick access to individual pages. |
-| **Read** | Owned books only: open a whole book, access pages to print or draw, and read the user's completed colored version. Personalized colored-paperback ordering is future work. |
+| **Explore** | Reserved for pages that will require purchase or token exchange. Awareness and Support appears only here, starting with Afghan Women. Donations are deferred. |
+| **Draw** | Current Projects shows up to three recent unfinished drawings. Blank Canvas starts a separate original drawing. Available to Draw Now groups accessible pages by category, followed by User Creations. |
+| **Read** | Ongoing stories and episodes. Favorites shows upcoming covers before the latest releases. Trending sorts by date, owner count, difficulty or genre. Owned is for accessible releases. The shelves stay empty until episodes are available. |
 
-Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The Home tab returns to the empty feed. The future email request goes to the recipient’s Notifications. They can accept to share their email privately with the requester or decline without sharing it.
+Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The Home tab returns to the signed-in artist’s feed. The future email request goes to the recipient’s Notifications. They can accept to share their email privately with the requester or decline without sharing it.
 
 Sharing, email requests, moderation, reporting/blocking, and the adult/child privacy boundary need their own implementation steps. Private artwork, minimal public profile data, and adult approval for child sharing remain prudent proposals to reconcile with the user before a live community.
 
@@ -144,7 +151,7 @@ The user explicitly wants these to remain **coming soon until there is recognize
 
 The current website has nine categories, in this order:
 
-1. **Stories** — different plots with recurring characters; characters and titles are TBD. Character selection should eventually reveal that character's books.
+1. **Stories** — ongoing episodes with recurring characters and new pages to color. Characters and titles are TBD.
 2. **Animals** — wildlife exploration. The website has a continent atlas and an animal dropdown, including Colorado mountain animals, California coastal wildlife, and Louisiana swamp wildlife.
 3. **Puzzles** — retain this existing category.
 4. **Places** — landmarks and landscapes; the website uses an atlas.

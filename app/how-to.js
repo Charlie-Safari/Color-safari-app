@@ -1,0 +1,227 @@
+import { pointsRules as points } from './levels.js';
+import { rates } from './pricing.js';
+
+// Keep the guide available on the same screen, including during guest signup.
+const topics = [
+  {
+    id: 'general', name: 'General', color: '#f47762', art: 'disco-detective.png',
+    entries: [
+      ['Make an account', 'Choose Get started. Turn the age dial or use the arrows, then tap Let’s go! Check the number with Disco Giraffe. Choose Correct to continue or Change it to try again.'],
+      ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, check OK, continue and tap Let’s go! Opening the agreement is optional.'],
+      ['Try a page first', 'Choose Explore as a guest, open Draw and pick a page. Tap Save progress to log in or create an account while your drawing stays open.'],
+      ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → My artwork. On a shared device, sign out in Profile settings before you leave.'],
+    ],
+  },
+  {
+    id: 'exchange', name: 'Points and Exchange', color: '#edaa30', art: 'safari-tokens.svg',
+    entries: [
+      ['Grow your level', `Start at Level 1. Every ${points.perLevel} points moves you up a level. At Level ${points.prestigeAt}, earn a prestige badge and start again at Level 1. See your progress in Create avatar.`],
+      ['Earn points', [
+        [points.started, 'Save a page for the first time'],
+        [points.finished, 'Mark it finished'],
+        [points.complete, 'Reach 100% coverage for the first time'],
+        [points.post, 'Post to Home'],
+        [points.reaction, 'React to a post'],
+      ]],
+      ['Once per page', 'Saving, posting, marking finished and reaching 100% each earn points once per page. Blank Canvas counts as one page. Reactions count once per post.'],
+      ['Follows and spending', `Your first follow for each collection earns ${points.follow} points. When checkout opens, each regular token spent on art will earn ${points.token} points. The points have no cash or purchase value.`],
+      ['Spin for tokens', `Open Profile → Exchange. Accounts start with ${rates.signup} welcome tokens. Spin once a week for 1–5 regular tokens, up to 20 a month. Collect and × both keep the prize. The wheel resets every Monday at 00:00 UTC.`],
+      ['Check your balance', 'Regular tokens expire at the start of each month in UTC. Royal Coins carry over. Your level points stay with you. Exchange shows your next reset in local time.'],
+      ['Rent or own', 'Checkout is coming soon. Regular tokens will rent eligible pages for one month of drawing, printing and PDF downloads. Keep the PDFs you download. Royal Coins will buy lifetime access to select pages.'],
+    ],
+  },
+  {
+    id: 'create', name: 'Create page', color: '#8c71c7', art: 'create-teleporter.svg',
+    entries: [
+      ['Try the preview', 'Type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
+      ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → User Creations to see it again. Tap the thumbnail to open it.'],
+      ['Look for the save note', 'For guests and artists under 13, the sample lasts for this visit. Other signed-in artists can return to their named samples on another device.'],
+      ['Coming soon', 'Generating your own pages from text or photos, adding tags to these pages and coloring your creations are planned.'],
+    ],
+  },
+  {
+    id: 'explore', name: 'Explore page', color: '#50a578', art: 'studio-palette.webp',
+    entries: [
+      ['Find a cause', 'Open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → My artwork.'],
+      ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],
+      ['Support a cause', 'Contributions are coming soon. Participating pages will name the cause and show how much of a rental goes to it. Color Safari keeps the rest.'],
+    ],
+  },
+  {
+    id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
+    entries: [
+      ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
+      ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
+      ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
+      ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
+      ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
+      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. The framed preview lets you print, download or email a copy before deciding whether to post.'],
+    ],
+  },
+  {
+    id: 'read', name: 'Read', color: '#549dd2', art: 'jungle-cover.jpg',
+    entries: [
+      ['Stories are coming soon', 'Each episode will pick up where the last one ended. Until the first story arrives, open Draw to color the Jungle Safari pages.'],
+      ['Follow a story', 'Favorites will show your next scheduled episode and release date. Look for the latest available cover below the upcoming episodes.'],
+      ['Find an episode', 'Use Sort by in Trending to browse by date, popularity, difficulty or genre. Open Owned to return to episodes you can read and color.'],
+    ],
+  },
+  {
+    id: 'profile', name: 'Profile', color: '#df8350', art: 'disco-giraffe-0001.webp',
+    entries: [
+      ['Find your pictures', 'Choose Continue coloring to pick up your latest drawing. In My artwork, switch between In progress, Completed and Favorites. Tap the star to keep a picture in Favorites.'],
+      ['Finish a picture', 'Tap Mark finished when you like the result, even if some paper is still blank. Your first finished picture earns Disco Giraffe #0001. Reopen a saved draft with Move to in progress.'],
+      ['Make a personal avatar', 'Open Edit profile → Create avatar. Pick a face, hair, colors and accessories, then tap Save avatar. The Avatar Shop is coming soon. Your animal stays on your artist page.'],
+      ['Visit your artist page', 'Tap your name to open statistics, accolades, cards and owned art. Open Personal Creations and enter your six-digit code to see your private portrait there. Tap Lock again when you’re done.'],
+    ],
+  },
+  {
+    id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
+    entries: [
+      ['Post a picture', 'In Draw, tap Post to Home feed. Add a title or tags if you like, then choose Post. Home currently shows your own posts. Tap your name to visit your artist page.'],
+      ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],
+      ['Share a copy', 'Tap Share to send a copy of the artwork with your device. Choose where it goes. If your device can’t share directly, you’ll get a download. For more options, tap View artwork and choose Print, Download or Email.'],
+    ],
+  },
+  {
+    id: 'settings', name: 'Settings', color: '#48a69e', art: 'studio-eraser.webp',
+    entries: [
+      ['Edit your profile', 'Open the gear on Profile to change your display name or animal, then tap Save profile. Use your original username to log in.'],
+      ['Set a private code', 'Choose Create unlock code for Personal Creations. Enter the same six digits twice. Keep the code safe. You can set it once, and five incorrect attempts pause unlocking for 15 minutes.'],
+      ['Keep access to your account', 'For username accounts, choose Create recovery code and store it privately. To use it, choose Forgot password? at login. Make a new code after using it or changing your password.'],
+      ['Leave a shared device', 'Wait for the last save to finish, then choose Sign out. When you return, log in with the same account to find your work.'],
+    ],
+  },
+  {
+    id: 'agreements', name: 'User agreements', color: '#849d4b', art: 'studio-pencil.webp',
+    entries: [
+      ['During signup', 'The User agreement link is optional. Check OK, continue and choose Let’s go! to finish signing up. You can leave the link unopened.'],
+      ['What’s available now', 'The public agreement is being prepared. The link shows Coming soon. The checkbox lets you continue through the current signup preview.'],
+      ['Future purchases', 'Checkout is coming soon. The Exchange currently shows previews of the packs and plans. Tapping an offer leaves your balance unchanged.'],
+    ],
+  },
+];
+
+const bookIcon = `<svg viewBox="0 0 32 28" width="24" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M2 5q8-3 14 2 7-5 14-2v18q-8-2-14 2-7-4-14-2Z" fill="#ffda6e"/>
+  <path d="M4 2q8-1 12 4 5-5 12-4v18q-7-1-12 3-5-4-12-3Z" fill="#fffdf1"/>
+  <path d="M16 6v17M7 8l5 1m-5 3 5 1m8-4 5-1m-5 5 5-1"/>
+</svg>`;
+
+export function createHowTo() {
+  const guide = document.createElement('dialog');
+  guide.id = 'how-to';
+  guide.setAttribute('aria-labelledby', 'how-to-title');
+  guide.innerHTML = `
+    <header><h2 id="how-to-title">${bookIcon}How To</h2>
+      <button type="button" aria-label="Close How To" autofocus>×</button>
+    </header>
+    <div class="guide-contents">
+      <div role="tablist" aria-label="How To topics" aria-orientation="vertical"></div>
+      <div class="guide-pages"></div>
+    </div>`;
+  document.body.append(guide);
+  const list = guide.querySelector('[role="tablist"]');
+  const pages = guide.querySelector('.guide-pages');
+  const close = guide.querySelector('header button');
+  close.addEventListener('click', () => guide.close());
+
+  const tabs = topics.map(({ id, name, color, art, entries }) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.id = 'guide-tab-' + id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', 'guide-page-' + id);
+    tab.style.setProperty('--tab-color', color);
+    tab.textContent = name;
+    list.append(tab);
+
+    const page = document.createElement('section');
+    page.id = 'guide-page-' + id;
+    page.setAttribute('role', 'tabpanel');
+    page.setAttribute('aria-labelledby', tab.id);
+    page.tabIndex = 0;
+    page.style.setProperty('--tab-color', color);
+    page.innerHTML = `<img src="assets/${art}" alt="" loading="lazy"><h3>${name}</h3>`;
+    for (const [title, body] of entries) {
+      const heading = document.createElement('h4');
+      heading.textContent = title;
+      page.append(heading);
+      if (Array.isArray(body)) {
+        const awards = document.createElement('dl');
+        for (const [value, activity] of body) {
+          const term = document.createElement('dt');
+          term.textContent = activity;
+          const reward = document.createElement('dd');
+          reward.textContent = '+' + value;
+          awards.append(term, reward);
+        }
+        page.append(awards);
+      } else {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = body;
+        page.append(paragraph);
+      }
+    }
+    pages.append(page);
+    tab.addEventListener('click', () => select(id));
+    return { id, tab, page };
+  });
+
+  function select(id) {
+    for (const item of tabs) {
+      const selected = item.id === id;
+      item.tab.setAttribute('aria-selected', String(selected));
+      item.tab.tabIndex = selected ? 0 : -1;
+      item.page.hidden = !selected;
+      if (selected) {
+        item.page.scrollTop = 0;
+        item.tab.focus({ preventScroll: true });
+        item.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+  }
+
+  list.addEventListener('keydown', event => {
+    const index = tabs.findIndex(item => item.tab === event.target);
+    if (index < 0) return;
+    const target = {
+      ArrowDown: (index + 1) % tabs.length,
+      ArrowUp: (index + tabs.length - 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    select(tabs[target].id);
+  });
+
+  function shortcut(topic) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'how-to-link';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', guide.id);
+    button.innerHTML = bookIcon + 'How To';
+    button.addEventListener('click', () => {
+      const id = typeof topic === 'function' ? topic() : topic;
+      guide.showModal();
+      select(id);
+    });
+    return button;
+  }
+
+  const currentTopic = () => {
+    const current = document.querySelector('[data-panel]:not([hidden])')?.dataset.panel;
+    return current === 'artist' ? 'profile' : current || 'general';
+  };
+  document.querySelector('.workspace-nav').prepend(shortcut(currentTopic));
+  document.getElementById('account-panel').append(shortcut(() => {
+    const details = document.querySelector('#signup-view:not([hidden]) #signup-details-form:not([hidden])');
+    return details ? 'agreements' : 'general';
+  }));
+  document.getElementById('artist-settings').append(shortcut('settings'));
+  document.querySelector('.studio-zoom-buttons').before(shortcut('draw'));
+
+  return { reset() { if (guide.open) guide.close(); } };
+}

@@ -1,3 +1,4 @@
+import { createCoverage } from './coverage.js';
 import { materials, materialMask, markNib, tileSize } from './materials.js';
 
 const eraser = { width: 36, opacity: 1, erase: true };
@@ -57,7 +58,7 @@ function coverBoundaryPixels(labels, regions, width, queue) {
   }
 }
 
-function indexRegions({ data, width, height }, boundary) {
+function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
   const count = width * height;
   const labels = new Int32Array(count);
   // Higher priority keeps original ink protected where an authored cut overlaps it.
@@ -66,6 +67,11 @@ function indexRegions({ data, width, height }, boundary) {
   const barrier = new Uint8Array(count);
   for (let i = 0; i < count; i++) {
     const pixel = i * 4;
+    if (useInkAlpha) {
+      // Strokes of any hue, even pale pencil, enclose shapes on a blank canvas.
+      if (data[pixel + 3] >= 8) barrier[i] = ink;
+      continue;
+    }
     const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
     if (luma < inkThreshold) barrier[i] = ink;
     else if (boundary && boundary.data[pixel] < 128) barrier[i] = cut;
@@ -118,7 +124,7 @@ function indexRegions({ data, width, height }, boundary) {
   return { labels, regions };
 }
 
-function createPage(image, boundaryImage) {
+function createPage(image, boundaryImage, freehand) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   const fills = createLayer(width, height);
@@ -131,15 +137,29 @@ function createPage(image, boundaryImage) {
     boundary = fills.context.getImageData(0, 0, width, height);
     fills.context.clearRect(0, 0, width, height);
   }
-  fills.context.drawImage(image, 0, 0);
-  const { labels, regions } = indexRegions(fills.context.getImageData(0, 0, width, height), boundary);
-  fills.context.clearRect(0, 0, width, height);
-  return {
-    image, width, height, labels, regions, fills, hasBoundary: Boolean(boundaryImage),
+  const page = {
+    image, width, height, fills, freehand, hasBoundary: Boolean(boundaryImage),
     fillStyles: new Map(),
     ink: createLayer(width, height),
     undo: null,
   };
+  if (!freehand) {
+    fills.context.drawImage(image, 0, 0);
+    Object.assign(page, indexRegions(fills.context.getImageData(0, 0, width, height), boundary));
+    fills.context.clearRect(0, 0, width, height);
+  }
+  // Only the original print is exempt. On Blank Canvas every pixel counts,
+  // even when freehand strokes later become boundaries for Fill.
+  page.coverage = createCoverage(width, height, page.labels);
+  return page;
+}
+
+// Printed boundaries never move. For originals, rebuild the region map only
+// on the first fill after the artist has changed the ink layer.
+function invalidateInkRegions(page) {
+  if (!page.freehand) return;
+  page.labels = page.regions = null;
+  page.fillStyles.clear();
 }
 
 function regionAtTap(page, point, radius) {
@@ -250,6 +270,7 @@ function paintRegion(page, label, fill, recordUndo = true) {
   }
   if (!changed) return false;
   context.putImageData(result, left, top);
+  if (recordUndo) page.coverage.update('fills', result, left, top);
   return true;
 }
 
@@ -297,9 +318,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     output.globalCompositeOperation = 'destination-over';
     output.fillStyle = '#fff';
     output.fillRect(0, 0, target.width, target.height);
-    // White paper lets color through while dark outlines stay on top.
-    output.globalCompositeOperation = 'multiply';
-    output.drawImage(target.image, 0, 0);
+    if (!target.freehand) {
+      // White paper lets color through while dark outlines stay on top.
+      output.globalCompositeOperation = 'multiply';
+      output.drawImage(target.image, 0, 0);
+    }
     output.globalCompositeOperation = 'source-over';
   }
 
@@ -421,9 +444,12 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         // An eraser can partially lift more than one region in a gesture.
         page.fillStyles.clear();
         applyStroke(page.fills.context, left, top, width, height);
+        page.coverage.update('fills', page.fills.context.getImageData(left, top, width, height), left, top);
       }
       remember(page, entry);
       applyStroke(page.ink.context, left, top, width, height);
+      page.coverage.update('ink', page.ink.context.getImageData(left, top, width, height), left, top);
+      invalidateInkRegions(page);
       scratch.context.clearRect(left, top, width, height);
       if (stroke.pattern) texturedInk.context.clearRect(left, top, width, height);
       if (stroke.material === 'watercolor') wetInterior.context.clearRect(left, top, width, height);
@@ -447,6 +473,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   function clearPage() {
+    page.coverage.clear();
+    invalidateInkRegions(page);
     page.fillStyles.clear();
     page.fills.context.clearRect(0, 0, page.width, page.height);
     page.ink.context.clearRect(0, 0, page.width, page.height);
@@ -454,7 +482,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   return {
-    async loadPage(url, boundaryUrl) {
+    async loadPage(url, boundaryUrl, freehand = false) {
       const revision = ++loadRevision;
       endStroke();
       page = undefined;
@@ -466,7 +494,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
             loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null,
           ]);
           if (revision !== loadRevision) return false;
-          draft = createPage(image, boundary);
+          draft = createPage(image, boundary, freehand);
           pages.set(url, draft);
         } catch (error) {
           if (revision !== loadRevision) return false;
@@ -483,6 +511,10 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
 
     fill(point, color, brush = 'pen', radius = 0) {
       if (!page || stroke || !(Object.hasOwn(materials, brush) || brush === 'eraser')) return false;
+      if (page.freehand && !page.labels) {
+        const ink = page.ink.context.getImageData(0, 0, page.width, page.height);
+        Object.assign(page, indexRegions(ink, null, true));
+      }
       const label = regionAtTap(page, point, radius);
       if (label <= 0) return false;
       const fill = brush === 'eraser' ? null : { color, brush };
@@ -536,9 +568,14 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (!page || stroke) return false;
       const entry = page.undo;
       if (!entry) return false;
-      if (entry.ink) page.ink.context.putImageData(entry.ink, entry.left, entry.top);
+      if (entry.ink) {
+        page.ink.context.putImageData(entry.ink, entry.left, entry.top);
+        page.coverage.update('ink', entry.ink, entry.left, entry.top);
+        invalidateInkRegions(page);
+      }
       if (entry.fills) {
         page.fills.context.putImageData(entry.fills, entry.left, entry.top);
+        page.coverage.update('fills', entry.fills, entry.left, entry.top);
         if (entry.label === undefined) page.fillStyles.clear();
         else if (entry.previousStyle === undefined) page.fillStyles.delete(entry.label);
         else page.fillStyles.set(entry.label, entry.previousStyle);
@@ -547,6 +584,10 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       schedule();
       onChange();
       return true;
+    },
+
+    coverage(url) {
+      return (url ? pages.get(url) : page)?.coverage;
     },
 
     canUndo() {
@@ -572,6 +613,16 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       pages.get(url).savedLayers = layers;
     },
 
+    preview(url) {
+      const target = pages.get(url);
+      if (!target || stroke) return;
+      const scale = Math.min(1, 520 / Math.max(target.width, target.height));
+      const output = createLayer(Math.round(target.width * scale), Math.round(target.height * scale));
+      output.context.scale(output.canvas.width / target.width, output.canvas.height / target.height);
+      render(target, output.context);
+      return output.canvas.toDataURL('image/jpeg', .82);
+    },
+
     snapshot(url) {
       const target = url ? pages.get(url) : page;
       if (!target || stroke) return null;
@@ -579,6 +630,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       render(target, output);
       return {
         art: output.canvas.toDataURL('image/jpeg', .92),
+        coverage: target.coverage.percent,
         ...drawingLayers(target),
       };
     },
@@ -613,8 +665,12 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         }
       }
       // Normalize restored layers in this browser, including legacy region-based fills.
+      for (const layer of ['ink', 'fills']) {
+        target.coverage.update(layer, target[layer].context.getImageData(0, 0, target.width, target.height));
+      }
       target.savedLayers = drawingLayers(target);
       render();
+      onChange();
       return true;
     },
 

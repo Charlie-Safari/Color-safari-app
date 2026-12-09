@@ -17,6 +17,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const ageError = get('age-error');
   const ageDial = createAgeDial(() => { ageError.hidden = true; });
   const ageNext = get('age-continue');
+  const check = get('age-check');
   const ageBack = get('age-back');
   const details = get('signup-details-form');
   const tierHeading = get('signup-tier-heading');
@@ -72,6 +73,8 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     window.clearTimeout(ageTransition);
     ageTransition = undefined;
     setAgeLaunching(false);
+    if (check.open) check.close();
+    get('age-check-number').textContent = '';
     tier = undefined;
     view.hidden = true;
     ageError.hidden = true;
@@ -86,6 +89,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   }
 
   function openAge(startedFromLanding) {
+    check.querySelector('img').loading = 'eager';
     fromLanding = startedFromLanding;
     onOpen();
     ageBack.textContent = fromLanding ? 'Back' : 'Back to log in';
@@ -108,6 +112,23 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
       return;
     }
 
+    get('age-check-number').textContent = get('age').textContent;
+    check.showModal();
+  });
+
+  function changeAge() {
+    check.close();
+    ageDial.focus();
+  }
+  get('age-change').addEventListener('click', changeAge);
+  check.addEventListener('cancel', event => {
+    event.preventDefault();
+    changeAge();
+  });
+  get('age-correct').addEventListener('click', () => {
+    if (!check.open) return;
+    const value = ageDial.read();
+    check.close();
     tier = ageTiers.find(({ maxAge }) => value <= maxAge);
     if (agreementPreview) {
       ok.checked = false;

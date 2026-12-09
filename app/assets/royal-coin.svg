@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Royal Coin</title>
+  <defs>
+    <linearGradient id="edge">
+      <stop stop-color="#6127bb"/><stop offset=".25" stop-color="#a657f8"/>
+      <stop offset=".54" stop-color="#5420a6"/><stop offset=".8" stop-color="#8b3ae1"/><stop offset="1" stop-color="#421376"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".24" y1="0" x2=".72" y2="1">
+      <stop stop-color="#fff2ff"/><stop offset=".22" stop-color="#e4aaff"/>
+      <stop offset=".56" stop-color="#ab5bff"/><stop offset=".8" stop-color="#8838ee"/><stop offset="1" stop-color="#e7a1ff"/>
+    </linearGradient>
+    <radialGradient id="face" cx=".46" cy=".78" r=".8">
+      <stop stop-color="#f181ff"/><stop offset=".52" stop-color="#a040f4"/><stop offset="1" stop-color="#5c1cb8"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".35" y1=".12" x2=".56" y2=".94">
+      <stop stop-color="#fffbc7"/><stop offset=".44" stop-color="#ffe35e"/>
+      <stop offset=".8" stop-color="#ffb91d"/><stop offset="1" stop-color="#ec7914"/>
+    </linearGradient>
+    <path id="star" d="M0-14C1-4 3-2 11 0 3 2 1 4 0 14-1 4-3 2-11 0-3-2-1-4 0-14Z"/>
+  </defs>
+  <g transform="rotate(-8 64 64)">
+    <path d="M9 59a55 55 0 0 1 110 0v9a55 55 0 0 1-110 0Z" fill="url(#edge)" stroke="#3b1569" stroke-width="4"/>
+    <path d="M19 90v6m8 3v6m9 1v6m10-2v7m12-5v7m12-7v7m12-9v7m10-11v6m9-13v6m8-15v6" stroke="#431378" stroke-width="3"/>
+    <circle cx="64" cy="59" r="54.5" fill="url(#rim)" stroke="#421674" stroke-width="3.5"/>
+    <path d="M12 55Q14 30 35 16L28 38Zm49-48q16-1 31 8L69 20Zm34 10 11 10-1 19-13-10Zm21 38q1 19-9 34l-5-12Zm-15 40q-12 12-23 14L86 94Zm-37 16-19-4-9-14 19 5Zm-26-7Q21 94 15 78l16 6Z" fill="#fff1ff" opacity=".48"/>
+    <circle cx="64" cy="60" r="44" fill="url(#face)" stroke="#6726aa" stroke-width="3"/>
+    <path d="M24 53a41 41 0 0 1 78-8" stroke="#491690" stroke-width="4"/>
+    <path d="M23 75a44 44 0 0 0 83-3M18 39q8-18 28-25" stroke="#ffd6ff" stroke-width="3.5"/>
+    <path d="M28 43q22 19 22 14l14-26 14 26q0 5 22-14L89 87q-25 5-50 0Z" fill="#471075" opacity=".57"/>
+    <path d="m31 45 19 12 14-25 14 25 19-12-9 35H40Z" fill="url(#gold)" stroke="#501c65" stroke-width="4"/>
+    <path d="m36 51 14 9-6 12Zm28-14 11 22-11 8ZM92 51l-8 22-6-13Z" fill="#fff4a1"/>
+    <path d="m50 61 12-21m-25 13 7 4" stroke="#ffffdb" stroke-width="3"/>
+    <path d="M40 73q24-3 48 0c5 .5 4 11-1 11q-23-2-46 0c-5 0-6-10-1-11Z" fill="#ffa822" stroke="#54196b" stroke-width="3.5"/>
+    <path d="M41 76q23-3 46 0" stroke="#fff68a" stroke-width="3.5"/>
+    <g fill="url(#gold)" stroke="#621e65" stroke-width="3">
+      <circle cx="31" cy="45" r="5"/><circle cx="64" cy="32" r="5.5"/><circle cx="97" cy="45" r="5"/>
+      <path d="m64 52 7 9-7 9-7-9Z" fill="#a740dc"/>
+    </g>
+    <path d="m61 61 3-4" stroke="#ffd6ff" stroke-width="2.5"/>
+  </g>
+  <use href="#star" transform="translate(27 24) rotate(10) scale(1.22)" fill="#fff" stroke="#ac5ce7" stroke-width="1.5"/>
+  <use href="#star" transform="translate(110 94) scale(.94)" fill="#fffbd6" stroke="#853dc5" stroke-width="2"/>
+  <use href="#star" transform="translate(111 15) scale(.65)" fill="#ffe783" stroke="#8c3cb4" stroke-width="2.5"/>
+</svg>

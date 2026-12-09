@@ -1,0 +1,30 @@
+/* Keep prices in captions, separate from the printable canvas and its controls. */
+.draw-pages small, .project-tile small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.draw-pages small { justify-content: center; }
+.draw-pages .page-owned { margin: 0; }
+#creation-viewer > .token-price { float: inline-end; margin: 3px 0 6px 10px; }
+.create-badge .token-price, .studio-post-frame figcaption .token-price {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.studio-page-label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-inline: 2px;
+}
+.studio-page-label .token-price,
+.project-tile .token-price {
+  font-size: .76rem;
+  line-height: 1.15;
+  padding: 2px 5px;
+}
+#showcase-book-quote { margin: 12px 0; font-weight: 650; }
+@media print { .token-price { display: none !important; } }

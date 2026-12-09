@@ -1,62 +1,18 @@
+import { createHowTo } from './how-to.js';
+import { createAvatarMaker } from './avatar-maker.js';
+import { artistLevel, appendCoverage } from './levels.js';
+import { feedActions } from './feed-actions.js';
+import { createExchange } from './exchange.js';
+import { appendPagePrice } from './pricing.js';
 import { setupCreatePreview } from './create-preview.js';
-import { artworkLabel, collections, findFreePage } from './coloring-pages.js';
-import { createCollectionFollows } from './collection-follows.js';
+import { artworkLabel, collections } from './coloring-pages.js';
+import { currentProjects, renderDrawPages } from './draw-library.js';
+import { setupStories } from './stories.js';
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
+import { createArtistPage } from './artist-page.js';
 import { createArtistSettings } from './artist-settings.js';
 import { createProfileGallery } from './profile-gallery.js';
-
-function renderDrawPages() {
-  const draw = document.getElementById('draw-panel');
-  for (const [bookId, book] of Object.entries(collections)) {
-    const pages = document.createElement('div');
-    pages.className = 'draw-pages';
-    pages.setAttribute('role', 'group');
-    pages.setAttribute('aria-label', 'Choose a coloring page');
-    book.pages.forEach((page, index) => {
-      if (!page.freeSlug) return;
-      const choice = document.createElement('button');
-      choice.type = 'button';
-      choice.dataset.bookId = bookId;
-      choice.dataset.drawPage = index;
-      choice.setAttribute('aria-haspopup', 'dialog');
-      const image = document.createElement('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.width = page.width;
-      image.height = page.height;
-      image.src = page.thumbnail || page.image;
-      if (book.kind === 'book') {
-        const number = document.createElement('small');
-        number.textContent = 'Page ' + (index + 1);
-        choice.append(image, number, page.title);
-      } else {
-        choice.append(image, page.title);
-      }
-      pages.append(choice);
-    });
-
-    // Keep the illustrated Jungle Safari header and give new collections a text heading.
-    let section = document.getElementById('draw-' + bookId);
-    if (!pages.childElementCount) {
-      if (section) section.hidden = true;
-      continue;
-    }
-    if (!section) {
-      section = document.createElement('section');
-      section.className = 'draw-book';
-      section.id = 'draw-' + bookId;
-      const heading = document.createElement('h2');
-      heading.id = section.id + '-title';
-      heading.textContent = book.title;
-      section.setAttribute('aria-labelledby', heading.id);
-      section.append(heading);
-      draw.append(section);
-    }
-    section.classList.toggle('draw-standalone', book.kind === 'standalone');
-    section.append(pages);
-  }
-}
 
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
@@ -70,14 +26,46 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const feedStatus = document.getElementById('home-feed-status');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
-  const collectionDetail = document.getElementById('collection-detail');
-  const tryPage = document.getElementById('collection-try');
+  const renderStories = setupStories();
+  const drawPanel = document.getElementById('draw-panel');
+  let projectRevision = 0;
+  let savedProjects = [];
+  let pageOpener;
   let cancelIntro = () => {};
   let signedIn = false;
   let owner;
   let artworkRevision = 0;
   const openedBooks = new Set();
   let draftRequest = 0;
+  const exchange = createExchange({ cloud, getOwner: () => owner, navigate: showPanel });
+  const guide = createHowTo();
+  const badge = document.getElementById('artist-level');
+  let activity, level, progressRevision = 0;
+  async function refreshProgress() {
+    const account = owner;
+    if (!account) return;
+    const request = ++progressRevision;
+    try {
+      const result = await cloud.progress(account);
+      if (account !== owner || request !== progressRevision) return;
+      level = artistLevel(result);
+      activity = result;
+      badge.textContent = (level.prestige ? '🏅 Prestige ' + level.prestige + ' · ' : '') +
+        'Level ' + level.level + ' · ' + level.points.toLocaleString() + ' points';
+      badge.hidden = false;
+    } catch {
+      if (request === progressRevision && !level) badge.hidden = true;
+    }
+  }
+  const maker = createAvatarMaker({
+    getOwner: () => owner, getLevel: () => level,
+    async load(account) {
+      const [portrait] = await Promise.all([cloud.getAvatar(account), refreshProgress()]);
+      return portrait;
+    },
+    save: (account, avatar) => cloud.saveAvatar(account, avatar),
+  });
+  document.getElementById('avatar-create').addEventListener('click', maker.open);
   const artist = createArtistSettings({
     async onSave(preferences) {
       const account = owner;
@@ -102,22 +90,32 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
   }
 
+  async function openDraft(item, feedback, opener) {
+    const account = owner;
+    const request = ++draftRequest;
+    feedback.textContent = 'Opening saved picture…';
+    try {
+      const artwork = await cloud.getDrawing(account, item.id);
+      if (request !== draftRequest || account !== owner) return;
+      feedback.textContent = '';
+      pageOpener = opener;
+      bookPreview.openDraft(artwork);
+    } catch {
+      if (request === draftRequest && account === owner) feedback.textContent = 'Your picture couldn’t load. Check your connection and try again.';
+    }
+  }
+
+  const projects = currentProjects({
+    openDraft,
+    resume(page, opener) {
+      draftRequest++;
+      pageOpener = opener;
+      bookPreview.resume(page);
+    },
+  });
   const gallery = createProfileGallery({
     previewSaved: item => previewSaved(item, document.getElementById('artist-gallery-status')),
-    async openDraft(item) {
-      const account = owner;
-      const request = ++draftRequest;
-      const feedback = document.getElementById('artist-gallery-status');
-      feedback.textContent = 'Opening saved picture…';
-      try {
-        const artwork = await cloud.getDrawing(account, item.id);
-        if (request !== draftRequest || account !== owner) return;
-        feedback.textContent = '';
-        bookPreview.openDraft(artwork);
-      } catch {
-        if (request === draftRequest && account === owner) feedback.textContent = 'Your picture couldn’t load. Check your connection and try again.';
-      }
-    },
+    openDraft: item => openDraft(item, document.getElementById('artist-gallery-status')),
     goDraw: () => showPanel('draw', true),
     async onChangeArtwork(id, patch) {
       const account = owner;
@@ -125,11 +123,13 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       if (owner === account) await refreshArtwork();
     },
   });
-  // The studio binds all page buttons once, including the free pages in Draw.
+  // The studio binds all page buttons once, including the owned pages in Draw.
   renderDrawPages();
-  let pageOpener;
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
-    choice.addEventListener('click', () => { pageOpener = choice; });
+    choice.addEventListener('click', () => {
+      draftRequest++;
+      pageOpener = choice;
+    });
   }
   const bookPreview = createBookPreview({
     getOwner: () => owner,
@@ -146,47 +146,95 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     },
     onHome: () => showPanel('home', true),
-    onFinish() {
-      if (pageOpener) {
-        pageOpener.focus();
-        pageOpener = undefined;
+    onFinish(bookId) {
+      const opener = pageOpener;
+      pageOpener = undefined;
+      if (opener?.isConnected) {
+        opener.focus();
+        if (!drawPanel.hidden) void refreshProjects();
       } else {
-        showPanel('draw', true);
+        showPanel(collections[bookId].exploreOnly ? 'explore' : 'draw', true);
       }
     },
     onArtworkSaved(kind) {
       if (kind === 'post') showPanel('home', true);
-      void refreshArtwork(kind);
+      if (kind === 'draft' && !drawPanel.hidden) {
+        if (!document.getElementById('draw-studio').open) void refreshProjects();
+      } else {
+        void refreshArtwork(kind);
+      }
     },
   });
 
-  const follows = createCollectionFollows({
-    cloud,
-    onOpen(page, button) {
-      pageOpener = button;
-      bookPreview.openFreePage(page);
+  const artistPanel = document.getElementById('artist-panel');
+  const back = document.getElementById('showcase-back');
+  const showcase = createArtistPage({
+    cloud, creations, getOwner: () => owner, openDraft, previewSaved,
+    openPage(page, opener) {
+      draftRequest++;
+      pageOpener = opener;
+      bookPreview.openOwnedPage(page);
     },
   });
-  document.getElementById('collection-close').addEventListener('click', () => collectionDetail.close());
-  for (const trail of workspace.querySelectorAll('[data-try-page]')) {
-    trail.addEventListener('click', () => {
-      follows.show(trail.dataset.collection);
-      const page = findFreePage(trail.dataset.tryPage);
-      document.getElementById('collection-art').replaceChildren(trail.querySelector('svg').cloneNode(true));
-      document.getElementById('collection-name').textContent = trail.querySelector('strong').textContent;
-      document.getElementById('collection-prompt').textContent = trail.dataset.prompt;
-      tryPage.hidden = !page;
-      if (page) {
-        tryPage.textContent = 'Color ' + collections[page.bookId].pages[page.index].title;
-        tryPage.onclick = () => {
-          collectionDetail.close();
-          pageOpener = trail;
-          bookPreview.openFreePage(page);
-        };
-      }
-      collectionDetail.showModal();
-      collectionDetail.scrollTop = 0;
-    });
+  let returnPanel = 'profile';
+  let returnLink;
+  function artistPath(account) {
+    return '#artist/' + encodeURIComponent(account.slice('supabase:'.length));
+  }
+
+  // The feed currently contains the signed-in artist's posts only. A fragment
+  // selects an existing view, never authorizes reads for another account.
+  function artistUrl(account) {
+    const url = new URL(location.href);
+    url.searchParams.delete('color');
+    url.hash = artistPath(account);
+    return url;
+  }
+  workspace.addEventListener('click', event => {
+    const link = event.target.closest('a.artist-link');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!owner || link.hash !== artistPath(owner)) return;
+    returnPanel = link === accountName ? 'profile' : 'home';
+    returnLink = link;
+    history.pushState({ artistFrom: returnPanel }, '', link.href);
+    showPanel('artist', true);
+  });
+
+  function backToSource() {
+    showPanel(returnPanel, false);
+    const author = returnLink?.dataset.postId;
+    const focus = returnLink?.isConnected ? returnLink :
+      (author && [...feed.querySelectorAll('.artist-link')].find(link => link.dataset.postId === author)) ||
+      document.querySelector('#' + returnPanel + '-panel h1');
+    focus.focus();
+    returnLink = undefined;
+  }
+  back.addEventListener('click', () => {
+    if (history.state?.artistFrom) history.back();
+    else backToSource();
+  });
+  window.addEventListener('popstate', () => {
+    if (!owner || workspace.hidden) return;
+    if (location.hash === artistPath(owner)) {
+      returnPanel = history.state?.artistFrom === 'home' ? 'home' : 'profile';
+      showPanel('artist', true);
+    } else if (!artistPanel.hidden) backToSource();
+  });
+
+  async function refreshProjects() {
+    const request = ++projectRevision;
+    const active = bookPreview.activeProject();
+    projects.render(savedProjects, active, owner && !savedProjects.length && !active ? 'Opening projects…' : '');
+    if (!owner) return;
+    try {
+      const items = await cloud.listCurrentProjects(owner);
+      if (request !== projectRevision) return;
+      savedProjects = items;
+      projects.render(items, bookPreview.activeProject());
+    } catch {
+      if (request === projectRevision) projects.render(savedProjects, active, 'Couldn’t refresh your projects. Reopen Draw to try again.');
+    }
   }
 
   function feedCard(item) {
@@ -199,11 +247,15 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     image.alt = item.title || page;
     image.loading = 'lazy';
     caption.textContent = item.title ? item.title + ' · ' + page : page;
-    const name = document.createElement('p');
+    const name = document.createElement('a');
+    name.href = artistUrl(item.owner);
+    name.dir = 'auto';
+    name.dataset.postId = item.id;
     name.className = accountName.className;
     name.style.color = accountName.style.color;
     name.textContent = accountName.textContent;
-    card.append(name, image, caption);
+    appendPagePrice(caption, item.bookId, item.page);
+    card.append(name, exchange.star(), image, caption);
     if (item.tags?.length) {
       const tags = document.createElement('p');
       tags.textContent = item.tags.map(tag => '#' + tag).join('  ');
@@ -214,17 +266,22 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     preview.className = 'secondary';
     preview.textContent = 'View artwork';
     preview.addEventListener('click', () => previewSaved(item, feedStatus));
-    card.append(preview);
+    appendCoverage(caption, item);
+    const actions = feedActions({ item, cloud, getOwner: () => owner,
+      selected: activity?.reactions?.[item.id], refresh: refreshProgress });
+    actions.querySelector('.feed-share').before(preview);
+    card.append(actions);
     return card;
   }
 
   async function refreshArtwork(action) {
     const revision = ++artworkRevision;
     try {
-      const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner)]);
+      const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner), refreshProgress()]);
       if (revision !== artworkRevision) return;
       artist.setPreferences(profile);
       gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
+      showcase.render(items, profile);
       feed.replaceChildren(...items.filter(item => item.kind === 'post').map(feedCard));
       feed.hidden = !feed.childElementCount;
       emptyFeed.hidden = !feed.hidden;
@@ -232,18 +289,31 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     } catch {
       if (revision !== artworkRevision) return;
       gallery.failed();
+      showcase.failed();
       artist.failed();
       feedStatus.textContent = 'Your posts couldn’t load.';
     }
   }
 
   function showPanel(destination, focus) {
+    if (!artistPanel.hidden && destination !== 'artist') {
+      showcase.leave();
+      if (owner && location.hash === artistPath(owner)) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    }
+    if (destination === 'artist') showcase.identity();
+    exchange.visit(destination);
     creations.visit(destination);
     pageOpener = undefined;
     draftRequest++;
-    if (destination === 'profile' && owner) void refreshArtwork();
+    if (destination === 'read') renderStories();
+    if (destination === 'draw') void refreshProjects();
+    else projectRevision++;
+    if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
+    const selectedTab = ['artist', 'exchange'].includes(destination) ? 'profile' : destination;
     for (const button of buttons) {
-      if (button.dataset.destination === destination) button.setAttribute('aria-current', 'page');
+      if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
     for (const panel of panels) {
@@ -261,10 +331,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     button.addEventListener('click', () => {
       const destination = button.dataset.destination;
       if (destination === 'profile' && !signedIn) onLogin();
-      else {
-        showPanel(destination, true);
-        if (destination === 'draw') bookPreview.resume();
-      }
+      else showPanel(destination, true);
     });
   }
   guestLogin.addEventListener('click', onLogin);
@@ -276,10 +343,22 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
 
   function close() {
+    returnPanel = 'profile';
+    returnLink = undefined;
+    accountName.removeAttribute('href');
+    guide.reset();
+    maker.reset();
+    progressRevision++;
+    activity = level = undefined;
+    badge.hidden = true;
+    badge.textContent = '';
+    exchange.reset();
+    showcase.reset();
     creations.reset();
     cancelIntro();
-    collectionDetail.close();
-    follows.setOwner();
+    projectRevision++;
+    savedProjects = [];
+    projects.clear();
     bookPreview.close();
     intro.hidden = true;
     workspace.hidden = true;
@@ -303,20 +382,24 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;
     if (user) artist.setUser(user);
-    follows.setOwner(owner);
+    if (owner) accountName.href = artistUrl(owner);
     creations.setArtist(owner, user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier);
   }
 
   function open(user, { animate = false, focus = false, provider, linkedPage, destination = 'home' } = {}) {
     close();
     setArtist(user, provider);
-    if (owner && destination !== 'profile') void refreshArtwork();
+    if (owner && location.hash === artistPath(owner) && !linkedPage) {
+      destination = 'artist';
+      returnPanel = history.state?.artistFrom === 'home' ? 'home' : 'profile';
+    }
+    if (owner && destination !== 'profile' && destination !== 'artist') void refreshArtwork();
 
     function revealWorkspace() {
       intro.hidden = true;
       workspace.hidden = false;
       showPanel(destination, focus || animate || !signedIn);
-      if (linkedPage) bookPreview.openFreePage(linkedPage);
+      if (linkedPage) bookPreview.openOwnedPage(linkedPage);
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

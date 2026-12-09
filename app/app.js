@@ -6,7 +6,7 @@ import { createLegacyTransfer, importArchive } from './legacy-transfer.js';
 import { createAccountSettings } from './account-settings.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
-import { findFreePage } from './coloring-pages.js';
+import { collections, findOwnedPage } from './coloring-pages.js';
 
 const $ = id => document.getElementById(id);
 const loginForm = $('login-form');
@@ -420,9 +420,9 @@ signoutButton.addEventListener('click', async () => {
 });
 
 function openInitialWorkspace(user, animate = false) {
-  const linkedPage = findFreePage(new URLSearchParams(location.search).get('color'));
+  const linkedPage = findOwnedPage(new URLSearchParams(location.search).get('color'));
   if (linkedPage) {
-    openWorkspace(user, { linkedPage, destination: 'draw' });
+    openWorkspace(user, { linkedPage, destination: collections[linkedPage.bookId].exploreOnly ? 'explore' : 'draw' });
   } else if (user) {
     openWorkspace(user, { animate });
   }

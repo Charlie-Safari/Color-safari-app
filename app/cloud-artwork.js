@@ -1,4 +1,6 @@
-const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at,title,tags';
+import { collections } from './coloring-pages.js';
+
+const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at,title,tags,coverage';
 const pageSize = 24;
 const imageLimit = 8 * 1024 * 1024;
 
@@ -37,6 +39,7 @@ async function pack(item) {
     kind: item.kind,
     bookId: item.bookId ?? 'jungle-safari',
     page: item.page,
+    coverage: item.coverage,
     art: item.art,
     title: item.title,
     tags: item.tags,
@@ -49,6 +52,7 @@ function unpack(row, owner) {
   const item = {
     id: row.id, owner, kind: row.kind, bookId: row.book_id, page: row.page,
     art: row.art ?? row.thumbnail, revision: row.revision, updated: Number(row.updated),
+    coverage: row.coverage,
     title: row.title ?? '', tags: row.tags ?? [],
     favorite: row.favorite, finishedAt: row.finished_at == null ? null : Number(row.finished_at),
   };
@@ -70,6 +74,21 @@ export function createCloudArtwork(client) {
     return id;
   }
 
+  async function exchangeRequest(owner, spin) {
+    await userId(owner);
+    // No owner, date, plan or prize is accepted from the browser.
+    const status = await dataOf(client.rpc(spin ? 'safari_spin_wheel' : 'safari_exchange_status'));
+    const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
+    if (!integer(status?.balance_quarters, 0) || !integer(status.royal_coins, 0) ||
+        !['standard', 'explorer', 'cs-plus'].includes(status.plan) ||
+        !integer(status.monthly_winnings, 0, 20) || !integer(status.spin_limit, 1, 5) ||
+        ((spin || status.spin_reward !== null) && !integer(status.spin_reward, 1, 5)) ||
+        !Number.isFinite(Date.parse(status.next_spin_at)) || !Number.isFinite(Date.parse(status.expires_at))) {
+      throw new Error('Invalid Exchange response.');
+    }
+    return status;
+  }
+
   async function listArtwork(owner) {
     const id = await userId(owner);
     const items = [];
@@ -87,6 +106,18 @@ export function createCloudArtwork(client) {
     return items.sort((a, b) => b.updated - a.updated);
   }
 
+  async function listCurrentProjects(owner) {
+    const id = await userId(owner);
+    // Filter before limiting so posts and completed pictures never take a slot.
+    let query = client.from('safari_artworks').select(galleryFields)
+      .eq('owner_id', id).eq('kind', 'draft').is('finished_at', null);
+    for (const [bookId, book] of Object.entries(collections)) {
+      if (book.exploreOnly) query = query.neq('book_id', bookId);
+    }
+    const rows = await dataOf(query.order('updated', { ascending: false }).limit(3));
+    return rows.map(row => unpack(row, owner));
+  }
+
   async function fetchArtwork(owner, itemOrId, draftOnly) {
     const id = await userId(owner);
     const artworkId = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
@@ -100,7 +131,7 @@ export function createCloudArtwork(client) {
     const id = await userId(owner);
     if (!items.length) throw new Error('Choose a picture to save.');
     const packed = await Promise.all(items.map(pack));
-    const results = await dataOf(client.rpc('safari_save_artworks_v2', { p_owner: id, p_items: packed }));
+    const results = await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
   }
 
@@ -178,5 +209,35 @@ export function createCloudArtwork(client) {
     await dataOf(client.rpc('safari_save_diner_page', { p_owner: artist, p_id: id, p_title: title }));
   }
 
-  return { listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+  async function creationCodesEnabled(owner) {
+    try {
+      await userId(owner);
+      return (await dataOf(client.rpc('safari_creations_enabled'))) === true;
+    } catch {
+      // Stay locked when the account or the service cannot be reached.
+      return null;
+    }
+  }
+
+  async function creationCode(owner, operation, code) {
+    await userId(owner);
+    return (await dataOf(client.rpc(operation, { p_code: code }))) === true;
+  }
+
+  async function accountCall(owner, operation, args = {}) {
+    await userId(owner);
+    return dataOf(client.rpc(operation, args));
+  }
+
+  return {
+    progress: owner => accountCall(owner, 'safari_artist_progress'),
+    getAvatar: owner => accountCall(owner, 'safari_my_avatar'),
+    saveAvatar: (owner, avatar) => accountCall(owner, 'safari_save_avatar', { p_avatar: avatar }),
+    react: (owner, post, reaction) => accountCall(owner, 'safari_react', { p_post: post, p_reaction: reaction }),
+    exchangeStatus: owner => exchangeRequest(owner, false),
+    spinWheel: owner => exchangeRequest(owner, true),
+    creationCodesEnabled,
+    setCreationCode: (owner, code) => creationCode(owner, 'safari_set_creation_code', code),
+    unlockCreations: (owner, code) => creationCode(owner, 'safari_unlock_creations', code),
+    listCurrentProjects, listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

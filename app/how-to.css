@@ -1,0 +1,244 @@
+/* A small paper tab stays attached to the navigation while the page scrolls. */
+.how-to-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  color: #28573f;
+  background: #fffdf2;
+  border: 1px solid #b5c6a8;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -3px 10px #384d2810;
+  font-size: .87rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.how-to-link:hover { background: #ffedb5; }
+.how-to-link:focus-visible { outline-offset: -3px; }
+.workspace-nav { z-index: 4; }
+.workspace-nav > .how-to-link {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right), calc((100vw - 870px) / 2));
+  bottom: 100%;
+  border-bottom-color: #fffdf7;
+}
+.workspace-view { padding-bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
+#entrance-view { padding-bottom: max(62px, calc(52px + env(safe-area-inset-bottom))); }
+#entrance-view .how-to-link {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: 0;
+  z-index: 1;
+  padding-bottom: calc(7px + env(safe-area-inset-bottom));
+}
+#guest-save-dialog .how-to-link, #artist-settings .how-to-link {
+  margin: 14px 0 0 auto;
+  border-radius: 14px;
+}
+#guest-save-dialog #account-panel { overflow: clip; }
+#guest-save-dialog .how-to-link, #artist-settings .how-to-link {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 2px 5px #26473920;
+}
+.studio-view-actions .how-to-link {
+  min-height: 38px;
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-size: .82rem;
+}
+@media (min-width: 1040px) {
+  .workspace-nav > .how-to-link {
+    bottom: calc(17px + env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right), calc((100vw - 1060px) / 2));
+    border-radius: 14px;
+    border-bottom-color: #b5c6a8;
+    box-shadow: 0 2px 0 #d1d9c3;
+  }
+  .workspace-view { padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
+}
+
+html:has(#how-to[open]) { overflow: hidden; }
+#how-to {
+  width: min(892px, calc(100% - 32px));
+  max-width: none;
+  height: min(690px, calc(100% - 36px));
+  height: min(690px, calc(100dvh - 36px));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  color: #234938;
+  background: #fffdf3;
+  border: 1px solid #d3c8a9;
+  border-radius: 19px 25px 20px 16px;
+  box-shadow: 0 9px 0 -4px #ecdfbd, 0 14px 0 -6px #8a7759, 0 23px 68px #12382955;
+}
+#how-to[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#how-to::backdrop { background: #132e25a6; }
+#how-to header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 16px 9px 22px;
+  background:
+    radial-gradient(#e3efe319 1px, transparent 1.2px) 0 0 / 8px 8px,
+    linear-gradient(120deg, #286349, #184832);
+  color: #fffaf0;
+}
+#how-to h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  font: 700 1.6rem/1.2 Georgia, serif;
+}
+#how-to h2 svg { width: 34px; height: 30px; color: #263c25; }
+#how-to header button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #fbffe975;
+  border-radius: 50%;
+  background: #ffffff0a;
+  color: inherit;
+  font: 500 1.75rem/1 system-ui, sans-serif;
+}
+#how-to header button:hover { background: #ffffff27; }
+#how-to header button:focus-visible { outline-color: #ffd369; }
+.guide-contents {
+  display: grid;
+  grid-template-columns: clamp(170px, 27%, 241px) minmax(0, 1fr);
+  min-height: 0;
+}
+#how-to [role="tablist"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 0 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(to left, #74603818, transparent 10px), #ede9d9;
+  border-right: 1px solid #d3c9ac;
+}
+#how-to [role="tab"] {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-right: none;
+  border-radius: 11px 0 0 11px;
+  text-align: left;
+  font-weight: 650;
+  font-size: .94rem;
+  line-height: 1.3;
+  color: #3f5948;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+#how-to [role="tab"]::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 22px;
+  border-radius: 70% 35% 60% 30%;
+  transform: rotate(7deg);
+  background: var(--tab-color);
+}
+#how-to [role="tab"]:hover { background: #fff9eb94; }
+#how-to [role="tab"][aria-selected="true"] {
+  color: #194b36;
+  background: #fffdf3;
+  border-color: #d3c9ac;
+  box-shadow: 0 3px 3px #573d1910;
+  font-weight: 800;
+}
+#how-to [role="tab"]:focus-visible,
+#how-to [role="tabpanel"]:focus-visible { outline-offset: -4px; }
+.guide-pages { min-width: 0; min-height: 0; }
+#how-to [role="tabpanel"] {
+  height: 100%;
+  padding: clamp(20px, 4vw, 40px) clamp(20px, 4.5vw, 46px);
+  background: radial-gradient(#9e875a11 .8px, transparent 1px) 0 0 / 7px 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#how-to [role="tabpanel"] img {
+  float: right;
+  width: 20%;
+  height: 90px;
+  margin: 0 0 10px 19px;
+  object-fit: contain;
+  transform: rotate(4deg);
+}
+#how-to h3 {
+  margin: 0 0 25px;
+  letter-spacing: -.025em;
+  font: 700 clamp(1.65rem, 4vw, 2.3rem)/1.1 Georgia, serif;
+}
+#how-to h3::after {
+  content: '';
+  display: block;
+  width: 65px;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 50%;
+  background: var(--tab-color);
+  transform: rotate(-2deg);
+}
+#how-to h4 { margin: 21px 0 4px; color: #245a41; font-size: 1.08rem; line-height: 1.3; }
+#how-to p { margin: 0; color: #445347; line-height: 1.55; }
+#how-to dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  margin: 9px 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #e4d4aa;
+  border-radius: 6px 13px 8px 14px;
+  background: #fff4ce;
+  font-variant-numeric: tabular-nums;
+}
+#how-to dd { margin: 0; font-weight: 750; text-align: right; }
+@media (max-width: 600px) {
+  #how-to { width: calc(100% - 12px); height: calc(100dvh - 26px); border-radius: 14px; }
+  .guide-contents { grid-template-columns: clamp(105px, 34%, 158px) minmax(0, 1fr); }
+  #how-to [role="tablist"] { gap: 2px; padding: 8px 0 10px 4px; }
+  #how-to [role="tab"] { gap: 6px; padding: 8px 5px; font-size: .8125rem; min-height: 46px; }
+  #how-to [role="tab"]::before { width: 5px; height: 18px; }
+  #how-to [role="tabpanel"] { padding: 20px clamp(12px, 4vw, 20px) 32px; font-size: .925rem; }
+  #how-to [role="tabpanel"] img { display: none; }
+  #how-to h3 { font-size: 1.48rem; margin-bottom: 19px; }
+  #how-to h4 { font-size: 1rem; margin-top: 17px; }
+  #how-to dl { padding: 8px; gap: 9px 7px; font-size: .86rem; }
+}
+@media (max-height: 510px) {
+  #how-to { height: calc(100dvh - 18px); }
+  #how-to header { padding: 3px 12px; }
+  #how-to h2 { font-size: 1.3rem; }
+  #how-to [role="tablist"] { padding-top: 6px; }
+  #how-to [role="tab"] { min-height: 44px; }
+  #how-to [role="tabpanel"] { padding-block: 18px 28px; }
+}
+/* Give the shortcut its own strip above the navigation on compact screens. */
+@media (max-width: 650px) {
+  html:has(.workspace-view:not([hidden])) { scroll-padding-bottom: calc(155px + env(safe-area-inset-bottom, 0px)); }
+  .workspace-nav::before {
+    pointer-events: none;
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 40px;
+    background: #fffdf7;
+    border-top: 1px solid #e4ddcc;
+  }
+  .workspace-nav > .how-to-link { border: none; background: #fffdf7; bottom: 100%; }
+  .workspace-nav > .how-to-link:hover { background: #ffedb5; }
+  .workspace-view { padding-bottom: calc(155px + env(safe-area-inset-bottom, 0px)); }
+}
