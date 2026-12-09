@@ -1,13 +1,17 @@
+import { coloringPageNumber, numberBookPages } from './book-numbering.js';
+
+const jungleCover = 'assets/jungle-cover.jpg';
 export const defaultBookId = 'jungle-safari';
 
 export const collections = {
   [defaultBookId]: {
     kind: 'book',
     category: 'Adventures',
-    cover: 'assets/jungle-cover.jpg',
+    cover: jungleCover,
     title: 'Jungle Safari',
     lockedPreview: true,
-    pages: [
+    ...numberBookPages([
+      { title: 'Cover', colorable: false, image: jungleCover },
       {
         slug: 'jungle-hide-and-seek', alwaysFree: true,
         title: 'Jungle hide-and-seek', description: 'Jungle hide-and-seek coloring page',
@@ -22,7 +26,7 @@ export const collections = {
         width: 1200, height: 800,
         tags: ['Toucan', 'Stream', 'Rainforest', 'Canopy', 'Birds', 'Waterfall'],
       },
-    ],
+    ], { complete: false }),
   },
   'blank-canvas': {
     kind: 'canvas',
@@ -51,7 +55,7 @@ export const collections = {
   },
 };
 
-// Every artist owns the first two pages of each book. Standalone entries
+// Every artist owns the first two coloring pages of each book. Standalone entries
 // are published individually. Keep these pages separate from saved artwork.
 export function ownedPages(book) {
   if (!book) return [];
@@ -78,5 +82,6 @@ export function artworkLabel(item) {
   if (book?.kind === 'canvas') return 'Original drawing';
   const title = item.bookTitle || book?.title || 'Coloring page';
   const page = book?.pages[item.page];
-  return page && book.pages.length === 1 ? title + ' · ' + page.title : title + ' · Page ' + (item.page + 1);
+  if (page && book.kind !== 'book' && book.pages.length === 1) return title + ' · ' + page.title;
+  return title + ' · Page ' + coloringPageNumber(book, item.page);
 }

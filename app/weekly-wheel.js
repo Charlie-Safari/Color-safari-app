@@ -76,7 +76,7 @@ export function createWeeklyWheel({ spin, refresh }) {
       <div class="weekly-confetti" aria-hidden="true"></div>
       <button id="weekly-spin-close" type="button" aria-label="Close and collect">×</button>
       <div class="weekly-win">
-        <img width="320" height="240" alt="Disco Giraffe dancing under a mirror ball">
+        <img width="320" height="240" alt="Gary the Disco Giraffe dancing under a mirror ball">
         <h2 id="weekly-spin-prize"></h2>
         <p id="weekly-spin-credit">Already added to your regular tokens.</p>
         <button id="weekly-spin-collect" type="button" autofocus>Collect</button>
@@ -92,6 +92,7 @@ export function createWeeklyWheel({ spin, refresh }) {
   let turn = 0;
   let spinning = false;
   let prizes = [];
+  const cruiseSpeed = 0.4; // degrees per millisecond
 
   // Place the center of a matching wedge at twelve o'clock.
   const angle = prize => prize ? -step * prizes.indexOf(prize) : step / 2;
@@ -134,26 +135,50 @@ export function createWeeklyWheel({ spin, refresh }) {
     spinning = true;
     button.disabled = true;
     status.textContent = 'Spinning…';
+    // Spin immediately while the server picks and credits the actual prize.
+    let startingAngle = angle(current.spin_reward);
+    if (!reduced.matches && disc.animate) {
+      animation = disc.animate([
+        { transform: 'rotate(' + startingAngle + 'deg)' },
+        { transform: 'rotate(' + (startingAngle + 360) + 'deg)' },
+      ], { duration: 360 / cruiseSpeed, iterations: Infinity, easing: 'linear' });
+    }
     try {
       const result = await spin();
       if (request !== turn) return;
       const prize = result.spin_reward;
       if (!Number.isInteger(prize) || prize < 1 || prize > 5) throw new Error('Missing spin result');
-      // The plan or monthly cap may have changed in a second window.
+      // Freeze the displayed angle before applying changed odds or the cap.
+      if (animation) {
+        startingAngle += (Number(animation.currentTime) || 0) * cruiseSpeed;
+        animation.cancel();
+        animation = undefined;
+      }
       drawWheel({ ...result, spin_reward: null, spin_limit: Math.max(prize, result.spin_limit) });
       if (!reduced.matches && disc.animate) {
+        const target = angle(prize);
+        const extra = ((target - startingAngle) % 360 + 360) % 360;
+        const distance = 4 * 360 + extra;
+        const finalAngle = startingAngle + distance;
+        disc.style.transform = 'rotate(' + startingAngle + 'deg)';
+        // The initial speed matches the spin above and eases gradually to rest.
         animation = disc.animate([
           { transform: disc.style.transform },
-          { transform: 'rotate(' + (1800 + angle(prize)) + 'deg)' },
-        ], { duration: 2200, easing: 'cubic-bezier(.16,.62,.12,1)' });
+          { transform: 'rotate(' + finalAngle + 'deg)' },
+        ], { duration: distance * (1.25 / cruiseSpeed), easing: 'cubic-bezier(.32,.4,.67,1)', fill: 'forwards' });
         await animation.finished;
         if (request !== turn) return;
+        disc.style.transform = 'rotate(' + finalAngle + 'deg)';
+        animation.cancel();
+        animation = undefined;
       }
       spinning = false;
       render(result);
       if (host.getClientRects().length) celebrate(dialog, reduced.matches, prize);
     } catch {
       if (request !== turn) return;
+      animation?.cancel();
+      animation = undefined;
       spinning = false;
       render(current);
       status.textContent = 'Couldn’t confirm your spin. Try again.';
@@ -174,6 +199,7 @@ export function createWeeklyWheel({ spin, refresh }) {
     turn++;
     spinning = false;
     animation?.cancel();
+    animation = undefined;
     clearTimeout(timer);
     if (dialog.open) dialog.close();
     current = undefined;

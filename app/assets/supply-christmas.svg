@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 150" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="glass" cx=".33" cy=".24" r=".8"><stop stop-color="#ff9673"/><stop offset=".45" stop-color="#fc3849"/><stop offset=".86" stop-color="#cb1448"/><stop offset="1" stop-color="#9c1941"/></radialGradient>
+    <linearGradient id="gold"><stop stop-color="#dc8b1a"/><stop offset=".35" stop-color="#ffe895"/><stop offset=".65" stop-color="#ffd747"/><stop offset="1" stop-color="#de9424"/></linearGradient>
+    <g id="pine" fill="none">
+      <path d="M0 0Q14-30 65-52" stroke="#20503b" stroke-width="4"/>
+      <path d="M6-8L6-37M10-13L17-43M18-22L25-47M27-29L36-52M38-37L48-55M49-43L62-57M10-13L40-15M18-22L46-21M27-29L55-30M38-37L66-40M51-45L68-48" stroke="#215d46" stroke-width="5"/>
+      <path d="M7-12L8-30M15-19L21-41M25-27L32-46M39-37L50-53M15-17L36-18M29-30L52-31M40-39L61-41" stroke="#65b875" stroke-width="2.6"/>
+    </g>
+    <path id="snow" d="M0-11V11M-9-5L9 5M-9 5L9-5M-3-8L0-5L3-8M-3 8L0 5L3 8M-9-1L-5-3L-5-7M9 1L5 3L5 7M-9 1L-5 3L-5 7M9-1L5-3L5-7" stroke="#fffdf1" stroke-width="2" fill="none"/>
+  </defs>
+  <ellipse cx="111" cy="136" rx="74" ry="6" fill="#226345" opacity=".12"/>
+  <use href="#pine" transform="translate(132 100) rotate(12)"/>
+  <use href="#pine" transform="translate(134 100) rotate(44) scale(.95)"/>
+  <use href="#pine" transform="translate(85 104) scale(-1 1) rotate(22)"/>
+  <use href="#pine" transform="translate(79 98) scale(-1 1) rotate(49) scale(.82)"/>
+  <g transform="translate(106 90) rotate(12)">
+    <circle r="47" cy="2" fill="#fffef5" stroke="#fffef5" stroke-width="7"/>
+    <circle r="47" fill="url(#glass)" stroke="#8d2138" stroke-width="2.6"/>
+    <path d="M-43-19Q0-4 43-19A47 47 0 0 1 44 16Q0 31-44 16A47 47 0 0 1-43-19Z" fill="#0f7964" stroke="#ffda62" stroke-width="3.4"/>
+    <path d="M-40-24Q0-11 40-24M-41 22Q0 35 41 22" fill="none" stroke="#fff6c5" stroke-width="2" stroke-dasharray="2 5"/>
+    <use href="#snow" transform="translate(0 5) scale(1.15)"/>
+    <use href="#snow" transform="translate(27 2) scale(.84)"/>
+    <use href="#snow" transform="translate(-27 2) scale(.84)"/>
+    <path d="M-34-22Q-30-29-21-34M-28 30Q-17 40 1 40" fill="none" stroke="#ffa8a2" stroke-width="4.4"/>
+    <ellipse cx="-14" cy="-34" rx="3.6" ry="2.8" fill="#ffede5"/>
+    <path d="M-13-44V-57H13V-44L8-46L4-43L0-46L-5-43L-9-46Z" fill="url(#gold)" stroke="#77461e" stroke-width="2"/>
+    <path d="M0-57C-15-78 16-84 0-57Z" stroke="#985f22" stroke-width="3.4" fill="none"/>
+    <g fill="url(#gold)" stroke="#995622" stroke-width="2">
+      <path d="M-2-54C-24-87-53-54-31-46Q-19-43-2-54ZM-2-54Q-21-47-24-28L-14-32L-7-24Q-10-46 1-51Z"/>
+      <path d="M3-54C22-90 52-62 36-49Q26-42 3-54ZM2-53Q18-55 31-38L22-38L19-29Q13-46 0-50Z"/>
+      <rect x="-7" y="-61" width="14" height="14" rx="4.5"/>
+      <path d="M-30-55Q-24-58-8-54M10-55Q19-61 29-59" fill="none"/>
+    </g>
+  </g>
+  <g fill="#ef4555" stroke="#842840" stroke-width="1.8"><circle cx="52" cy="53" r="8"/><circle cx="39" cy="58" r="6"/><circle cx="51" cy="65" r="7"/></g>
+  <path d="M30 26Q31 36 40 37Q31 38 30 47Q29 38 19 37Q29 36 30 26ZM182 17Q184 31 195 32Q184 34 182 46Q180 34 169 32Q180 31 182 17Z" stroke="#a35b2f" stroke-width="1.7" fill="#ffdb54"/>
+  <g fill="#fff"><circle cx="50" cy="50" r="2.5"/><circle cx="37" cy="56" r="2"/><circle cx="49" cy="63" r="1.7"/></g>
+  <g fill="#52a99d"><circle cx="68" cy="23" r="3"/><circle cx="197" cy="112" r="3"/><circle cx="26" cy="123" r="2.8"/><circle cx="157" cy="17" r="2.4"/></g>
+</svg>

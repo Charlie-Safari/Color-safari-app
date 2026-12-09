@@ -41,6 +41,11 @@ function actionButton(text, action, className = 'secondary') {
   return button;
 }
 
+// A removed post remains a viewable, full-resolution picture in My artwork.
+export function isHomePost(item) {
+  return item.kind === 'post' && item.coverage === 100 && !item.removedAt;
+}
+
 export function artistStats(artwork, exploredBooks = []) {
   const finished = artwork.filter(item => item.finishedAt).sort((a, b) => a.finishedAt - b.finishedAt);
   const explored = new Set([...exploredBooks, ...artwork.map(bookIdOf)]);
@@ -49,7 +54,7 @@ export function artistStats(artwork, exploredBooks = []) {
     pages: new Set(finished.map(pageKey)).size,
     books: [...explored].filter(id => collections[id]?.kind === 'book').length,
     saved: new Set(artwork.map(pageKey)).size,
-    posts: artwork.filter(item => item.kind === 'post').length,
+    posts: artwork.filter(isHomePost).length,
   };
 }
 
@@ -123,7 +128,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     article.append(artworkImage(item), artworkHeading(item));
     if (item.tags?.length) article.append(element('p', item.tags.map(tag => '#' + tag).join('  ')));
     article.append(
-      element('small', item.kind === 'post' ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
+      element('small', isHomePost(item) ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
     return article;
   }
 
@@ -166,7 +171,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
       if (lastFinish && lastFinish.finishedAt >= latest.updated) {
         recent = 'Finished ' + pageLabel(lastFinish) + ' · ' + shortDate.format(lastFinish.finishedAt);
       } else {
-        recent = (latest.kind === 'post' ? 'Posted ' : 'Saved ') + pageLabel(latest) + ' · ' + shortDate.format(latest.updated);
+        recent = (isHomePost(latest) ? 'Posted ' : 'Saved ') + pageLabel(latest) + ' · ' + shortDate.format(latest.updated);
       }
     }
     get('stat-recent').textContent = recent;

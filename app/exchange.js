@@ -1,5 +1,7 @@
 import { dollarPrice, offers, rates, tokenLabel, wheelOdds, wholeBookPrice } from './pricing.js';
 import { createWeeklyWheel } from './weekly-wheel.js';
+import { createSupplies } from './supplies.js';
+import { createUnlocks } from './exchange-unlocks.js';
 import { createWildCard } from './wild-card.js';
 
 const get = id => document.getElementById(id);
@@ -16,16 +18,22 @@ function prepareOffers() {
     if (offer.recurring) {
       card.querySelector('h3').textContent = offer.title;
       card.querySelector('.exchange-price').textContent = cost;
-      const benefits = [
-        number(offer.tokens) + ' tokens a month',
-        offer.dailyPhotos + ' photo-to-page creations a day',
-      ];
-      if (offer.dailyText === 2) benefits.push(offer.dailyText + ' text-to-page creations a day (' + offer.dailyTotal + ' total)');
+      const benefits = [number(offer.tokens) + ' tokens a month'];
+      if (offer.royalCoins) benefits.push(offer.royalCoins + ' Royal Coin a month. Royal Coins roll over.');
       if (offer.betterWheelOdds) benefits.push('Better wheel odds! More chances to win 3–5 tokens, up to 20 a month.');
       if (offer.goldStar) benefits.push('Gold star next to your name');
+      const upcoming = benefits.length;
+      const daily = (count, kind) => count + ' ' + kind + '-to-page creation' + (count === 1 ? '' : 's') + ' a day';
+      benefits.push(daily(offer.dailyPhotos, 'photo'), daily(offer.dailyText, 'text') + ' (' + offer.dailyTotal + ' total)');
       if (offer.extendedPalettes) benefits.push('Extended color palettes');
       if (offer.monthlyCardPdfs) benefits.push(offer.monthlyCardPdfs + ' printable greeting card PDF a month');
-      for (const text of benefits) {
+      for (const [index, text] of benefits.entries()) {
+        if (offer.royalMonthCost && index === upcoming) {
+          const label = document.createElement('li');
+          label.className = 'plan-future';
+          label.textContent = 'Coming soon';
+          card.querySelector('ul').append(label);
+        }
         const li = document.createElement('li');
         li.textContent = text;
         card.querySelector('ul').append(li);
@@ -55,7 +63,7 @@ function prepareGuide() {
   const rows = [
     ['Custom artwork', 'Your first generated page each day is included. Extra generations cost ' + tokenLabel(rates.extraCreation) + ' each.'],
     ['Greeting cards', tokenLabel(rates.greetingCard) + ' each'],
-    ['Coloring books', tokenLabel(rates.bookPage) + ' per page. Save ' + rates.bookDiscount + '% when you rent a whole book.'],
+    ['Coloring books', tokenLabel(rates.bookPage) + ' per coloring page. Save ' + rates.bookDiscount + '% when you rent a whole book.'],
     ['Special palettes', 'Coming soon. Token prices to be announced.'],
     ['Weekly episodes', 'Look for new story pages each week when episodes launch.'],
     ['Community & rewards', 'Track your stats and earn trading cards through achievements. Community activities and token milestones are coming soon. Cards can’t be bought.'],
@@ -83,7 +91,7 @@ function prepareGuide() {
   });
 }
 
-export function createExchange({ getOwner, cloud, navigate }) {
+export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
   const panel = get('exchange-panel');
   const balance = get('token-balance');
   const opener = get('exchange-open');
@@ -102,6 +110,17 @@ export function createExchange({ getOwner, cloud, navigate }) {
   const resetDate = new Intl.DateTimeFormat('en-US', {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
+  const unlocks = createUnlocks({
+    getOwner, cloud, refresh,
+    receive(wallet) {
+      revision++;
+      render(wallet);
+      void refreshProgress();
+    },
+  });
+  const neon = unlocks.neon;
+  const supplies = createSupplies({ openNeon: () => neon.open() });
+  neon.subscribe(() => supplies.setNeonOwned(neon.owned()));
   prepareOffers();
   prepareGuide();
 
@@ -120,6 +139,7 @@ export function createExchange({ getOwner, cloud, navigate }) {
 
   function render(status, unavailable = false) {
     plan = status?.plan;
+    unlocks.sync(status);
     const text = status ? tokenLabel(status.balance_quarters / 4) : unavailable ? '🪙 Unavailable' : '🪙 —';
     balance.textContent = get('exchange-balance').textContent = text;
     balance.setAttribute('aria-label', status ? number(status.balance_quarters / 4) + ' tokens. Open Exchange' : 'Open Exchange');
@@ -137,9 +157,10 @@ export function createExchange({ getOwner, cloud, navigate }) {
     if (destination === 'exchange') wheel.render(status);
 
     clearTimeout(expirationTimer);
-    if (status && ['profile', 'exchange'].includes(destination)) {
+    if (status && destination) {
       // Long months exceed the maximum reliable browser timeout. Recheck in a day at most.
-      const delay = Date.parse(status.expires_at) - Date.now() + 500;
+      const expiry = Math.min(Date.parse(status.expires_at), Date.parse(status.paid_until) || Infinity);
+      const delay = expiry - Date.now() + 500;
       expirationTimer = setTimeout(refresh, Math.min(86400000, Math.max(delay, 60000)));
     }
   }
@@ -174,7 +195,7 @@ export function createExchange({ getOwner, cloud, navigate }) {
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ['profile', 'exchange'].includes(destination)) void refresh();
+    if (!document.hidden && ['profile', 'exchange', 'draw', 'explore', 'home', 'artist'].includes(destination)) void refresh();
   });
   get('exchange-retry').addEventListener('click', refresh);
   for (const button of [balance, royal, opener]) {
@@ -190,22 +211,26 @@ export function createExchange({ getOwner, cloud, navigate }) {
   });
 
   return {
-    star,
+    star, neon,
     visit(next) {
+      if (next !== destination) unlocks.close();
       if (destination === 'exchange' && next !== 'exchange') {
         wheel.leave();
+        supplies.close();
         if (dialog.open) dialog.close();
         if (promotions.open) promotions.close();
       }
       destination = next;
       clearTimeout(expirationTimer);
-      if (['exchange', 'profile', 'home', 'artist'].includes(destination)) void refresh();
+      if (['exchange', 'profile', 'home', 'artist', 'draw', 'explore'].includes(destination)) void refresh();
     },
     reset() {
       revision++;
       clearTimeout(expirationTimer);
       pendingSpin = destination = origin = undefined;
       wheel.reset();
+      unlocks.reset();
+      supplies.close();
       wildCard.reset();
       if (promotions.open) promotions.close();
       if (dialog.open) dialog.close();

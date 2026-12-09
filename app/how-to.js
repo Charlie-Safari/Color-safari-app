@@ -1,12 +1,15 @@
 import { pointsRules as points } from './levels.js';
-import { rates } from './pricing.js';
+import { offers, rates } from './pricing.js';
+
+const plus = offers['cs-plus'];
+const basic = offers.explorer;
 
 // Keep the guide available on the same screen, including during guest signup.
 const topics = [
   {
     id: 'general', name: 'General', color: '#f47762', art: 'disco-detective.png',
     entries: [
-      ['Make an account', 'Choose Get started. Turn the age dial or use the arrows, then tap Let’s go! Check the number with Disco Giraffe. Choose Correct to continue or Change it to try again.'],
+      ['Make an account', 'Choose Get started. Turn the age dial or use the arrows, then tap Let’s go! Check the number with Gary the Disco Giraffe. Choose Correct to continue or Change it to try again.'],
       ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, check OK, continue and tap Let’s go! Opening the agreement is optional.'],
       ['Try a page first', 'Choose Explore as a guest, open Draw and pick a page. Tap Save progress to log in or create an account while your drawing stays open.'],
       ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → My artwork. On a shared device, sign out in Profile settings before you leave.'],
@@ -24,17 +27,21 @@ const topics = [
         [points.reaction, 'React to a post'],
       ]],
       ['Once per page', 'Saving, posting, marking finished and reaching 100% each earn points once per page. Blank Canvas counts as one page. Reactions count once per post.'],
-      ['Follows and spending', `Your first follow for each collection earns ${points.follow} points. When checkout opens, each regular token spent on art will earn ${points.token} points. The points have no cash or purchase value.`],
+      ['Follows and spending', `Your first follow for each collection earns ${points.follow} points. Each regular token spent on art earns ${points.token} points. The points have no cash or purchase value.`],
       ['Use a Wild card 🃏', 'Look for an access code inside participating Color Safari coloring books purchased on Amazon. Tap 🃏 in Exchange to open Wild card in Profile settings. Enter your code, then tap 🃏 to claim your reward. Each code works once per account. Some have a limited number of uses across all artists.'],
       ['Spin for tokens', `Open Profile → Exchange. Accounts start with ${rates.signup} welcome tokens. Spin once a week for 1–5 regular tokens, up to 20 a month. Collect and × both keep the prize. The wheel resets every Monday at 00:00 UTC.`],
       ['Check your balance', 'Regular tokens expire at the start of each month in UTC. Royal Coins carry over. Your level points stay with you. Exchange shows your next reset in local time.'],
+      ['Unlock Neon', `Choose Neon under Brush packs or next to Highlight in Draw. Spend ${rates.neonTokens} tokens or ${rates.neonRoyals} Royal Coin once. Your brush stays unlocked on this account.`],
+      ['One month of CS+', `Spend ${plus.royalMonthCost} Royal Coins in Monthly plans. Get ${plus.tokens} regular tokens and ${plus.royalCoins} Royal Coin right away, a gold star and better odds of spinning 3–5 tokens. Regular tokens still reset at the start of the month. CS+ lasts one month from activation and never renews automatically.`],
+      ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month and one creation each from text and photos per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. These creative benefits and USD checkout are coming soon.`],
+      ['Shop for supplies', 'Open New, Popular or All under Color palettes. Tap Autumn or Christmas to see a preview. Both palettes and the canvas and paper packs are coming soon.'],
       ['Rent or own', 'Checkout is coming soon. Regular tokens will rent eligible pages for one month of drawing, printing and PDF downloads. Keep the PDFs you download. Royal Coins will buy lifetime access to select pages.'],
     ],
   },
   {
     id: 'create', name: 'Create page', color: '#8c71c7', art: 'create-teleporter.svg',
     entries: [
-      ['Try the preview', 'Type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
+      ['Try the preview', 'Type an idea and tap Abracadabra. After Gary dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
       ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → User Creations to see it again. Tap the thumbnail to open it.'],
       ['Look for the save note', 'For guests and artists under 13, the sample lasts for this visit. Other signed-in artists can return to their named samples on another device.'],
       ['Coming soon', 'Generating your own pages from text or photos, adding tags to these pages and coloring your creations are planned.'],
@@ -53,15 +60,17 @@ const topics = [
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
+      ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
       ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
       ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
-      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. The framed preview lets you print, download or email a copy before deciding whether to post.'],
+      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. Posting requires 100% coloring. Choose Save to drafts or Keep working on it if there’s more to color.'],
     ],
   },
   {
     id: 'read', name: 'Read', color: '#549dd2', art: 'jungle-cover.jpg',
     entries: [
+      ['Page numbers', 'Coloring pages start at 1. Covers and other sheets use Roman numerals like I, II and III. Only coloring pages count toward the book total and rental price.'],
       ['Stories are coming soon', 'Each episode will pick up where the last one ended. Until the first story arrives, open Draw to color the Jungle Safari pages.'],
       ['Follow a story', 'Favorites will show your next scheduled episode and release date. Look for the latest available cover below the upcoming episodes.'],
       ['Find an episode', 'Use Sort by in Trending to browse by date, popularity, difficulty or genre. Open Owned to return to episodes you can read and color.'],
@@ -79,7 +88,8 @@ const topics = [
   {
     id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
     entries: [
-      ['Post a picture', 'In Draw, tap Post to Home feed. Add a title or tags if you like, then choose Post. Home currently shows your own posts. Tap your name to visit your artist page.'],
+      ['Post a picture', 'Reach 100% in Draw and tap Post to Home feed. Add a title or tags if you like and choose Post. Color any remaining white spaces with white. Marking a picture finished is separate.'],
+      ['Update a post', 'Home shows your own posts. Tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
       ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],
       ['Share a copy', 'Tap Share to send a copy of the artwork with your device. Choose where it goes. If your device can’t share directly, you’ll get a download. For more options, tap View artwork and choose Print, Download or Email.'],
     ],
@@ -99,7 +109,7 @@ const topics = [
     entries: [
       ['During signup', 'The User agreement link is optional. Check OK, continue and choose Let’s go! to finish signing up. You can leave the link unopened.'],
       ['What’s available now', 'The public agreement is being prepared. The link shows Coming soon. The checkbox lets you continue through the current signup preview.'],
-      ['Future purchases', 'Checkout is coming soon. The Exchange currently shows previews of the packs and plans. Tapping an offer leaves your balance unchanged.'],
+      ['Future purchases', 'USD checkout is coming soon. You can use your existing balance for Neon and a month of CS+. Check the cost and confirm before spending.'],
     ],
   },
 ];

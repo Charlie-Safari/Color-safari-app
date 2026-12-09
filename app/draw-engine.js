@@ -3,6 +3,9 @@ import { materials, materialMask, markNib, tileSize } from './materials.js';
 
 const eraser = { width: 36, opacity: 1, erase: true };
 const softEraser = { ...eraser, opacity: .45 };
+const neon = { width: 15, opacity: 1 };
+// Keep the diffuse edge inside both the saved ink and the undo rectangle.
+const glowMargin = 32;
 const undoByteLimit = 16 * 1024 * 1024;
 const inkThreshold = 160;
 
@@ -289,7 +292,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   const scratch = createLayer(1, 1);
   let previewInk;
   let texturedInk;
-  let wetInterior;
+  let innerMask;
   const pages = new Map();
   const patterns = new Map();
   let page;
@@ -361,7 +364,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     const tip = { x: point.x, y: point.y, size: stroke.brush.width * pressureScale(point.pressure) };
     if (previous && previous.x === tip.x && previous.y === tip.y && previous.size === tip.size) return;
     const start = previous ?? tip;
-    const margin = Math.max(start.size, tip.size) * .65 + 2;
+    const margin = Math.max(start.size, tip.size) * .65 + 2 + (stroke.brush === neon ? glowMargin : 0);
     const left = Math.max(0, Math.floor(Math.min(start.x, tip.x) - margin));
     const top = Math.max(0, Math.floor(Math.min(start.y, tip.y) - margin));
     const right = Math.min(page.width, Math.ceil(Math.max(start.x, tip.x) + margin));
@@ -373,11 +376,12 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       bounds.bottom = Math.max(bounds.bottom, bottom);
     }
     markNib(scratch.context, stroke.material, previous, tip);
-    if (stroke.material === 'watercolor') {
-      // A smaller footprint tracks the wet interior independently of event
-      // frequency. Only the outside perimeter of a continuous wash dries dark.
-      const innerTip = { ...tip, size: Math.max(1, tip.size * .93 - 2) };
-      markNib(wetInterior.context, 'watercolor', stroke.innerTip, innerTip);
+    if (stroke.hasInterior) {
+      // Track one continuous filament or wet interior regardless of how often
+      // the device reports pointer samples.
+      const size = stroke.brush === neon ? tip.size * .34 : Math.max(1, tip.size * .93 - 2);
+      const innerTip = { ...tip, size };
+      markNib(innerMask.context, stroke.material, stroke.innerTip, innerTip);
       stroke.innerTip = innerTip;
     }
     stroke.last = tip;
@@ -388,8 +392,27 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     return { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   }
 
+  function lightNeon(context, left, top, width, height) {
+    // Sample beyond the dirty rectangle so an earlier bend in the line still
+    // casts light into the area being redrawn. The output is clipped below.
+    const x = Math.max(0, left - glowMargin);
+    const y = Math.max(0, top - glowMargin);
+    const w = Math.min(page.width, left + width + glowMargin) - x;
+    const h = Math.min(page.height, top + height + glowMargin) - y;
+    context.shadowColor = stroke.color;
+    context.shadowBlur = 16;
+    context.drawImage(scratch.canvas, x, y, w, h, x, y, w, h);
+    // A narrow darker rim keeps even a white or pale yellow tube visible on paper.
+    context.shadowColor = stroke.rim;
+    context.shadowBlur = 5;
+    context.drawImage(scratch.canvas, x, y, w, h, x, y, w, h);
+    context.shadowColor = '#fff';
+    context.shadowBlur = 3;
+    context.drawImage(innerMask.canvas, x, y, w, h, x, y, w, h);
+  }
+
   function strokeLayer() {
-    if (!stroke.pattern) return scratch.canvas;
+    if (!stroke.pattern && stroke.brush !== neon) return scratch.canvas;
     if (!texturedInk || texturedInk.canvas.width !== page.width || texturedInk.canvas.height !== page.height) {
       texturedInk = createLayer(page.width, page.height);
     }
@@ -405,16 +428,20 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       context.rect(left, top, width, height);
       context.clip();
       context.clearRect(left, top, width, height);
-      context.drawImage(scratch.canvas, left, top, width, height, left, top, width, height);
-      if (stroke.material === 'watercolor') {
-        context.globalCompositeOperation = 'destination-out';
-        context.globalAlpha = .35;
-        context.drawImage(wetInterior.canvas, left, top, width, height, left, top, width, height);
-        context.globalAlpha = 1;
+      if (stroke.brush === neon) {
+        lightNeon(context, left, top, width, height);
+      } else {
+        context.drawImage(scratch.canvas, left, top, width, height, left, top, width, height);
+        if (stroke.material === 'watercolor') {
+          context.globalCompositeOperation = 'destination-out';
+          context.globalAlpha = .35;
+          context.drawImage(innerMask.canvas, left, top, width, height, left, top, width, height);
+          context.globalAlpha = 1;
+        }
+        context.globalCompositeOperation = 'source-in';
+        context.fillStyle = stroke.pattern;
+        context.fillRect(left, top, width, height);
       }
-      context.globalCompositeOperation = 'source-in';
-      context.fillStyle = stroke.pattern;
-      context.fillRect(left, top, width, height);
       context.restore();
       stroke.dirty = emptyBounds();
     }
@@ -451,8 +478,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       page.coverage.update('ink', page.ink.context.getImageData(left, top, width, height), left, top);
       invalidateInkRegions(page);
       scratch.context.clearRect(left, top, width, height);
-      if (stroke.pattern) texturedInk.context.clearRect(left, top, width, height);
-      if (stroke.material === 'watercolor') wetInterior.context.clearRect(left, top, width, height);
+      if (stroke.pattern || stroke.brush === neon) texturedInk.context.clearRect(left, top, width, height);
+      if (stroke.hasInterior) innerMask.context.clearRect(left, top, width, height);
     }
     stroke = undefined;
     schedule();
@@ -530,14 +557,26 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (material === 'eraser') brush = mode === 'highlight' ? softEraser : eraser;
       else if (!Object.hasOwn(materials, material)) return false;
       else if (mode === 'highlight') brush = { width: brush.highlightWidth, opacity: brush.highlightOpacity };
-      if (material === 'watercolor' &&
-          (!wetInterior || wetInterior.canvas.width !== page.width || wetInterior.canvas.height !== page.height)) {
-        wetInterior = createLayer(page.width, page.height);
-        wetInterior.context.lineCap = 'round';
-        wetInterior.context.lineJoin = 'round';
+      else if (mode === 'neon') {
+        material = 'neon';
+        brush = neon;
       }
-      const pattern = brush.erase ? null : getPattern(color, material);
-      stroke = { brush, material, pattern, ...emptyBounds(), dirty: emptyBounds() };
+      const hasInterior = material === 'watercolor' || brush === neon;
+      if (hasInterior &&
+          (!innerMask || innerMask.canvas.width !== page.width || innerMask.canvas.height !== page.height)) {
+        innerMask = createLayer(page.width, page.height);
+        innerMask.context.lineCap = 'round';
+        innerMask.context.lineJoin = 'round';
+      }
+      const pattern = brush.erase || brush === neon ? null : getPattern(color, material);
+      stroke = { brush, material, pattern, hasInterior, ...emptyBounds(), dirty: emptyBounds() };
+      if (brush === neon) {
+        const channels = colorChannels(color);
+        stroke.color = color;
+        stroke.rim = 'rgb(' + channels.map(channel => Math.round(channel * .55)).join(',') + ')';
+        const core = channels.map(channel => Math.round(channel * .16 + 255 * .84));
+        innerMask.context.fillStyle = innerMask.context.strokeStyle = 'rgb(' + core.join(',') + ')';
+      }
       const context = scratch.context;
       context.lineCap = 'round';
       context.lineJoin = 'round';
@@ -556,7 +595,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     cancelStroke() {
       if (!stroke) return;
       // The committed layers and the single undo entry still hold the pre-stroke image.
-      for (const layer of [scratch, texturedInk, wetInterior]) {
+      for (const layer of [scratch, texturedInk, innerMask]) {
         if (layer) layer.context.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
       }
       stroke = undefined;
@@ -680,7 +719,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       stroke = undefined;
       previewInk = undefined;
       texturedInk = undefined;
-      wetInterior = undefined;
+      innerMask = undefined;
       pages.clear();
       patterns.clear();
       if (frame !== undefined) {

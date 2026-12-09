@@ -50,7 +50,11 @@ test('daily allowances are shared on standard and split by source on CS+', () =>
   }
   assert.equal(generationPrice('cs-plus', 'text', { photo: 3, text: 1 }), 0);
   assert.equal(generationPrice('cs-plus', 'photo', { photo: 1, text: 3 }), 0);
-  assert.equal(generationPrice('explorer', 'photo', { photo: 1 }), 0);
+  for (const source of ['photo', 'text']) {
+    const other = source === 'text' ? 'photo' : 'text';
+    assert.equal(generationPrice('explorer', source, { [source]: 1 }), 4);
+    assert.equal(generationPrice('explorer', source, { [other]: 3 }), 0);
+  }
   assert.equal(generationPrice('explorer', 'photo', { photo: 2 }), 4);
   assert.throws(() => generationPrice('tokens-100', 'photo'), RangeError);
   assert.throws(() => generationPrice('standard', 'text', { text: -1 }), RangeError);
@@ -60,8 +64,10 @@ test('one-time pack, membership benefits and welcome amount', () => {
   const pack = offers['tokens-100'];
   const plus = offers['cs-plus'];
   assert.deepEqual([dollarPrice(pack), pack.tokens, pack.recurring], ['$10.00', 100, false]);
-  assert.deepEqual([dollarPrice(offers.explorer), offers.explorer.tokens, offers.explorer.dailyPhotos], ['$1.99', 25, 2]);
-  assert.deepEqual([dollarPrice(plus), plus.tokens, plus.dailyPhotos, plus.dailyText], ['$9.99', 1500, 2, 2]);
+  assert.deepEqual([dollarPrice(offers.explorer), offers.explorer.tokens, offers.explorer.dailyPhotos], ['$1.99', 20, 1]);
+  assert.deepEqual([dollarPrice(plus), plus.tokens, plus.dailyPhotos, plus.dailyText], ['$9.99', 150, 2, 2]);
+  assert.deepEqual([plus.royalCoins, plus.royalMonthCost], [1, 10]);
+  assert.deepEqual([rates.neonTokens, rates.neonRoyals], [15, 1]);
   assert.ok(plus.extendedPalettes && plus.goldStar && plus.monthlyCardPdfs === 1);
 });
 

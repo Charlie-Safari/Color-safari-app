@@ -1,6 +1,7 @@
 import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
 import { artistLevel, appendCoverage } from './levels.js';
+import { createPostMenu } from './post-menu.js';
 import { feedActions } from './feed-actions.js';
 import { createExchange } from './exchange.js';
 import { appendPagePrice } from './pricing.js';
@@ -12,7 +13,7 @@ import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
 import { createArtistPage } from './artist-page.js';
 import { createArtistSettings } from './artist-settings.js';
-import { createProfileGallery } from './profile-gallery.js';
+import { createProfileGallery, isHomePost } from './profile-gallery.js';
 
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
@@ -37,7 +38,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   let artworkRevision = 0;
   const openedBooks = new Set();
   let draftRequest = 0;
-  const exchange = createExchange({ cloud, getOwner: () => owner, navigate: showPanel });
+  const exchange = createExchange({ cloud, refreshProgress, getOwner: () => owner, navigate: showPanel });
   const guide = createHowTo();
   const badge = document.getElementById('artist-level');
   let activity, level, progressRevision = 0;
@@ -132,6 +133,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     });
   }
   const bookPreview = createBookPreview({
+    neon: exchange.neon,
     getOwner: () => owner,
     onGuestSave,
     saveArtworks: (account, items) => cloud.saveArtworks(account, items),
@@ -237,16 +239,45 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
   }
 
+  const postMenu = createPostMenu({
+    feed, getOwner: () => owner, cloud,
+    onSaved(item, patch) {
+      // A confirmed removal should stay off screen even if the next read fails.
+      artworkRevision++;
+      const card = [...feed.children].find(node => node.dataset.postId === item.id);
+      if (!card) return void refreshArtwork();
+      let focus;
+      if (patch.remove) {
+        focus = (card.nextElementSibling ?? card.previousElementSibling)?.querySelector('.feed-menu-toggle');
+        card.remove();
+        feed.hidden = !feed.childElementCount;
+        emptyFeed.hidden = !feed.hidden;
+        feedStatus.textContent = 'Post deleted. Your picture is still in Profile → My artwork.';
+      } else {
+        const replacement = feedCard({
+          ...item, revision: item.revision + 1,
+          postCaption: patch.caption ?? item.postCaption, postTags: patch.tags ?? item.postTags,
+        });
+        card.replaceWith(replacement);
+        focus = replacement.querySelector('.feed-menu-toggle');
+        feedStatus.textContent = patch.tags ? 'Tags updated.' : 'Caption updated.';
+      }
+      (focus ?? document.getElementById('home-heading')).focus({ preventScroll: true });
+    },
+    onConflict() { void refreshArtwork('post-changed'); },
+  });
+
   function feedCard(item) {
     const card = document.createElement('article');
     const image = document.createElement('img');
     const caption = document.createElement('p');
     const page = artworkLabel(item);
     card.className = 'artwork-card';
+    card.dataset.postId = item.id;
     image.src = item.art;
     image.alt = item.title || page;
     image.loading = 'lazy';
-    caption.textContent = item.title ? item.title + ' · ' + page : page;
+    caption.textContent = page;
     const name = document.createElement('a');
     name.href = artistUrl(item.owner);
     name.dir = 'auto';
@@ -255,10 +286,23 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     name.style.color = accountName.style.color;
     name.textContent = accountName.textContent;
     appendPagePrice(caption, item.bookId, item.page);
-    card.append(name, exchange.star(), image, caption);
-    if (item.tags?.length) {
+    const byline = document.createElement('header');
+    byline.className = 'feed-byline';
+    byline.append(name, exchange.star());
+    postMenu.attach(byline, item);
+    card.append(byline, image);
+    if (item.postCaption) {
+      const text = document.createElement('p');
+      text.className = 'feed-caption';
+      text.dir = 'auto';
+      text.textContent = item.postCaption;
+      card.append(text);
+    }
+    card.append(caption);
+    if (item.postTags?.length) {
       const tags = document.createElement('p');
-      tags.textContent = item.tags.map(tag => '#' + tag).join('  ');
+      tags.className = 'feed-tags';
+      tags.textContent = item.postTags.map(tag => '#' + tag).join('  ');
       card.append(tags);
     }
     const preview = document.createElement('button');
@@ -282,10 +326,12 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       artist.setPreferences(profile);
       gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
       showcase.render(items, profile);
-      feed.replaceChildren(...items.filter(item => item.kind === 'post').map(feedCard));
+      postMenu.collapse();
+      feed.replaceChildren(...items.filter(isHomePost).map(feedCard));
       feed.hidden = !feed.childElementCount;
       emptyFeed.hidden = !feed.hidden;
-      feedStatus.textContent = action === 'post' ? 'Posted to Home.' : '';
+      feedStatus.textContent = action === 'post' ? 'Posted to Home.' :
+        action === 'post-changed' ? 'This post changed on another device. Home is up to date.' : '';
     } catch {
       if (revision !== artworkRevision) return;
       gallery.failed();
@@ -303,6 +349,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     }
     if (destination === 'artist') showcase.identity();
+    if (destination !== 'home') postMenu.reset();
     exchange.visit(destination);
     creations.visit(destination);
     pageOpener = undefined;
@@ -352,6 +399,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     activity = level = undefined;
     badge.hidden = true;
     badge.textContent = '';
+    postMenu.reset();
     exchange.reset();
     showcase.reset();
     creations.reset();

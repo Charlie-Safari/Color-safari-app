@@ -1,3 +1,4 @@
+import { coloringPageNumber } from './book-numbering.js';
 import { appendPagePrice, bookQuote } from './pricing.js';
 import { collections, ownedPages } from './coloring-pages.js';
 import { artistStats } from './profile-gallery.js';
@@ -77,6 +78,8 @@ function cardCarousel() {
 function library(openPage) {
   const dialog = get('showcase-book');
   const status = dialog.querySelector('p');
+  const coverCaption = document.createElement('small');
+  dialog.querySelector('img').before(coverCaption);
   const buy = dialog.querySelector('.primary');
   buy.addEventListener('click', () => { status.textContent = 'Coming soon! Rent for one month with tokens or buy lifetime access with Royal Coins.'; });
   dialog.querySelector('.secondary').addEventListener('click', () => dialog.close());
@@ -91,6 +94,9 @@ function library(openPage) {
         event.preventDefault();
         get('showcase-book-title').textContent = book.title;
         dialog.querySelector('img').src = book.cover;
+        const cover = book.sheets?.find(sheet => sheet.colorable === false && sheet.image === book.cover);
+        coverCaption.textContent = cover ? cover.title + ' · ' + cover.pageNumber : '';
+        coverCaption.hidden = !cover;
         get('showcase-book-quote').textContent = bookQuote(book);
         status.textContent = '';
         dialog.showModal();
@@ -108,7 +114,7 @@ function library(openPage) {
       image.alt = '';
       image.loading = 'lazy';
       link.href = '?color=' + encodeURIComponent(page.slug);
-      link.append(image, page.title);
+      link.append(image, 'Page ' + coloringPageNumber(book, index) + ' · ' + page.title);
       appendPagePrice(link, bookId, index);
       link.setAttribute('aria-haspopup', 'dialog');
       link.addEventListener('click', event => {

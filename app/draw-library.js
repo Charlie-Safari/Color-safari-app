@@ -1,3 +1,4 @@
+import { coloringPageCount, coloringPageNumber } from './book-numbering.js';
 import { appendCoverage } from './levels.js';
 import { appendPagePrice } from './pricing.js';
 import { collections, defaultBookId, ownedPages } from './coloring-pages.js';
@@ -29,7 +30,10 @@ function bookHeading(book) {
     if (title.childElementCount) title.append(' ');
     title.append(span);
   }
-  header.append(title);
+  const details = element('div');
+  details.append(title);
+  if (book.kind === 'book') details.append(element('small', '', coloringPageCount(book)));
+  header.append(details);
   return header;
 }
 
@@ -67,7 +71,7 @@ export function renderDrawPages() {
       choice.setAttribute('aria-haspopup', 'dialog');
       choice.append(thumbnail(page.thumbnail || page.image, page.width, page.height));
       const info = element('small');
-      if (book.kind === 'book') info.append('Page ' + (index + 1), element('span', 'page-owned', 'Owned'));
+      if (book.kind === 'book') info.append('Page ' + coloringPageNumber(book, index), element('span', 'page-owned', 'Owned'));
       appendPagePrice(info, bookId, index);
       choice.append(info);
       choice.append(page.title);
@@ -85,7 +89,8 @@ export function currentProjects({ openDraft, resume }) {
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
   function project(item, active) {
-    const page = collections[item.bookId ?? defaultBookId].pages[item.page];
+    const book = collections[item.bookId ?? defaultBookId];
+    const page = book.pages[item.page];
     const title = item.title || (item.bookId === 'blank-canvas' ? 'Original drawing' : page.title);
     const button = element('button', 'project-tile');
     button.type = 'button';
@@ -93,6 +98,7 @@ export function currentProjects({ openDraft, resume }) {
     const name = element('strong', '', title);
     name.dir = 'auto';
     const info = element('small', '', active ? 'Resume' : date.format(item.updated));
+    if (book.kind === 'book') info.append(' · Page ' + coloringPageNumber(book, item.page));
     appendPagePrice(info, item.bookId, item.page);
     appendCoverage(info, item);
     button.append(thumbnail(item.art || page.image, page.width, page.height), name, info);

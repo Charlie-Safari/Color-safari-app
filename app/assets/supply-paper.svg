@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="weave" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 2H5M2 0V5" stroke="#ae8b60" stroke-width=".6" opacity=".43"/>
+    </pattern>
+    <linearGradient id="sheet" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f5e4b7"/></linearGradient>
+  </defs>
+  <g stroke="#72613d" stroke-width="2.2">
+    <rect x="38" y="29" width="122" height="88" rx="4" transform="rotate(-11 99 73)" fill="#6ac1af"/>
+    <rect x="39" y="22" width="125" height="90" rx="4" fill="#e79e66"/>
+    <rect x="40" y="19" width="125" height="89" rx="3" fill="#ffd785"/>
+    <g transform="rotate(8 95 62)">
+      <path d="M40 15H165V86L140 107H40Z" fill="url(#sheet)"/>
+      <path d="M40 15H165V86L140 107H40Z" fill="url(#weave)" stroke="none"/>
+      <path d="M137 107Q137 89 130 79Q147 87 165 86L140 107Z" fill="#cda170" stroke="none" opacity=".4"/>
+      <path d="M140 107Q146 96 139 81Q152 87 165 86Q156 102 140 107Z" fill="#fffef4"/>
+      <g fill="#9e7045" stroke="none" transform="translate(100 58) rotate(-20)">
+        <path d="M-17 10C-17 6-6-6 0-6C7-6 17 6 17 10C17 21 7 16 1 16C-7 16-17 22-17 10Z"/>
+        <ellipse cx="-17" cy="-7" rx="4.6" ry="6.7"/><ellipse cx="-6" cy="-15" rx="4.6" ry="7"/>
+        <ellipse cx="6" cy="-15" rx="4.6" ry="7"/><ellipse cx="17" cy="-7" rx="4.6" ry="6.7"/>
+      </g>
+      <path d="M47 28H56M47 34H59M47 40H53M132 26H151" stroke="#a58d5c" stroke-width="1.4"/>
+    </g>
+    <path d="M49 4L77 8L71 32L44 27Z" fill="#94cfd1" stroke="#4a8a86" stroke-width="1.5" opacity=".88"/>
+    <path d="M49 16L60 7M47 24L66 9M55 28L74 12M63 29L73 21" stroke="#cfebdf" stroke-width="2"/>
+  </g>
+  <path d="M28 21L19 11M21 30L10 28M174 104L184 111M177 96L189 98" stroke="#af6d32" stroke-width="3"/>
+</svg>

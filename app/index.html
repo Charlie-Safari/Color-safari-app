@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="full-screen.css">
   <link rel="stylesheet" href="drawing-guides.css">
   <link rel="stylesheet" href="exchange.css">
+  <link rel="stylesheet" href="supplies.css">
+  <link rel="stylesheet" href="exchange-unlocks.css">
   <link rel="stylesheet" href="weekly-wheel.css">
   <link rel="stylesheet" href="drawing-prices.css">
   <link rel="stylesheet" href="coverage.css">
@@ -34,7 +36,23 @@
   <link rel="stylesheet" href="how-to.css">
 </head>
 <body>
-  <main id="entrance-view" class="entrance">
+  <!-- Already open at first paint, before the app or a saved session is ready. -->
+  <dialog id="signup-loading" class="signup-loading" aria-labelledby="signup-loading-status" open>
+    <div class="gerry-stage">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="assets/giraffe-disco.png">
+        <img id="signup-loading-art" src="assets/giraffe-disco.gif" width="160" height="120" alt="" fetchpriority="high">
+      </picture>
+      <p id="signup-loading-status" role="status">Gary’s getting your safari ready…</p>
+      <button id="gary-sound" type="button" class="gary-sound" aria-pressed="false">🔇 Tap for music</button>
+      <a class="launch-retry" href="">Taking a while? Reload Color Safari</a>
+      <noscript>
+        <style>.gerry-stage > :not(noscript) { display: none; }</style>
+        <p>Enable JavaScript to open Color Safari.</p>
+      </noscript>
+    </div>
+  </dialog>
+  <main id="entrance-view" class="entrance" hidden>
     <section class="brand" aria-label="Color Safari">
       <button id="entrance-home" type="button" class="logo-button brand-home" aria-label="Color Safari start page" aria-controls="landing-view">
         <img src="assets/logo.png" width="1254" height="1254" alt="">
@@ -152,7 +170,6 @@
       </div>
 
       <p id="auth-status" class="field-note" role="status"></p>
-      <noscript><p class="field-note">Enable JavaScript to log in.</p></noscript>
       <footer>colorsafari.app</footer>
     </section>
   </main>
@@ -168,7 +185,7 @@
     </section>
   </dialog>
   <dialog id="age-check" aria-labelledby="age-check-title">
-    <img width="240" height="240" alt="Disco Giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
+    <img width="240" height="240" alt="Gary the Disco Giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
     <div>
       <h2 id="age-check-title"><span id="age-check-number"></span> Is this correct?</h2>
       <div class="age-check-actions">
@@ -182,10 +199,6 @@
     <h2 id="signup-agreement-title">Coming soon</h2>
     <p>Color Safari’s user agreement is being prepared.</p>
     <form method="dialog"><button class="primary">Close</button></form>
-  </dialog>
-  <dialog id="signup-loading" class="signup-loading" aria-labelledby="signup-loading-status">
-    <img id="signup-loading-art" width="160" height="120" alt="" decoding="async">
-    <p id="signup-loading-status" role="status">Getting your safari ready…</p>
   </dialog>
   <section id="logo-intro" class="logo-intro" aria-label="Color Safari opening animation" hidden>
     <img src="assets/logo.png" width="1254" height="1254" alt="" data-intro-logo hidden>
@@ -265,7 +278,7 @@
         </div>
         <div id="create-loading" hidden>
           <img width="320" height="240" alt="">
-          <p role="status" tabindex="-1">Getting your sample ready…</p>
+          <p role="status" tabindex="-1">Gary’s getting your sample ready…</p>
         </div>
         <div id="create-result" hidden>
           <div class="create-print">
@@ -507,9 +520,10 @@
           </table>
           <p>You can win up to 20 tokens per calendar month. We reserve at least one for each remaining weekly spin. If a prize exceeds this week’s limit, you win the limit.</p>
         </details>
+        <div id="exchange-supplies"></div>
         <section aria-labelledby="exchange-packs-title">
           <h2 id="exchange-packs-title">One-time packs</h2>
-          <p class="exchange-note">Prices in USD. Checkout and subscriptions are coming soon.</p>
+          <p class="exchange-note">USD checkout is coming soon. You can already use your balance for Neon or a month of CS+.</p>
           <div class="exchange-packs">
             <article class="exchange-pack">
               <img src="assets/safari-tokens.svg" width="320" height="225" alt="">
@@ -538,7 +552,7 @@
                 <div><h3></h3><p class="exchange-price"></p></div>
               </header>
               <ul></ul>
-              <button type="button" class="secondary exchange-buy" aria-haspopup="dialog">Choose Explorer Basic</button>
+              <button type="button" class="secondary exchange-buy" aria-haspopup="dialog">Explorer Basic · Coming soon</button>
             </article>
             <article class="exchange-plan" data-offer="cs-plus">
               <header>
@@ -546,7 +560,9 @@
                 <div><h3></h3><p class="exchange-price"></p></div>
               </header>
               <ul></ul>
-              <button type="button" class="primary exchange-buy" aria-haspopup="dialog">Choose CS+</button>
+              <button type="button" class="primary exchange-buy" aria-haspopup="dialog">CS+ in USD · Coming soon</button>
+              <button type="button" id="redeem-plus" aria-haspopup="dialog">1 month for 10 Royal Coins</button>
+              <small id="plus-active" hidden></small>
             </article>
           </div>
         </section>
@@ -567,8 +583,9 @@
           <dl id="exchange-rates"></dl>
           <details class="book-estimate">
             <summary>Calculate a whole-book price</summary>
-            <label for="exchange-pages">Number of pages</label>
-            <input type="number" id="exchange-pages" placeholder="Page count" min="1" step="1" inputmode="numeric">
+            <p>Only coloring pages count. Skip the sheets marked with Roman numerals.</p>
+            <label for="exchange-pages">Number of coloring pages</label>
+            <input type="number" id="exchange-pages" placeholder="Coloring pages only" min="1" step="1" inputmode="numeric">
             <output for="exchange-pages" id="exchange-total"></output>
           </details>
         </section>
@@ -867,6 +884,7 @@
                 <button type="button" data-studio-mode="fill" aria-pressed="true">Fill</button>
                 <button type="button" data-studio-mode="draw" aria-pressed="false">Draw</button>
                 <button type="button" data-studio-mode="highlight" aria-pressed="false">Highlight</button>
+                <button type="button" data-studio-mode="neon" aria-pressed="false">Neon</button>
               </div>
             </div>
           </details>
@@ -989,11 +1007,18 @@
           <button type="button" id="art-download" class="secondary">Download</button>
           <button type="button" id="art-email" class="secondary">Email</button>
         </div>
-        <p id="studio-post-status" role="status"></p>
-        <div class="studio-dialog-actions">
-          <button type="button" id="studio-post-edit" class="secondary">Edit</button>
-          <button type="button" id="studio-save-draft" class="secondary">Save progress</button>
-          <button type="button" id="studio-post-send" class="primary">Post</button>
+        <div id="studio-post-actions">
+          <div id="studio-post-incomplete" hidden>
+            <img src="assets/disco-detective.png" alt="" width="62" height="62" loading="lazy">
+            <p><strong>Oh no, there’s still some left to color!</strong> You can post when you reach 100%.</p>
+          </div>
+          <p id="studio-post-status" role="status"></p>
+          <div class="studio-dialog-actions">
+            <button type="button" id="studio-post-edit" class="secondary">Edit</button>
+            <button type="button" id="studio-save-draft" class="secondary">Save progress</button>
+            <button type="button" id="studio-post-continue" class="primary" hidden>Keep working on it</button>
+            <button type="button" id="studio-post-send" class="primary">Post</button>
+          </div>
         </div>
       </footer>
     </div>

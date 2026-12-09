@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195 66" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="sketch" d="M13 49L22 12M14 18C57 -3 55 34 20 33M57 25C38 21 35 51 49 46C61 42 63 24 55 25M71 26L63 59M69 37C82 14 93 27 83 40Q76 51 68 43M97 26C83 58 101 50 111 26Q104 50 113 44M119 42C128 38 142 5 133 8Q126 9 119 41Q118 52 132 41M155 28C147 16 125 49 140 46Q148 44 156 26Q148 47 158 43M168 26L163 46Q171 22 184 25"/>
+  </defs>
+  <g transform="rotate(-2 93 31)">
+    <use href="#sketch" stroke="#4b4d52" stroke-width="4.7"/>
+    <use href="#sketch" stroke="#767a80" stroke-width="1.1" transform="translate(-2.6 1.1)" stroke-dasharray="30 4 4 2 25 3 7 2"/>
+    <use href="#sketch" stroke="#383746" stroke-width=".8" transform="translate(2.7 -1)" stroke-dasharray="8 3 10 2"/>
+    <use href="#sketch" stroke="#ede9db" stroke-width="2.2" stroke-dasharray=".35 2.5 1 2.5 .5 1.2" opacity=".52"/>
+    <path d="M11 54Q38 51 54 52M75 54L172 52M76 57L145 54M78 52L185 51M11 56L47 53" stroke="#676771" stroke-width="1.25"/>
+    <path d="M6 14L25 9M13 25L26 24M171 20L174 12M178 21L187 15" stroke="#595a5e" stroke-width="1.8"/>
+  </g>
+</svg>

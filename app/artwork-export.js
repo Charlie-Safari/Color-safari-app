@@ -1,7 +1,11 @@
+import { coloringPageNumber } from './book-numbering.js';
+import { collections, defaultBookId } from './coloring-pages.js';
+
 function exportPicture(item) {
   const prefix = /^data:(image\/(?:jpeg|png));base64,/i.exec(item?.art ?? '');
   if (!prefix) throw new Error('Artwork unavailable');
-  const title = item.title?.trim() || `Color Safari Page ${item.page + 1}`;
+  const book = collections[item.bookId ?? defaultBookId];
+  const title = item.title?.trim() || `Color Safari Page ${coloringPageNumber(book, item.page)}`;
   const base = title.normalize('NFKD').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'Color-Safari-artwork';
   const type = prefix[1].toLowerCase();
   const extension = type === 'image/png' ? 'png' : 'jpg';

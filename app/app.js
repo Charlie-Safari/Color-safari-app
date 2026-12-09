@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { createGaryMusic } from './gary-music.js';
 import { hasLegacyAccounts, verifyLegacyAccount } from './device-accounts.js';
 import { createCloudArtwork } from './cloud-artwork.js';
 import { usernameEmail } from './username-identity.js';
@@ -32,8 +33,29 @@ const exploreAsGuest = $('explore-as-guest');
 const signoutButton = $('signout');
 const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
-const signupLoading = $('signup-loading');
-const signupLoadingArt = $('signup-loading-art');
+const gerry = $('signup-loading');
+const music = createGaryMusic();
+const soundButton = $('gary-sound');
+let soundEnabled = true;
+function startGaryMusic() {
+  const playing = soundEnabled && music.start();
+  soundButton.textContent = playing ? '🔊 Sound on' : '🔇 Tap for music';
+  soundButton.setAttribute('aria-pressed', String(Boolean(playing)));
+}
+soundButton.addEventListener('click', () => {
+  if (soundButton.getAttribute('aria-pressed') === 'true') {
+    soundEnabled = false;
+    music.stop();
+    soundButton.textContent = '🔇 Sound off';
+    soundButton.setAttribute('aria-pressed', 'false');
+  } else {
+    soundEnabled = true;
+    startGaryMusic();
+  }
+});
+startGaryMusic();
+const loadingDuration = 5000;
+const initialLoading = new Promise(resolve => window.setTimeout(resolve, loadingDuration));
 const config = __SUPABASE_CONFIG__;
 const client = config && window.isSecureContext ? createClient(config.url, config.publishableKey, {
   auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true },
@@ -54,8 +76,6 @@ let signoutRevision = 0;
 let emailLogin = false;
 let currentUser;
 let legacyAvailable = false;
-let signupLoadingTimer;
-let welcomePlaying = false;
 let pendingGuestSave;
 let recoveryUserId;
 const account = createAccountSettings({
@@ -104,31 +124,25 @@ guestSave.addEventListener('cancel', event => {
   if (!busy) closeGuestSave();
 });
 
-function prepareGiraffe() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  signupLoadingArt.src = reducedMotion ? 'assets/giraffe-disco.png' : 'assets/giraffe-disco.gif';
+function finishLaunch() {
+  // Workspace includes the intro, artist links and guest coloring links.
+  if (!workspace.isOpen()) entrance.hidden = false;
+  music.stop();
+  gerry.close();
 }
 
-function startSignupLoading() {
-  signupLoadingTimer = window.setTimeout(() => {
-    prepareGiraffe();
-    signupLoading.showModal();
-  }, 250);
-}
-
-function stopSignupLoading() {
-  window.clearTimeout(signupLoadingTimer);
-  if (signupLoading.open) signupLoading.close();
-}
-
-async function playWelcome() {
-  welcomePlaying = true;
+async function withAccountLoader(operation) {
+  gerry.showModal();
+  startGaryMusic();
   try {
-    signupLoading.showModal();
-    await new Promise(resolve => window.setTimeout(resolve, 7000));
+    const [result] = await Promise.all([
+      operation(),
+      new Promise(resolve => window.setTimeout(resolve, loadingDuration)),
+    ]);
+    return result;
   } finally {
-    welcomePlaying = false;
-    stopSignupLoading();
+    music.stop();
+    gerry.close();
   }
 }
 
@@ -330,12 +344,13 @@ const signup = createSignup({
     const revision = signoutRevision;
     setBusy(true);
     showStatus('Creating your account…');
-    prepareGiraffe();
     try {
-      await registerUsername(credentials);
-      const user = await signIn(credentials.username, credentials.password);
-      showStatus();
-      await playWelcome();
+      const user = await withAccountLoader(async () => {
+        await registerUsername(credentials);
+        const artist = await signIn(credentials.username, credentials.password);
+        showStatus();
+        return artist;
+      });
       if (revision === signoutRevision) openWorkspace(user, { focus: true });
     } catch (error) {
       showStatus(signupError(error), true);
@@ -356,7 +371,7 @@ loginForm.addEventListener('submit', async event => {
   showStatus('Logging in…');
   try {
     const identity = emailField.value.trim();
-    const user = await signIn(identity, passwordField.value, withEmail);
+    const user = await withAccountLoader(() => signIn(identity, passwordField.value, withEmail));
     if (revision === signoutRevision) openWorkspace(user, { animate: withEmail, focus: true });
     showStatus();
   } catch (error) {
@@ -435,7 +450,6 @@ async function restoreSession() {
   const isAuthCallback = Boolean(auth) && (callbackUrl.searchParams.has('code') || callbackUrl.searchParams.has('error_code'));
   let emailSessionFailed = false;
   showStatus('Checking your session…');
-  if (isAuthCallback) startSignupLoading();
   try {
     if (auth) {
       try {
@@ -444,7 +458,6 @@ async function restoreSession() {
         if (data.session) {
           const user = await verifiedUser(auth);
           if (revision === signoutRevision) {
-            stopSignupLoading();
             const recovering = recoveryUserId === user.id;
             openInitialWorkspace(user, isAuthCallback && !recovering);
             if (recovering) {
@@ -469,14 +482,15 @@ async function restoreSession() {
   } catch {
     showStatus('We couldn’t restore your session. Please log in again.', true);
   } finally {
+    await initialLoading;
+    finishLaunch();
+    setBusy(false);
     if (isAuthCallback) {
-      stopSignupLoading();
       for (const key of ['code', 'error', 'error_code', 'error_description']) {
         callbackUrl.searchParams.delete(key);
       }
       window.history.replaceState(null, '', callbackUrl);
     }
-    setBusy(false);
   }
 }
 
@@ -494,9 +508,7 @@ loginModeToggle.addEventListener('click', () => {
 });
 loginApple.addEventListener('click', () => showStatus('Apple sign-in is coming soon.'));
 loginGoogle.addEventListener('click', () => showStatus('Google sign-in is coming soon.'));
-signupLoading.addEventListener('cancel', event => {
-  if (welcomePlaying) event.preventDefault();
-});
+gerry.addEventListener('cancel', event => event.preventDefault());
 exploreAsGuest.addEventListener('click', () => {
   if (busy) return;
   openWorkspace(null, { destination: 'explore' });
@@ -506,6 +518,7 @@ exploreAsGuest.addEventListener('click', () => {
 if (!window.isSecureContext) {
   openInitialWorkspace(null);
   showStatus('Open the app on localhost or HTTPS to sign in.', true);
+  void initialLoading.then(finishLaunch);
 } else {
   if (auth) {
     auth.onAuthStateChange((event, session) => {

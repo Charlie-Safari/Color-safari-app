@@ -1,3 +1,4 @@
+import { coloringPageNumber } from './book-numbering.js';
 import { appendPagePrice, bookQuote, pageQuote, pagePrice, tokenBadge } from './pricing.js';
 import { createArtDetails } from './art-details.js';
 import { connectArtworkExports } from './artwork-export.js';
@@ -8,7 +9,7 @@ import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
 import { collections, defaultBookId, artworkLabel, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish }) {
+export function createBookPreview({ saveArtworks, getOwner, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish }) {
   const get = id => document.getElementById(id);
   const studio = get('draw-studio');
   const closeStudio = get('studio-close');
@@ -43,6 +44,9 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   const postArt = get('studio-post-art');
   const postCaption = get('studio-post-caption');
   const postStatus = get('studio-post-status');
+  const postActions = get('studio-post-actions');
+  const incompleteNotice = get('studio-post-incomplete');
+  const keepWorking = get('studio-post-continue');
   const postEdit = get('studio-post-edit');
   const postSend = get('studio-post-send');
   const draftSave = get('studio-save-draft');
@@ -102,9 +106,35 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   const palettes = createStudioPalettes(get('studio-palettes'), { onColor: color => selectColor(color, false) });
   const fullScreen = createFullScreenStudio(studio, {
     onColor: selectColor,
-    onTool(option, value) { current[option] = value; },
+    onTool(option, value) {
+      if (value === 'neon') {
+        if (!neon?.owned()) {
+          const active = session;
+          const owner = getOwner();
+          neon?.open(() => {
+            if (active === session && studio.open && owner === getOwner() && neon.owned()) fullScreen.setMode('neon');
+          });
+          return false;
+        }
+        if (current.brush === 'eraser') fullScreen.setBrush('pen');
+      }
+      if (value === 'eraser' && current.mode === 'neon') fullScreen.setMode('draw');
+      current[option] = value;
+    },
     finishStroke,
   });
+  function updateNeonAccess() {
+    const locked = !neon?.owned();
+    for (const button of studio.querySelectorAll('[data-studio-mode="neon"], [data-mini-mode="neon"]')) {
+      button.classList.toggle('is-locked', locked);
+      button.title = locked ? 'Unlock Neon' : 'Neon';
+      button.setAttribute('aria-label', button.title);
+    }
+    if (locked && current.mode === 'neon') fullScreen.setMode('draw');
+    if (locked && session?.previousTools?.mode === 'neon') session.previousTools.mode = 'draw';
+  }
+  neon?.subscribe(updateNeonAccess);
+  updateNeonAccess();
   const guides = createDrawingGuides(studio, { onColor: selectColor, finishStroke });
   const zoom = createPageZoom(studio.querySelector('.studio-viewport'), {
     canZoom: (trackTouchOrPen = false) => ready && !writing && (trackTouchOrPen || activePointer === undefined),
@@ -128,7 +158,8 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     zoom.updateControls();
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     directSave.disabled = share.disabled || autosaving;
-    postSend.disabled = draftSave.disabled = writing || autosaving;
+    draftSave.disabled = writing || autosaving;
+    postSend.disabled = draftSave.disabled || !canPost();
     exitSave.disabled = writing || !session?.changed.size;
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
@@ -214,7 +245,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     const book = collections[session.bookId];
     const page = ownedPages(book)[index];
     if (page) session.page = index;
-    showTitle(book.pages.length === 1 ? book.pages[0].title : book.title);
+    showTitle(book.kind === 'book' ? book.title : book.pages[0].title);
     draftStatus.textContent = '';
     ready = false;
     previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas';
@@ -222,7 +253,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     pageLabel.querySelector('.token-price')?.remove();
     const price = pagePrice(session.bookId, index);
     if (price != null) pageLabel.append(tokenBadge(price));
-    pageNumber.textContent = `Page ${index + 1}`;
+    pageNumber.textContent = `Page ${coloringPageNumber(book, index)}`;
     paper.hidden = !page;
     tools.hidden = !page;
     locked.hidden = Boolean(page);
@@ -234,7 +265,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
       get('studio-lock-title').textContent = 'The rest of ' + book.title;
       const quote = pageQuote(book, index);
       get('studio-lock-price').textContent = quote || (book.kind === 'book' ? bookQuote(book) : '');
-      get('studio-back-to-page').textContent = 'Back to page ' + (session.page + 1);
+      get('studio-back-to-page').textContent = 'Back to page ' + coloringPageNumber(book, session.page);
       if (document.activeElement === next) get('studio-unlock').focus();
       return;
     }
@@ -373,8 +404,12 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     offer.showModal();
   }
 
+  function canPost() {
+    return composer && !composer.saved && composer.coverage === 100;
+  }
+
   function setComposerBusy(busy) {
-    for (const button of [postClose, postEdit, postSend, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
+    for (const button of [postClose, postEdit, keepWorking, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
     get('art-tags').inert = busy;
   }
 
@@ -395,12 +430,27 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     const label = artworkLabel(item);
     postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
     appendPagePrice(postCaption, item.bookId, item.page);
-    if (Number.isInteger(item.coverage)) postCaption.append(' · ' + item.coverage + '% colored');
-    postArt.alt = item.title || 'Finished artwork from ' + label;
+    if (Number.isInteger(item.coverage)) {
+      const percent = !saved && !item.coverage && engine.coverage().started ? '<1' : item.coverage;
+      postCaption.append(' · ' + percent + '% colored');
+    }
+    postArt.alt = item.title || 'Artwork from ' + label;
     postDialog.classList.toggle('is-saved-artwork', saved);
     postClose.setAttribute('aria-label', saved ? 'Close artwork preview' : 'Back to drawing');
-    for (const button of [postEdit, postSend, draftSave]) button.hidden = saved;
-    postStatus.textContent = saved || getOwner() ? '' : 'Log in to post or save your progress.';
+    const unfinished = !saved && !canPost();
+    const panel = postDialog.querySelector('.art-preview-panel');
+    if (unfinished) {
+      panel.prepend(postActions);
+      postDialog.setAttribute('aria-describedby', 'studio-post-caption studio-post-incomplete');
+    } else {
+      panel.append(postActions);
+      postDialog.removeAttribute('aria-describedby');
+    }
+    incompleteNotice.hidden = keepWorking.hidden = !unfinished;
+    postEdit.hidden = postSend.hidden = !canPost();
+    draftSave.hidden = saved;
+    draftSave.textContent = unfinished ? 'Save to drafts' : 'Save progress';
+    postStatus.textContent = saved || getOwner() ? '' : unfinished ? 'Log in to save your draft.' : 'Log in to post or save your progress.';
     details.load(item, !saved);
     setComposerBusy(false);
     updateControls();
@@ -484,6 +534,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
     const feedback = { auto: autosaveStatus, exit: exitStatus, studio: draftStatus, composer: postStatus }[source];
     const owner = getOwner();
     if (!session || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
+    if (kind === 'post' && (!postDialog.open || !canPost())) return;
     const active = session;
     if (!owner) {
       if (kind === 'draft') {
@@ -632,6 +683,7 @@ export function createBookPreview({ saveArtworks, getOwner, onGuestSave, onArtwo
   });
   share.addEventListener('click', openComposer);
   postClose.addEventListener('click', () => postDialog.close());
+  keepWorking.addEventListener('click', () => postDialog.close());
   postDialog.addEventListener('cancel', event => {
     if (postClose.disabled) event.preventDefault();
   });

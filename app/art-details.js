@@ -1,5 +1,9 @@
 import { collections } from './coloring-pages.js';
 
+export function normalizeTag(raw) {
+  return raw.trim().replace(/^#+/, '').trim().replace(/\s+/gu, ' ');
+}
+
 export function createArtDetails(get, onChange) {
   const title = get('art-title-input');
   const selected = get('art-tags');
@@ -49,7 +53,7 @@ export function createArtDetails(get, onChange) {
   }
 
   function add(raw) {
-    const tag = raw.trim().replace(/^#+/, '').trim().replace(/\s+/gu, ' ');
+    const tag = normalizeTag(raw);
     if (!tag || tag.length > 30) {
       status.textContent = 'Enter a tag between 1 and 30 characters.';
       return;

@@ -56,6 +56,11 @@ function unpack(row, owner) {
     title: row.title ?? '', tags: row.tags ?? [],
     favorite: row.favorite, finishedAt: row.finished_at == null ? null : Number(row.finished_at),
   };
+  if (row.kind === 'post') {
+    item.postCaption = row.post_caption ?? item.title;
+    item.postTags = row.post_tags ?? item.tags;
+    item.removedAt = row.post_removed_at ?? null;
+  }
   if (row.drawing) item.drawing = row.drawing;
   return item;
 }
@@ -78,6 +83,10 @@ export function createCloudArtwork(client) {
     await userId(owner);
     // No owner, date, plan or prize is accepted from the browser.
     const status = await dataOf(client.rpc(spin ? 'safari_spin_wheel' : 'safari_exchange_status'));
+    return validateWallet(status, spin);
+  }
+
+  function validateWallet(status, spin = false) {
     const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
     if (!integer(status?.balance_quarters, 0) || !integer(status.royal_coins, 0) ||
         !['standard', 'explorer', 'cs-plus'].includes(status.plan) ||
@@ -87,6 +96,22 @@ export function createCloudArtwork(client) {
       throw new Error('Invalid Exchange response.');
     }
     return status;
+  }
+
+  // Bind the quote to the artist who opened it, even if another tab signs in.
+  // The database sets every price, award, timestamp and eligibility rule.
+  async function purchase(owner, operation, args = {}) {
+    const id = await userId(owner);
+    const result = await dataOf(client.rpc(operation, { p_owner: id, ...args }));
+    const wallet = validateWallet(result?.wallet);
+    const granted = operation === 'safari_buy_neon' ? wallet.neon_owned === true :
+      wallet.plan !== 'standard' && Number.isFinite(Date.parse(wallet.paid_until));
+    if (!['purchased', 'owned', 'insufficient'].includes(result.status) ||
+        (result.status !== 'insufficient' && !granted) ||
+        (operation === 'safari_redeem_plus' && result.status === 'purchased' && wallet.plan !== 'cs-plus')) {
+      throw new Error('Couldn’t confirm this purchase.');
+    }
+    return result;
   }
 
   async function redeemWildCard(owner, code) {
@@ -107,7 +132,7 @@ export function createCloudArtwork(client) {
     // Seek on the immutable primary key so concurrent saves cannot shift a page.
     let cursor;
     for (;;) {
-      let query = client.from('safari_artworks').select(galleryFields)
+      let query = client.from('safari_artworks').select(galleryFields + ',post_caption,post_tags,post_removed_at')
         .eq('owner_id', id).order('id').limit(pageSize);
       if (cursor) query = query.gt('id', cursor);
       const rows = await dataOf(query);
@@ -142,9 +167,19 @@ export function createCloudArtwork(client) {
   async function saveArtworks(owner, items) {
     const id = await userId(owner);
     if (!items.length) throw new Error('Choose a picture to save.');
+    if (items.some(item => item.kind === 'post' && item.coverage !== 100)) {
+      throw new Error('Reach 100% before posting.');
+    }
     const packed = await Promise.all(items.map(pack));
     const results = await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
+  }
+
+  async function managePost(owner, artworkId, revision, patch) {
+    const id = await userId(owner);
+    await dataOf(client.rpc('safari_manage_post', {
+      p_owner: id, p_id: artworkId, p_revision: revision, p_patch: patch,
+    }));
   }
 
   async function updateArtworkDetails(owner, artworkId, patch) {
@@ -246,8 +281,10 @@ export function createCloudArtwork(client) {
     getAvatar: owner => accountCall(owner, 'safari_my_avatar'),
     saveAvatar: (owner, avatar) => accountCall(owner, 'safari_save_avatar', { p_avatar: avatar }),
     react: (owner, post, reaction) => accountCall(owner, 'safari_react', { p_post: post, p_reaction: reaction }),
-    redeemWildCard,
+    managePost, redeemWildCard,
     exchangeStatus: owner => exchangeRequest(owner, false),
+    buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),
+    redeemPlus: owner => purchase(owner, 'safari_redeem_plus'),
     spinWheel: owner => exchangeRequest(owner, true),
     creationCodesEnabled,
     setCreationCode: (owner, code) => creationCode(owner, 'safari_set_creation_code', code),

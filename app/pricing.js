@@ -7,9 +7,9 @@ export const offers = {
   'royal-1': { title: '1 Royal Coin', cents: 100, royalCoins: 1, recurring: false },
   'royal-10': { title: '10 Royal Coins', cents: 1000, royalCoins: 10, recurring: false },
   'tokens-100': { title: '100 tokens', cents: 1000, tokens: 100, recurring: false },
-  explorer: { title: 'Explorer Basic', cents: 199, tokens: 25, recurring: true,
-    dailyPhotos: 2, dailyText: 1, dailyTotal: 2 },
-  'cs-plus': { title: 'CS+', cents: 999, tokens: 1500, recurring: true,
+  explorer: { title: 'Explorer Basic', cents: 199, tokens: 20, recurring: true,
+    dailyPhotos: 1, dailyText: 1, dailyTotal: 2 },
+  'cs-plus': { title: 'CS+', cents: 999, tokens: 150, royalCoins: 1, royalMonthCost: 10, recurring: true,
     dailyPhotos: 2, dailyText: 2, dailyTotal: 4, monthlyCardPdfs: 1, extendedPalettes: true, goldStar: true, betterWheelOdds: true },
 };
 // Display only. The database chooses the result and enforces monthly limits.
@@ -19,7 +19,7 @@ export const wheelOdds = {
 };
 
 export const rates = {
-  signup: 10, extraCreation: 4, greetingCard: 10, bookPage: 1, bookDiscount: 25,
+  neonTokens: 15, neonRoyals: 1, signup: 10, extraCreation: 4, greetingCard: 10, bookPage: 1, bookDiscount: 25,
 };
 const standard = { dailyPhotos: 1, dailyText: 1, dailyTotal: 1 };
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -35,7 +35,7 @@ export function wholeBookPrice(pageCount) {
 }
 
 export function bookQuote(book) {
-  const cost = book.totalPages ? tokenLabel(wholeBookPrice(book.totalPages)) : tokenLabel(rates.bookPage) + ' per page';
+  const cost = book.totalPages ? tokenLabel(wholeBookPrice(book.totalPages)) : tokenLabel(rates.bookPage) + ' per coloring page';
   return 'One-month rental · ' + cost + ' · ' + rates.bookDiscount + '% off the whole book';
 }
 

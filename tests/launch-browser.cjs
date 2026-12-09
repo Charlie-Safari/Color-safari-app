@@ -1,0 +1,134 @@
+// Offline Playwright check. Run like coverage-browser.cjs with NODE_PATH and CHROMIUM.
+// Pause the module and both session checks independently to catch an entrance flash.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const origin = 'https://color-safari.test';
+const root = path.resolve(__dirname, '../app');
+const mock = `
+function createClient() {
+  const user = { id: 'artist', user_metadata: { username: 'Test artist' } };
+  const gate = () => new Promise(resolve => { window.releaseAccount = resolve; });
+  return {
+    auth: {
+      onAuthStateChange() {},
+      async getSession() { return { data: { session: await gate() ? { user } : null } }; },
+      async getUser() { return { data: { user: await gate() ? user : null } }; },
+      async signInWithPassword() { return await gate() ? {} : { error: { code: 'invalid_credentials' } }; }
+    },
+    from() { throw Error('Offline gallery'); },
+    async rpc() { return { error: { message: 'Offline' } }; }
+  };
+}
+`;
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    page.setDefaultTimeout(9000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const types = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml' };
+    let loadModule;
+    const moduleGate = new Promise(resolve => { loadModule = resolve; });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      const file = url.pathname.slice(1) || 'index.html';
+      const target = path.resolve(root, file);
+      if (url.origin !== origin || !target.startsWith(root + '/')) return route.abort();
+      if (file === 'api/username-signup') return route.fulfill({ status: 200, json: {} });
+      let body = await fs.readFile(target);
+      if (file === 'app.js') {
+        await moduleGate;
+        body = body.toString().replace("import { createClient } from '@supabase/supabase-js';", mock)
+          .replace('__SUPABASE_CONFIG__', '{}').replaceAll('__LOCAL_AGREEMENT_REVIEW__', 'null');
+      }
+      const ext = path.extname(file);
+      await route.fulfill({ body, contentType: types[ext] || 'image/' + ext.slice(1) });
+    });
+    const gerry = page.locator('#signup-loading');
+    const entrance = page.locator('#entrance-view');
+    async function release(value) {
+      await page.waitForFunction(() => typeof window.releaseAccount === 'function');
+      await page.evaluate(result => {
+        const done = window.releaseAccount;
+        delete window.releaseAccount;
+        done(result);
+      }, value);
+    }
+    async function atLaunch(extension) {
+      await gerry.waitFor();
+      await page.waitForFunction(() => document.querySelector('#signup-loading-art')?.naturalWidth > 0);
+      assert.ok((await page.locator('#signup-loading-art').evaluate(img => img.currentSrc)).endsWith('giraffe-disco.' + extension));
+      assert.equal(await entrance.isVisible(), false);
+      assert.equal(await page.locator('#workspace-view').isVisible(), false);
+      assert.ok(await page.evaluate(() => document.elementFromPoint(8, 8).closest('#signup-loading') !== null));
+    }
+    await page.goto(origin, { waitUntil: 'commit' });
+    await atLaunch('gif');
+    if (process.env.LAUNCH_PREVIEW) await page.screenshot({ path: process.env.LAUNCH_PREVIEW });
+    loadModule();
+    await release(true);
+    await atLaunch('gif');
+    await release(true);
+    await page.locator('#home-panel').waitFor();
+    assert.equal(await entrance.isVisible(), false);
+    assert.equal(await gerry.isVisible(), false);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(origin);
+    await atLaunch('png');
+    await release(true);
+    await release(false);
+    await entrance.waitFor();
+    assert.match(await page.locator('#auth-status').innerText(), /log in again/i);
+    await page.click('#login-open');
+    await page.fill('#email', 'Test artist');
+    for (const valid of [false, true]) {
+      await page.fill('#password', 'example only');
+      await page.click('#login-button');
+      await gerry.waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await gerry.isVisible(), true);
+      await release(valid);
+      if (valid) await release(true);
+      await gerry.waitFor({ state: 'hidden' });
+      if (!valid) assert.match(await page.locator('#auth-status').innerText(), /try again/);
+    }
+    await page.locator('#home-panel').waitFor();
+    await page.goto(origin + '/?color=jungle-hide-and-seek');
+    await release(false);
+    await page.locator('#draw-studio').waitFor();
+    assert.equal(await entrance.isVisible(), false);
+    assert.equal(await gerry.isVisible(), false);
+    await page.goto(origin + '/?error_code=expired');
+    await release(false);
+    await page.locator('#login-view').waitFor();
+    assert.equal(await page.locator('#email').getAttribute('type'), 'email');
+    assert.equal(new URL(page.url()).search, '');
+    await page.goto(origin);
+    await release(false);
+    await page.click('#get-started');
+    await page.click('#age-following');
+    await page.click('#age-continue');
+    await page.click('#age-correct');
+    await page.fill('#signup-username', 'Test artist');
+    await page.fill('#signup-password', 'example only');
+    await page.fill('#signup-password-confirm', 'example only');
+    await page.check('#signup-ok');
+    await page.click('#signup-finish');
+    await gerry.waitFor();
+    await release(true);
+    const start = Date.now();
+    await release(true);
+    await page.locator('#home-panel').waitFor({ timeout: 10000 });
+    assert.ok(Date.now() - start >= 4700);
+    assert.equal(await gerry.isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log('PASS first paint, session restore and failure, reduced motion, login, guest page, email callback, signup welcome.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

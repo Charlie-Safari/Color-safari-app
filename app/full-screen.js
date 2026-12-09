@@ -1,6 +1,7 @@
 import { connectSpectrum } from './spectrum.js';
 
 const modeIcons = {
+  neon: '<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
   fill: '<path d="m5 12 7-7 6 6-7 7zM9 3l5 5m4 8c0 1-2 3-2 4a2 2 0 0 0 4 0c0-1-2-3-2-4Z"/>',
   draw: '<path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/>',
   highlight: '<path d="m8 13 8-9 5 5-9 8-2 1-3-3zM7 16l-3 3 2 1 3-3M3 22h16"/>',
@@ -28,7 +29,7 @@ function connectTools(studio, option, onTool) {
     return { button, mini, value };
   });
   function select(selected) {
-    onTool(option, selected.value);
+    if (onTool(option, selected.value) === false) return;
     for (const choice of choices) {
       const pressed = String(choice === selected);
       choice.button.setAttribute('aria-pressed', pressed);
