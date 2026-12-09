@@ -8,14 +8,17 @@
   <title>Color Safari</title>
   <meta name="apple-mobile-web-app-title" content="Color Safari">
   <meta name="application-name" content="Color Safari">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
-  <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon-120x120.png">
-  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png">
-  <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167x167.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v=3">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/icon-48.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=3">
+  <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon-120x120.png?v=3">
+  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png?v=3">
+  <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167x167.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="create.css">
   <link rel="stylesheet" href="studio-palettes.css">
   <link rel="stylesheet" href="mixing-slab.css">
   <link rel="stylesheet" href="full-screen.css">
@@ -200,6 +203,72 @@
         <p id="home-feed-status" class="field-note" role="status"></p>
       </section>
 
+      <section id="create-panel" class="workspace-section" data-panel="create" aria-labelledby="create-heading" hidden>
+        <h1 id="create-heading" class="jungle-wordmark" tabindex="-1" aria-label="Create">
+          <svg viewBox="0 0 60 46" aria-hidden="true">
+            <path d="M47 22Q33 16 29 3m15 27Q27 27 9 32m39 5-12 7" fill="none" stroke="#e7992e" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M12 3Q13 14 22 15 13 16 12 24 10 16 2 15 10 14 12 3Z" fill="#ffc837" stroke="#804726" stroke-width="1.6"/>
+          </svg>
+          <span aria-hidden="true"><i>C</i><i>r</i><i>e</i><i>a</i><i>t</i><i>e</i></span>
+          <svg viewBox="0 0 60 46" aria-hidden="true">
+            <path d="M11 18 23 5M15 27q18-8 34-5M13 35q11 1 19 7" fill="none" stroke="#e7992e" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M43 27q1 8 9 9-7 1-9 9-1-8-9-9 8-1 9-9Z" fill="#ffc837" stroke="#804726" stroke-width="1.6"/>
+          </svg>
+        </h1>
+        <div id="create-start">
+          <p id="create-preview-note"><span class="create-badge">Coming soon!</span> Try a preview with a sample page.</p>
+          <div class="create-idea">
+            <div class="create-notepad">
+              <textarea id="create-prompt" aria-label="Describe a coloring page" aria-describedby="create-preview-note" autocomplete="off" spellcheck="false" maxlength="500" rows="3" placeholder="let your imagination run wild [type&nbsp;here]"></textarea>
+              <img src="assets/create-pencil.svg" width="195" height="128" loading="lazy" alt="">
+            </div>
+            <div class="create-spell">
+              <button type="button" id="create-magic" class="create-target" aria-describedby="create-hint">
+                Abracadabra <span aria-hidden="true">🪄✨</span>
+              </button>
+              <span class="create-bubble" id="create-hint">Generate coloring page</span>
+            </div>
+          </div>
+          <div class="create-or" aria-hidden="true">or</div>
+          <button type="button" id="create-photo" class="create-target" aria-describedby="create-preview-note">
+            <img class="create-beam" src="assets/create-teleporter.svg" width="420" height="270" loading="lazy" alt="">
+            <span class="create-photo-copy">
+              <span class="create-badge">Coming soon!</span>
+              <strong>Turn a photo into a coloring page</strong>
+              <span class="create-upload">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 15V3M7 8l5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>
+                </svg>
+                Upload a photo
+              </span>
+            </span>
+          </button>
+        </div>
+        <div id="create-loading" hidden>
+          <img width="320" height="240" alt="">
+          <p role="status" tabindex="-1">Getting your sample ready…</p>
+        </div>
+        <div id="create-result" hidden>
+          <div class="create-print">
+            <img id="create-diner" width="1536" height="1024" alt="A retro diner with a giant Coming Soon! sign, a milkshake and a vintage car">
+          </div>
+          <div class="create-next">
+            <span class="create-badge">Sample page</span>
+            <h2 tabindex="-1">Give it a title + some tags!</h2>
+            <form id="creation-form" autocomplete="off">
+              <label class="sr-only" for="creation-title">Page title</label>
+              <input id="creation-title" type="text" maxlength="80" placeholder="Give it a title…" dir="auto" required>
+              <button type="button" class="create-field" data-soon>＋ Add tags <small>Coming soon!</small></button>
+              <button type="submit" class="primary" id="creation-add">Add to library</button>
+              <p class="field-note" id="creation-note"></p>
+              <p class="field-note" role="status" id="creation-status"></p>
+            </form>
+            <button type="button" id="create-back">← Back to Create</button>
+          </div>
+        </div>
+        <span class="create-bubble create-notice" role="status" aria-atomic="true"></span>
+      </section>
+
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
         <article class="explore-book" aria-labelledby="jungle-book-title">
@@ -345,8 +414,22 @@
       </section>
 
       <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
-        <h1 id="read-heading" tabindex="-1">Read</h1>
-        <p>Your owned coloring books will appear here.</p>
+        <h1 id="read-heading" tabindex="-1">My library</h1>
+        <section class="creation-shelf" aria-labelledby="creation-shelf-heading">
+          <h2 id="creation-shelf-heading">User Creations</h2>
+          <p class="field-note" id="creation-library-note" role="status"></p>
+          <div id="creation-catalogue"></div>
+          <button type="button" id="creation-new" class="secondary">＋ Create a page</button>
+        </section>
+        <section class="creation-shelf" aria-labelledby="creation-books">
+          <h2 id="creation-books">My books</h2>
+          <p>Your owned coloring books will appear here.</p>
+        </section>
+        <dialog id="creation-viewer" aria-labelledby="creation-page-title">
+          <h2 id="creation-page-title" dir="auto"></h2>
+          <img width="1536" height="1024" alt="Retro diner coloring page with a Coming Soon! sign">
+          <button type="button" class="secondary" autofocus>Back to library</button>
+        </dialog>
       </section>
 
       <section id="profile-panel" class="workspace-section artist-profile" data-panel="profile" aria-labelledby="profile-heading" hidden>
@@ -467,6 +550,12 @@
         <button type="button" class="nav-button" data-destination="home" aria-controls="home-panel" aria-current="page">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 11 8.5-7 8.5 7v8a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
           Home
+        </button>
+        <button type="button" class="nav-button" data-destination="create" aria-controls="create-panel">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 18 11-11 3 3L6 21q-1 1-2 0l-1-1q-1-1 0-2Zm7.5-7.5 3 3M6 3q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Zm13 10q0 3 3 3-3 0-3 3 0-3-3-3 3 0 3-3ZM19 2v4m-2-2h4"/>
+          </svg>
+          Create
         </button>
         <button type="button" class="nav-button" data-destination="explore" aria-controls="explore-panel">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>

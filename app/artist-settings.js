@@ -1,3 +1,5 @@
+import { applyUsernameColor } from './username-color.js';
+
 const animals = { giraffe: '🦒', lion: '🦁', elephant: '🐘', butterfly: '🦋', frog: '🐸', turtle: '🐢' };
 const monthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
@@ -69,7 +71,7 @@ export function createArtistSettings({ onSave }) {
     since.hidden = true;
     accountName.textContent = '';
     accountName.hidden = true;
-    accountName.style.removeProperty('color');
+    applyUsernameColor(accountName, null);
     navAvatar.textContent = get('artist-avatar').textContent = '';
     navAvatar.hidden = true;
     fallbackName = '';
@@ -85,7 +87,7 @@ export function createArtistSettings({ onSave }) {
     // The owner's edits may still be loading. Keep sign out available in the drawer.
     ready = false;
     enableForm();
-    if (/^#[0-9a-f]{6}$/i.test(metadata.username_color)) accountName.style.color = metadata.username_color;
+    applyUsernameColor(accountName, metadata.username_color);
     const since = get('artist-since');
     const joined = Date.parse(user.created_at);
     if (Number.isFinite(joined)) {

@@ -1,3 +1,4 @@
+import { setupCreatePreview } from './create-preview.js';
 import { artworkLabel, collections, findFreePage } from './coloring-pages.js';
 import { createCollectionFollows } from './collection-follows.js';
 import { playIntro } from './intro.js';
@@ -60,6 +61,7 @@ function renderDrawPages() {
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
+  const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel);
   const accountName = document.getElementById('account-name');
   const guestLogin = document.getElementById('guest-login');
   const homeLogo = document.getElementById('workspace-home');
@@ -198,7 +200,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     image.loading = 'lazy';
     caption.textContent = item.title ? item.title + ' · ' + page : page;
     const name = document.createElement('p');
-    name.className = 'username';
+    name.className = accountName.className;
     name.style.color = accountName.style.color;
     name.textContent = accountName.textContent;
     card.append(name, image, caption);
@@ -236,6 +238,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
 
   function showPanel(destination, focus) {
+    creations.visit(destination);
     pageOpener = undefined;
     draftRequest++;
     if (destination === 'profile' && owner) void refreshArtwork();
@@ -273,6 +276,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
 
   function close() {
+    creations.reset();
     cancelIntro();
     collectionDetail.close();
     follows.setOwner();
@@ -300,6 +304,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     guestLogin.hidden = signedIn;
     if (user) artist.setUser(user);
     follows.setOwner(owner);
+    creations.setArtist(owner, user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier);
   }
 
   function open(user, { animate = false, focus = false, provider, linkedPage, destination = 'home' } = {}) {

@@ -1,3 +1,4 @@
+import { applyUsernameColor, usernameColorForHue, usernameGradient } from './username-color.js';
 import { createAgeDial } from './age-dial.js';
 
 const ageTiers = [
@@ -6,25 +7,6 @@ const ageTiers = [
   { maxAge: 17, label: 'Adventurer', key: 'adventurer' },
   { maxAge: Infinity, label: 'Seeker', key: 'seeker' },
 ];
-
-// Use the selected hue at a readable shade on the light backgrounds.
-function usernameColorForHue(hue) {
-  for (let lightness = .45; lightness >= .15; lightness -= .01) {
-    const c = (1 - Math.abs(2 * lightness - 1)) * .85;
-    const x = c * (1 - Math.abs((hue / 60) % 2 - 1));
-    const m = lightness - c / 2;
-    const sector = Math.floor(hue / 60);
-    const rgb = [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][sector]
-      .map(value => Math.round((value + m) * 255));
-    const linear = rgb.map(value => {
-      const channel = value / 255;
-      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
-    });
-    const luminance = .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
-    if (1.05 / (luminance + .05) >= 4.8) return '#' + rgb.map(value => value.toString(16).padStart(2, '0')).join('');
-  }
-  return '#244b38';
-}
 
 export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const get = id => document.getElementById(id);
@@ -43,6 +25,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const confirmPassword = get('signup-password-confirm');
   const passwordToggle = get('signup-show-password');
   const hue = get('username-hue');
+  hue.style.setProperty('--username-spectrum', usernameGradient);
   const sample = get('username-preview');
   const colorOptions = get('signup-color-options');
   const ok = get('signup-ok');
@@ -67,8 +50,9 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     const names = ['Red', 'Orange', 'Yellow', 'Lime', 'Green', 'Mint', 'Turquoise', 'Sky blue', 'Blue', 'Violet', 'Magenta', 'Pink'];
     hue.setAttribute('aria-valuetext', names[Math.round(selectedHue / 30) % names.length]);
     sample.textContent = username.value.trim() || 'Your username';
-    sample.style.color = color;
-    username.style.color = color;
+    hue.style.setProperty('--selected-color', color);
+    applyUsernameColor(sample, color);
+    applyUsernameColor(username, color);
   }
 
   function showPassword(visible) {

@@ -38,7 +38,7 @@ The app is a separate project from the existing Color Safari marketing website. 
 - The entrance has **Get started**, **Log in**, and **Explore free previews**. Get started opens the easel age picker, then a screen for a username, password, password confirmation, and OK checkbox. The public user-agreement link shows **Coming soon**. The December 9 v0.5 agreements and supporting materials are for local review only. On successful signup, the disco giraffe plays for seven seconds, then Home opens with the new browser profile signed in.
 - Username and password sign-in restores the artist’s saved work across browsers. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
 - All four tiers use the same username signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
-- Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
+- Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Keep bright colors intact and outline light usernames for readability. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
 - Age 12 is assigned to Explorer for this pass because the requested ranges overlapped. Age-based access rules are pending. Younger tiers may have a separate feed and leave Groovy or psychedelic material out of their recommendations. The signup screens show the tier names.
 - Users have a library of books they can access, can open a book, and can flip its pages.
 - The owner needs an administrator account/dashboard to upload drawings, organize pages and books, and update/publish the catalog.
@@ -114,14 +114,15 @@ This feature belongs to the later page viewer/printing and author-dashboard step
 
 After a fresh verified sign-in, the pencil in the supplied logo reveals both rows of the mark and returns to its original position. The intro has a Skip control and respects reduced motion. A restored session opens Home directly. The Home screen has an empty feed until sharing is implemented.
 
-The first fixed bottom navigation places Draw at the center, with Home, Explore, Read, and Profile around it. Explore, Draw, Read, and Profile show their destination screens while their content is developed. The intended behavior for each destination follows.
+The fixed bottom navigation runs Home, Create, Explore, Draw, Read, Profile. Draw retains its emphasized easel.
 
 | Tab | Requested behavior |
 | --- | --- |
 | **Home** | Return to the community feed. |
+| **Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Read → User Creations. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
 | **Profile** | A circle showing the user's profile picture opens their page. The personal profile now includes Continue coloring, a filtered artwork gallery, creative statistics, and a settings drawer. The earlier community profile outline calls for **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
 | **Explore** | Compass icon; discovery focuses on new releases while exposing the full catalog/library. |
-| **Draw** | An emphasized center easel button for quick access to individual pages. |
+| **Draw** | An emphasized easel button for quick access to individual pages. |
 | **Read** | Owned books only: open a whole book, access pages to print or draw, and read the user's completed colored version. Personalized colored-paperback ordering is future work. |
 
 Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The Home tab returns to the empty feed. The future email request goes to the recipient’s Notifications. They can accept to share their email privately with the requester or decline without sharing it.

@@ -167,5 +167,16 @@ export function createCloudArtwork(client) {
 
   const getArtwork = (owner, itemOrId) => fetchArtwork(owner, itemOrId, false);
   const getDrawing = (owner, itemOrId) => fetchArtwork(owner, itemOrId, true);
-  return { followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+  async function listDinerPages(owner) {
+    const id = await userId(owner);
+    return dataOf(client.from('safari_diner_pages').select('id,title')
+      .eq('owner_id', id).order('created_at', { ascending: false }));
+  }
+
+  async function saveDinerPage(owner, { id, title }) {
+    const artist = await userId(owner);
+    await dataOf(client.rpc('safari_save_diner_page', { p_owner: artist, p_id: id, p_title: title }));
+  }
+
+  return { listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

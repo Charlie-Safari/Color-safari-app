@@ -10,12 +10,14 @@ const labRoot = new URL('./prototype/', import.meta.url);
 const types = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const appFiles = new Set([
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
-  'manifest.webmanifest', 'assets/apple-touch-icon.png', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png',
+  'manifest.webmanifest', 'assets/apple-touch-icon.png',
+  'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',
   'index.html', 'app.js', 'style.css', 'profile.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
   'assets/disco-giraffe-0001.webp', 'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
   'assets/collection-trails.svg', 'assets/art-studio.webp',
   'assets/afghan-women.png', 'assets/afghan-women-thumb.webp',
   'assets/jungle-boundaries.png', 'assets/canopy-boundaries.png', 'assets/afghan-women-boundaries.png',
+  'create.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
   'assets/age-easel.svg', 'assets/running-giraffe.svg',
   'assets/studio-palette.webp', 'assets/studio-pencil.webp', 'assets/studio-paint.webp', 'assets/studio-watercolor.webp',
   'studio-palettes.css', 'mixing-slab.css', 'full-screen.css', 'drawing-guides.css',
