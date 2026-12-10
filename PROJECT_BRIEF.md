@@ -88,14 +88,14 @@ The December 9 Exchange supports spending an existing balance on Neon and one mo
 
 - Show a private account balance above Exchange on Profile. Each existing artist and each new signup gets 10 tokens once. Guest previews do not earn tokens. One-time packs cost $1.99 for 15 regular tokens or $10 for 100. Purple Royal Coins cost $1 each or $10 for 10.
 - Wild card at the bottom of Profile settings accepts access codes. Exchange has a single 🃏 shortcut and How To explains where to redeem a participating Amazon book’s code. All current campaigns allow one redemption per registered account regardless of capitalization. The server enforces any global limit and reports uses remaining after a claim. No level points are credited.
-- One free spin per registered artist resets Monday at 00:00 UTC. Award 1–5 regular tokens automatically, even if the artist closes the celebration. The base odds favor 1–3 for Standard and Explorer Basic, 3–5 for CS+. The monthly wheel limit is 20 tokens.
+- One free spin per registered artist resets Monday at 00:00 UTC. Award 1–5 regular tokens automatically, even if the artist closes the celebration. The base odds favor 1–3 for Standard and Explorer Basic, 3–5 for CS+. The monthly wheel limit is 20 tokens. Each available prize has one wedge. The narrow 5-token wedge is a visual choice, and the plan-specific odds remain unchanged.
 - All unused regular tokens, including welcome credits, Wild card grants and wheel prizes, expire at the start of each calendar month in UTC. Royal Coins and owned artwork carry over. Show both balances separately.
 - Future page rentals will use regular tokens for one month of access from redemption. Include unlimited drawing, PDF downloads and printing during that month. Artists can keep and print downloaded PDFs afterward. Royal Coins buy lifetime access to eligible pages and exclusive editions.
 - All current drawings stay free permanently. Include the first two coloring pages of each book and the basic palette for everyone. Number coloring pages 1, 2, 3… and all other sheets I, II, III… separately. Only coloring pages count toward book totals and prices. Future books cost one token per coloring page or 75% of that total for the whole book. Preserve exact quarter tokens. A PDF download does not establish digital ownership.
 - Custom generation is a future feature. Standard accounts have no included daily generation. Explorer Basic and CS+ have daily included creations, and additional generations cost four tokens each. Sample diner previews always cost zero and consume no generation slots. Greeting cards cost 10 tokens. Awareness and Support will usually be free or reduced, with a specified dollar amount per rental for participating causes. Show the recipient, amount and retained share arrangement before checkout. No cause or rate has been selected. Special palette pricing remains open. Trading cards are earned only. Future experience and spending milestones remain undecided.
 - Explorer Basic previews $1.99 a month for 20 tokens per month, one text creation and one photo creation daily. This membership is separate from the Explorer age tier.
 - CS+ ($9.99/month preview) can be redeemed for 10 Royal Coins for one month. It immediately grants 150 regular tokens and 1 Royal Coin. Active members get a gold star and better wheel odds. No automatic renewal or overlapping months. Two text and two photo creations per day, extended palettes and one printable greeting card PDF per month remain previews.
-- Neon is a permanent account unlock for 15 regular tokens or 1 Royal Coin. It draws a glowing line in the selected color. Exchange lists it under Brush packs. The Color palettes section has three filters. New features Autumn, Popular has no rankings yet, and All includes Autumn and Christmas. These palettes and the planned points-based canvas and paper packs are Coming soon.
+- Neon is a permanent account unlock for 15 regular tokens or 1 Royal Coin. It draws a glowing line in the selected color. Exchange lists it under Brush packs. Color palettes keeps New, Popular and All filters. Exchange previews Autumn, Christmas, Beach Finds, Metallic Paint, Charcoal Shades, Lava Rock and both cartoon and photographic Animal Prints. Chalk, Spray Paint, Airbrush and Dripping Wax each have a preview. Medium packs preview woven canvas, watercolor and soft cotton paper, stone carving, woodburning, beach sand, a neighborhood mural wall and a baseball field mower. All these previews are Coming soon for coins. No prices, new purchases or drawing tools are active for them.
 
 ### Optional page styles - requested for Draw, Print, and author publishing
 
@@ -123,12 +123,14 @@ This feature belongs to the later page viewer/printing and author-dashboard step
 
 After a fresh verified email sign-in, the pencil in the supplied logo reveals both rows of the mark and returns to its original position. The intro has a Skip control and respects reduced motion. A restored session moves from the loading screen to Home without showing the entrance. The Home screen has an empty feed until sharing is implemented.
 
-The fixed bottom navigation runs Home, Create, Explore, Draw, Read, Profile. Draw retains its emphasized easel.
+The loading screens share the Loading sound switch in Profile → Settings → Sounds. It defaults to on, subject to browser autoplay restrictions, and is remembered per browser. The loading screens have no sound buttons.
+
+The fixed bottom navigation runs Home, Explore, Draw, Read, Profile. Draw sits in the center. The first square in Explore opens Create with the original pencil icon.
 
 | Tab | Requested behavior |
 | --- | --- |
 | **Home** | Return to the community feed. |
-| **Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Draw → User Creations. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
+| **Explore → Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Draw → User Creations. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
 | **Profile** | A circle showing the user's profile picture opens their page. The personal profile now includes Continue coloring, a filtered artwork gallery, creative statistics, and a settings drawer. The earlier community profile outline calls for **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
 | **Explore** | Reserved for pages that will require purchase or token exchange. Awareness and Support appears only here, starting with Afghan Women. Donations are deferred. |
 | **Draw** | Current Projects shows up to three recent unfinished drawings. Blank Canvas starts a separate original drawing. Available to Draw Now groups accessible pages by category, followed by User Creations. |
@@ -155,7 +157,7 @@ The current website has nine categories, in this order:
 
 1. **Stories** — ongoing episodes with recurring characters and new pages to color. Characters and titles are TBD.
 2. **Animals** — wildlife exploration. The website has a continent atlas and an animal dropdown, including Colorado mountain animals, California coastal wildlife, and Louisiana swamp wildlife.
-3. **Puzzles** — retain this existing category.
+3. **Puzzles** opens a Coming soon preview in Explore. Planned coin unlocks include a hidden-object letter hunt with a final secret phrase, illustrated learning word searches and color-mixing challenges.
 4. **Places** — landmarks and landscapes; the website uses an atlas.
 5. **Holidays** — celebrations throughout the year; the website has a calendar opening to the visitor's local month.
 6. **Spiritual** — Taoism, Christianity, Islam, Buddhism, Jainism, Shinto, Judaism, Zoroastrianism, Hinduism, Sacred Geometry, and Yantras.
@@ -237,8 +239,8 @@ A shared code inside every printed book could be copied online. Do not assume KD
 
 Current Projects lets an artist confirm deletion of a draft. The private deletion record prevents a stale save from another device from bringing it back. Explore displays the planned categories, including Greeting Cards and Awareness and Support. Page prices appear in Explore, and the locked page offers an Unlock preview. Public post links and paid ownership remain future work.
 
-The photo tracer is currently an unrestricted development prototype available to guests and all account ages, without subject or content checks. It uses a temporary unsaved studio session with print and download. Independent device and privacy checks remain outstanding. Standard OpenCV currently requires the broader script policy, including `unsafe-eval`, at the owner’s request. The owner plans to revisit safeguards later.
+Photo creation is locked behind Coming soon. The tracer is disconnected and its runtime is excluded from public builds.
 
 ## CS+ uploaded coloring pages
 
-CS+ artists can upload an existing PNG, JPEG or WebP coloring page under Draw → Blank Canvas. The app stores the original privately with the account and saves coloring layers as an ordinary private draft that can be reopened across devices. New uploads require an active server-verified CS+ plan. Previously saved work remains accessible after the plan expires. Uploaded pages cannot be posted to Home. Reliable fill depends on the uploaded artwork having closed boundaries. The SQL migration must be applied before the feature works; physical-device and live cross-account checks remain outstanding.
+CS+ artists can upload an existing PNG, JPEG or WebP coloring page under Draw → Blank Canvas. The app stores the original privately with the account and saves coloring layers as an ordinary private draft that can be reopened across devices. New uploads require an active server-verified CS+ plan. Previously saved work remains accessible after the plan expires. Uploaded pages cannot be posted to Home. Reliable fill depends on the uploaded artwork having closed boundaries. The SQL migration is active in production, and its privacy and access controls were checked. The app changes still require the owner’s push; physical-device and live cross-account checks remain outstanding.

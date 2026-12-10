@@ -13,10 +13,6 @@ const appFiles = new Set([
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
   'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',
-  'assets/tracer/vision_bundle.mjs',
-  'assets/tracer/opencv.js', 'assets/tracer/efficientdet_lite0.tflite', 'assets/tracer/detector-worker.js',
-  'assets/tracer/wasm/vision_wasm_internal.js', 'assets/tracer/wasm/vision_wasm_internal.wasm',
-  'assets/tracer/wasm/vision_wasm_module_internal.js', 'assets/tracer/wasm/vision_wasm_module_internal.wasm',
   'index.html', 'app.js', 'style.css', 'profile.css', 'artist-page.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
   'assets/disco-giraffe-0001.webp', 'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
   'assets/collection-trails.svg', 'assets/art-studio.webp',
@@ -25,9 +21,9 @@ const appFiles = new Set([
   'community.css', 'avatar-maker.css', 'coverage.css', 'how-to.css', 'assets/disco-detective.png',
   'supplies.css', 'exchange-unlocks.css',
   'assets/supply-all.svg', 'assets/supply-new.svg', 'assets/supply-popular.svg',
-  'assets/supply-autumn.svg', 'assets/supply-christmas.svg', 'assets/supply-neon.svg', 'assets/supply-paper.svg',
+  'assets/supply-autumn.svg', 'assets/supply-christmas.svg', 'assets/supply-neon.svg', 'assets/supply-paper.svg', 'assets/supply-previews.svg',
   'exchange.css', 'weekly-wheel.css', 'assets/royal-coin.svg', 'drawing-prices.css', 'assets/safari-tokens.svg',
-  'create.css', 'photo-tracer.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
+  'create.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
   'assets/age-easel.svg', 'assets/running-giraffe.svg', 'assets/blank-canvas.svg', 'stories.css',
   'assets/studio-palette.webp', 'assets/studio-pencil.webp', 'assets/studio-paint.webp', 'assets/studio-watercolor.webp',
   'studio-palettes.css', 'mixing-slab.css', 'full-screen.css', 'drawing-guides.css',
@@ -64,7 +60,7 @@ http.createServer(async (req, res) => {
       'Content-Type': types[file.slice(file.lastIndexOf('.'))],
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${connectSource}; form-action 'none'; object-src 'none'; base-uri 'none'`,
+      'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${connectSource}; form-action 'none'; object-src 'none'; base-uri 'none'`,
     });
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch { res.writeHead(500).end('Unable to read page'); }

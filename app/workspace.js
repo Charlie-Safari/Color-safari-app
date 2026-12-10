@@ -19,9 +19,7 @@ import { createProfileGallery, isHomePost } from './profile-gallery.js';
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
-  const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel, {
-    onTrace: result => bookPreview.openTrace(result),
-  });
+  const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel);
   const accountName = document.getElementById('account-name');
   const guestLogin = document.getElementById('guest-login');
   const homeLogo = document.getElementById('workspace-home');
@@ -103,7 +101,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       if (request !== draftRequest || account !== owner) return;
       feedback.textContent = '';
       pageOpener = opener;
-      await bookPreview.openDraft(artwork);
+      await bookPreview.openDraft(artwork, () => request === draftRequest && account === owner);
     } catch {
       if (request === draftRequest && account === owner) feedback.textContent = 'Your picture couldn’t load. Check your connection and try again.';
     }
@@ -136,7 +134,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   });
   // The studio binds all page buttons once, including the owned pages in Draw.
   renderDrawPages();
-  renderExploreCategories();
+  const puzzlePreview = renderExploreCategories();
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => {
       draftRequest++;
@@ -365,6 +363,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
     if (destination === 'artist') showcase.identity();
     if (destination !== 'home') postMenu.reset();
+    if (destination !== 'explore' && puzzlePreview.open) puzzlePreview.close();
     exchange.visit(destination);
     creations.visit(destination);
     uploads.visit(destination);
@@ -374,7 +373,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination === 'draw') void refreshProjects();
     else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
-    const selectedTab = ['artist', 'exchange'].includes(destination) ? 'profile' : destination;
+    const selectedTab = { artist: 'profile', exchange: 'profile', create: 'explore' }[destination] ?? destination;
     for (const button of buttons) {
       if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -416,6 +415,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     badge.hidden = true;
     badge.textContent = '';
     postMenu.reset();
+    if (puzzlePreview.open) puzzlePreview.close();
     exchange.reset();
     showcase.reset();
     creations.reset();

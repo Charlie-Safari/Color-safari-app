@@ -43,7 +43,7 @@ Version 0.5 is available for local review only. Use `npm run review:agreements` 
 - Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
 - Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
 - Show The disco giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
-- New accounts start with an empty Home feed and six bottom destinations. Create sits between Home and Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
+- New accounts start with an empty Home feed and five bottom destinations. Create opens from the first square of Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
 
 Later work includes community posts, stars, favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
 
@@ -100,7 +100,8 @@ Profile → Exchange keeps regular tokens and Royal Coins separate. The wheel re
 
 - Supabase production has the two wallet purchases from `202612090009_neon.sql`. Verify permanent Neon ownership (15 tokens or 1 Royal Coin) and one month of CS+ (10 Royal Coins) across devices. Check that repeat requests cannot double-charge.
 - CS+ grants 150 regular tokens and 1 Royal Coin immediately. Verify the gold star and improved wheel odds expire after one month without automatic renewal. Explorer Basic previews 20 tokens monthly. See PROJECT_BRIEF.md for daily creation allowances.
-- Keep USD checkout, recurring billing, generation, extended palettes, greeting card PDFs and paper and canvas packs in preview.
+- Keep USD checkout, recurring billing, generation, extended palettes and greeting card PDFs in preview.
+- Exchange supplies and Explore → Puzzles have Coming soon entry points. Decide the first small build and coin prices separately before adding tools, playable pages or purchases. For Lava Rock, source regional rock colors before creating swatches. For the puzzle books, plan the letter-by-letter “All’s well that ends well” reveal, illustrated definition searches and a mixer-first lesson. Review paint mixing before implementing that lesson.
 
 For each under-18 card purchase, ask a parent or guardian for their email and permission before opening the checkout provider’s payment form. Apply the same point-of-entry prompt before requesting a real name or delivery address. Use a payment method entered for that purchase by default and revisit the experience if a wallet such as Apple Pay is added.
 
@@ -167,8 +168,8 @@ Keep checks focused on these user journeys and data boundaries. The user does no
 
 ## Photo tracer prototype
 
-The photo tracer is currently available to all visitors without age or subject restrictions for prototype testing. Independently review network traffic, file metadata, storage cleanup, fill quality, private-studio controls, and phone and tablet load time before relying on it. The owner plans to revisit safeguards and replace the temporary `unsafe-eval` allowance when possible.
+Photo creation is Coming soon. Revisit safeguards, device performance, temporary storage, metadata and fill quality before considering another tracer release.
 
 ## CS+ uploaded coloring pages
 
-The Draw upload path accepts PNG, JPEG and WebP line art from active CS+ artists, opens the existing studio and stores the source and private draft for cross-device reopening. It keeps existing work accessible after CS+ ends and does not post uploads to Home. Deploy the uploaded-pages migration before release and verify saving, reopening, account isolation and fill behavior on real devices.
+The Draw upload path accepts PNG, JPEG and WebP line art from active CS+ artists, opens the existing studio and stores the source and private draft for cross-device reopening. It keeps existing work accessible after CS+ ends and does not post uploads to Home. The uploaded-pages migration is active in production; the app changes await the owner’s push. Verify saving, reopening, account isolation and fill behavior on real devices.

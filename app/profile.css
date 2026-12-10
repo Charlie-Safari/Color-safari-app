@@ -213,6 +213,47 @@
 .artist-settings-section h3 { margin: 0 0 12px; font: 700 1.18rem/1.25 Georgia, serif; }
 .artist-settings-section p { margin: 6px 0; color: var(--artist-muted); }
 .artist-settings-section .field-note:empty { display: none; }
+#loading-sound-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--artist-rule);
+  background: #fffef8;
+  color: var(--artist-ink);
+  font-weight: 700;
+}
+#loading-sound-setting > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .89rem;
+}
+#loading-sound-setting i {
+  display: block;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  background: #667365;
+  border-radius: 16px;
+}
+#loading-sound-setting i::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #18392b55;
+}
+#loading-sound-setting[aria-checked="true"] i { background: #22664a; }
+#loading-sound-setting[aria-checked="true"] i::before { transform: translateX(20px); }
+@media (prefers-reduced-motion: no-preference) {
+  #loading-sound-setting i::before { transition: transform .16s ease-out; }
+}
 .artist-settings-section label, .artist-field-label { font-size: .875rem; font-weight: 700; }
 .artist-settings-section .artist-field-label { margin-top: 16px; color: var(--artist-ink); }
 .artist-avatar-options { display: flex; flex-wrap: wrap; gap: 6px; }

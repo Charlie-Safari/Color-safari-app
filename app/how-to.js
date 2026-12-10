@@ -34,23 +34,24 @@ const topics = [
       ['Unlock Neon', `Choose Neon under Brush packs or next to Highlight in Draw. Spend ${rates.neonTokens} tokens or ${rates.neonRoyals} Royal Coin once. Your brush stays unlocked on this account.`],
       ['One month of CS+', `Spend ${plus.royalMonthCost} Royal Coins in Monthly plans. Get ${plus.tokens} regular tokens and ${plus.royalCoins} Royal Coin right away, a gold star and better odds of spinning 3–5 tokens. Regular tokens still reset at the start of the month. CS+ lasts one month from activation and never renews automatically.`],
       ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month, one text-to-page and one photo-to-page creation per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. Extra generations will cost ${rates.extraCreation} tokens each. Greeting cards will cost ${rates.greetingCard} tokens each. These creative benefits and USD checkout are coming soon.`],
-      ['Shop for supplies', 'Open New, Popular or All under Color palettes. Tap Autumn or Christmas to see a preview. Both palettes and the canvas and paper packs are coming soon.'],
+      ['Shop for supplies', 'In Exchange, tap a palette, brush or medium marked Coming soon. You can preview it for free and unlock it with coins once it launches.'],
       ['Rent or own', 'Checkout is coming soon. Regular tokens will rent eligible pages for one month of drawing, printing and PDF downloads. Keep the PDFs you download. Royal Coins will buy lifetime access to select pages.'],
     ],
   },
   {
     id: 'create', name: 'Create page', color: '#8c71c7', art: 'create-teleporter.svg',
     entries: [
-      ['Try the preview', 'Type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
+      ['Try the preview', 'Open the first square in Explore, then type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
       ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → User Creations to see it again. Tap the thumbnail to open it.'],
       ['Look for the save note', 'For guests and artists under 13, the sample lasts for this visit. Other signed-in artists can return to their named samples on another device.'],
-      ['Trace a photo', 'Choose Upload a photo to turn a picture into outlines, adjust the detail and open it in Draw. Print or download your work before leaving because this drawing is temporary.'],
-      ['Coming soon', 'Generating original pages from text or photos, adding tags and coloring those generated creations are planned.'],
+      ['Photo creation', 'Turning a photo into a coloring page is locked for now. Tags and original page generation are also coming soon.'],
     ],
   },
   {
     id: 'explore', name: 'Explore page', color: '#50a578', art: 'studio-palette.webp',
     entries: [
+      ['Create a page', 'Select the pencil in the first square to try a text prompt and see a sample coloring page.'],
+      ['Preview puzzles', 'Tap Puzzles to see the letter hunt, word searches and color mixing challenges. These puzzle books are coming soon for coins.'],
       ['Find a cause', 'Open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → My artwork.'],
       ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],
       ['Support a cause', 'Contributions are coming soon. Participating pages will name the cause and show how much of a rental goes to it. Color Safari keeps the rest.'],
@@ -100,6 +101,7 @@ const topics = [
     id: 'settings', name: 'Settings', color: '#48a69e', art: 'studio-eraser.webp',
     entries: [
       ['Edit your profile', 'Open the gear on Profile to change your display name or animal, then tap Save profile. Use your original username to log in.'],
+      ['Loading sound', 'Open Profile → Settings → Sounds. Loading sound starts on. Turn it off here to mute the giraffe loading screens in this browser.'],
       ['Set a private code', 'Choose Create unlock code for Personal Creations. Enter the same six digits twice. Keep the code safe. You can set it once, and five incorrect attempts pause unlocking for 15 minutes.'],
       ['Keep access to your account', 'For username accounts, choose Create recovery code and store it privately. To use it, choose Forgot password? at login. Make a new code after using it or changing your password.'],
       ['Redeem a Wild card', 'At the bottom of Settings, enter your book’s access code and tap 🃏. Capital letters are optional. Check Profile or Exchange for your new token and Royal Coin balances.'],

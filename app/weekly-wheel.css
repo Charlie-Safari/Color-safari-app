@@ -14,14 +14,15 @@
 }
 .weekly-art {
   width: min(100%, 228px);
-  justify-self: center;
+  /* Keep the axle fixed when the adjacent offer or status wraps. */
+  place-self: start center;
   filter: drop-shadow(0 5px 2px #21583730);
 }
-.weekly-art svg { display: block; width: 100%; overflow: visible; }
+.weekly-art svg { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
 #weekly-wheel-disc {
-  transform-box: view-box;
-  transform-origin: center;
-  font: 900 20px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-weight: 900;
+  stroke-linejoin: round;
 }
 #weekly-wheel .weekly-copy h2 { font-size: clamp(1.38rem, 4vw, 2.05rem); }
 .weekly-copy p { margin: 5px 0 0; text-wrap: pretty; }
@@ -48,7 +49,7 @@
 #weekly-spin:hover:enabled { background-color: #0c5036; }
 #weekly-spin:active:enabled { transform: translateY(2px); box-shadow: 0 1px #123e30; }
 #weekly-spin:disabled { opacity: 1; background: #fff9; color: #37674e; text-shadow: none; box-shadow: none; border: 1px dashed; }
-#weekly-spin-status { color: #36614b; font-size: .88rem; line-height: 1.35; }
+#weekly-spin-status { min-height: 2.7em; color: #36614b; font-size: .88rem; line-height: 1.35; }
 @media (max-width: 460px) {
   #weekly-wheel { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 8px; padding: 16px 10px; }
   #weekly-spin-offer { font-size: .94rem; }

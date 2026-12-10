@@ -64,7 +64,7 @@ function prepareGuide() {
     ['Custom artwork', 'Coming soon. Explorer Basic includes one text-to-page and one photo-to-page creation per day. CS+ includes two of each per day. Extra generations cost ' + tokenLabel(rates.extraCreation) + ' each.'],
     ['Greeting cards', tokenLabel(rates.greetingCard) + ' each'],
     ['Coloring books', tokenLabel(rates.bookPage) + ' per coloring page. Save ' + rates.bookDiscount + '% when you rent a whole book.'],
-    ['Special palettes', 'Coming soon. Token prices to be announced.'],
+    ['Art supplies & puzzles', 'Coming soon for coins. Preview palettes, brushes and surfaces here, or open Puzzles in Explore.'],
     ['Weekly episodes', 'Look for new story pages each week when episodes launch.'],
     ['Community & rewards', 'Track your stats and earn trading cards through achievements. Community activities and token milestones are coming soon. Cards can’t be bought.'],
     ['Awareness and Support', 'Most pages will be free or reduced in price. On participating pages, Color Safari will show the dollar amount that goes to the cause before you spend tokens. Color Safari keeps the rest. No contributions are being collected yet.'],

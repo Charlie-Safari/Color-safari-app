@@ -1,14 +1,37 @@
-import { wheelOdds } from './pricing.js';
-
-// Interleave twenty 5% slices instead of grouping matching colors. Only the
-// server picks and credits a prize. This graphic just shows that result.
-const slices = [0, 7, 13, 1, 8, 17, 2, 14, 9, 3, 19, 10, 4, 15, 11, 5, 18, 12, 6, 16];
+// The wheel displays a server-awarded prize. The odds table describes the
+// probabilities for each plan, independently of the size of each panel.
 const colors = ['#ff8072', '#ffd055', '#74e1aa', '#76cafa', '#d59bff'];
-const step = 360 / slices.length;
+const fiveWidth = 24;
+const rampTime = 450;
+const cruiseSpeed = .56; // Degrees per millisecond.
+const restAngle = -fiveWidth / 2;
 const coins = amount => amount + (amount === 1 ? ' coin' : ' coins');
 const resetDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
+
+// Angles increase clockwise from the stationary pointer at twelve o’clock.
+function wedge(prize, count) {
+  const wide = count === 5 ? (360 - fiveWidth) / 4 : 360 / count;
+  const width = prize === 5 ? fiveWidth : wide;
+  const center = count === 1 || prize === 5 ? 0
+    : (count === 5 ? fiveWidth / 2 : 0) + (prize - .5) * wide;
+  return { width, center };
+}
+
+function sector(prize, count) {
+  const { width, center } = wedge(prize, count);
+  const half = width * Math.PI / 360;
+  const x = 98 * Math.sin(half);
+  const y = -98 * Math.cos(half);
+  const shape = count === 1 ? '<circle r="98"/>'
+    : `<path d="M0 0 L${-x} ${y} A98 98 0 0 1 ${x} ${y} Z"/>`;
+  return `<g transform="rotate(${center})" fill="${colors[prize - 1]}" stroke-width="1.8">
+    ${shape}
+    <text text-anchor="middle" y="${prize === 5 ? -62 : -53}" font-size="${prize === 5 ? 24 : 38}"
+      fill="#fffdf4" stroke="#22493e" stroke-width="5" paint-order="stroke">${prize}</text>
+  </g>`;
+}
 
 function illustration() {
   return `<div class="weekly-art" aria-hidden="true">
@@ -17,14 +40,8 @@ function illustration() {
       <circle r="110" fill="#ffce4e"/>
       <circle r="106" stroke="#fff1a6" stroke-width="3"/>
       <circle r="99" fill="#fff4bf"/>
-      <g id="weekly-wheel-disc">
-        ${slices.map((_, i) => `<g transform="rotate(${i * step})">
-          <path d="M0 0 -15.33 -96.8 A98 98 0 0 1 15.33 -96.8 Z" stroke="#284738" stroke-width="1.25"/>
-          <path d="M-13 -93 Q0 -95 13 -93" stroke="#fff" opacity=".46" stroke-width="4"/>
-          <circle cx="0" cy="-104.5" r="3.3" fill="#fff8d6" stroke="#a36129" stroke-width="1.5"/>
-          <text text-anchor="middle" y="-63" fill="#fffdf4" stroke="#22493e" stroke-width="4" paint-order="stroke"></text>
-        </g>`).join('')}
-      </g>
+      <g id="weekly-wheel-disc"></g>
+      ${Array.from({ length: 20 }, (_, i) => `<circle transform="rotate(${i * 18})" cy="-104.5" r="3.3" fill="#fff8d6" stroke="#a36129" stroke-width="1.5"/>`).join('')}
       <circle r="28" cy="3" fill="#9c571a"/>
       <circle r="28" fill="#ffe56d"/>
       <circle r="22" fill="#ffbf36" stroke="#da7b15" stroke-width="1.7"/>
@@ -88,31 +105,33 @@ export function createWeeklyWheel({ spin, refresh }) {
   const offer = get('weekly-spin-offer');
   const dialog = get('weekly-spin-result');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let current, animation, timer;
+  let current, frame, timer, count;
   let turn = 0;
   let spinning = false;
-  let prizes = [];
-  const cruiseSpeed = 0.4; // degrees per millisecond
 
-  // Place the center of a matching wedge at twelve o'clock.
-  const angle = prize => prize ? -step * prizes.indexOf(prize) : step / 2;
-  function drawWheel(account) {
-    const max = Math.max(account?.spin_limit ?? 5, account?.spin_reward ?? 0);
-    const odds = account?.plan === 'cs-plus' ? wheelOdds.plus : wheelOdds.standard;
-    const labels = odds.flatMap((chance, i) => Array(chance / 5).fill(Math.min(max, i + 1)));
-    prizes = slices.map(n => labels[n]);
-    [...disc.children].forEach((wedge, i) => {
-      wedge.firstElementChild.setAttribute('fill', colors[prizes[i] - 1]);
-      wedge.lastElementChild.textContent = prizes[i];
-    });
-    disc.style.transform = 'rotate(' + angle(account?.spin_reward) + 'deg)';
+  // Rotate in SVG coordinates around the same (0, 0) as the paw and rim.
+  // CSS transform origins can shift with the SVG viewBox on mobile browsers.
+  function rotate(degrees) {
+    disc.setAttribute('transform', `rotate(${degrees % 360} 0 0)`);
+  }
+
+  function setPrizes(account) {
+    const next = Math.max(account?.spin_limit ?? 5, account?.spin_reward ?? 0);
+    if (count === next) return;
+    count = next;
+    disc.innerHTML = Array.from({ length: count }, (_, i) => sector(i + 1, count)).join('');
+  }
+
+  function angle(prize) {
+    return prize ? -wedge(prize, count).center : restAngle;
   }
 
   function render(account) {
     if (spinning) return;
     current = account;
     clearTimeout(timer);
-    drawWheel(account);
+    setPrizes(account);
+    rotate(angle(account?.spin_reward));
     const reward = account?.spin_reward;
     const max = account?.spin_limit ?? 5;
     const range = max === 1 ? '1 coin' : '1–' + max + ' coins';
@@ -135,50 +154,57 @@ export function createWeeklyWheel({ spin, refresh }) {
     spinning = true;
     button.disabled = true;
     status.textContent = 'Spinning…';
-    // Spin immediately while the server picks and credits the actual prize.
-    let startingAngle = angle(current.spin_reward);
-    if (!reduced.matches && disc.animate) {
-      animation = disc.animate([
-        { transform: 'rotate(' + startingAngle + 'deg)' },
-        { transform: 'rotate(' + (startingAngle + 360) + 'deg)' },
-      ], { duration: 360 / cruiseSpeed, iterations: Infinity, easing: 'linear' });
-    }
-    try {
-      const result = await spin();
-      if (request !== turn) return;
-      const prize = result.spin_reward;
-      if (!Number.isInteger(prize) || prize < 1 || prize > 5) throw new Error('Missing spin result');
-      // Freeze the displayed angle before applying changed odds or the cap.
-      if (animation) {
-        startingAngle += (Number(animation.currentTime) || 0) * cruiseSpeed;
-        animation.cancel();
-        animation = undefined;
-      }
-      drawWheel({ ...result, spin_reward: null, spin_limit: Math.max(prize, result.spin_limit) });
-      if (!reduced.matches && disc.animate) {
-        const target = angle(prize);
-        const extra = ((target - startingAngle) % 360 + 360) % 360;
-        const distance = 4 * 360 + extra;
-        const finalAngle = startingAngle + distance;
-        disc.style.transform = 'rotate(' + startingAngle + 'deg)';
-        // The initial speed matches the spin above and eases gradually to rest.
-        animation = disc.animate([
-          { transform: disc.style.transform },
-          { transform: 'rotate(' + finalAngle + 'deg)' },
-        ], { duration: distance * (1.25 / cruiseSpeed), easing: 'cubic-bezier(.32,.4,.67,1)', fill: 'forwards' });
-        await animation.finished;
-        if (request !== turn) return;
-        disc.style.transform = 'rotate(' + finalAngle + 'deg)';
-        animation.cancel();
-        animation = undefined;
-      }
+    const started = performance.now();
+    let result, brake;
+
+    function finish() {
       spinning = false;
       render(result);
-      if (host.getClientRects().length) celebrate(dialog, reduced.matches, prize);
+      if (host.getClientRects().length) celebrate(dialog, reduced.matches, result.spin_reward);
+    }
+
+    function advance(now) {
+      if (request !== turn) return;
+      if (reduced.matches) {
+        if (result) finish();
+        return;
+      }
+      const elapsed = Math.max(0, now - started);
+      if (elapsed < rampTime) {
+        // Ease into the same speed used while waiting for the server.
+        rotate(restAngle + cruiseSpeed * elapsed * elapsed / (2 * rampTime));
+      } else if (!result) {
+        rotate(restAngle + cruiseSpeed * (elapsed - rampTime / 2));
+      } else {
+        if (!brake) {
+          const start = restAngle + cruiseSpeed * (elapsed - rampTime / 2);
+          const extra = ((angle(result.spin_reward) - start) % 360 + 360) % 360;
+          const distance = 3 * 360 + extra;
+          brake = { start, distance, elapsed, duration: 2 * distance / cruiseSpeed };
+        }
+        const t = (elapsed - brake.elapsed) / brake.duration;
+        if (t >= 1) return finish();
+        // Integrated smoothstep keeps velocity continuous and coasts to zero.
+        rotate(brake.start + brake.distance * (2 * t - 2 * t ** 3 + t ** 4));
+      }
+      frame = requestAnimationFrame(advance);
+    }
+
+    if (!reduced.matches) frame = requestAnimationFrame(advance);
+    try {
+      const response = await spin();
+      if (request !== turn) return;
+      const prize = response.spin_reward;
+      if (!Number.isInteger(prize) || prize < 1 || prize > 5) throw new Error('Missing spin result');
+      result = response;
+      setPrizes(result);
+      // Restart the frame loop if the motion preference changed during the request.
+      cancelAnimationFrame(frame);
+      if (reduced.matches) finish();
+      else frame = requestAnimationFrame(advance);
     } catch {
       if (request !== turn) return;
-      animation?.cancel();
-      animation = undefined;
+      cancelAnimationFrame(frame);
       spinning = false;
       render(current);
       status.textContent = 'Couldn’t confirm your spin. Try again.';
@@ -198,8 +224,7 @@ export function createWeeklyWheel({ spin, refresh }) {
   function leave() {
     turn++;
     spinning = false;
-    animation?.cancel();
-    animation = undefined;
+    cancelAnimationFrame(frame);
     clearTimeout(timer);
     if (dialog.open) dialog.close();
     current = undefined;

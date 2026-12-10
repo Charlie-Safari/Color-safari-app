@@ -1,13 +1,11 @@
 import { loadingSound } from './gary-music.js';
 const dinerImage = 'assets/coming-soon-diner.png';
 
-export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
+export function setupCreatePreview(panel, cloud, navigate) {
   const get = id => document.getElementById(id);
   const start = get('create-start');
   const prompt = get('create-prompt');
   const loading = get('create-loading');
-  const confirm = get('create-confirm');
-  loadingSound.bind(get('create-loading-sound'), 'create');
   const result = get('create-result');
   const notice = panel.querySelector('.create-notice');
   const title = get('creation-title');
@@ -21,19 +19,8 @@ export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
   let timer, active, owner, pageId;
   let revision = 0;
   let temporaryPages = [];
-  let tracerInstance;
-  let tracerRequest = 0;
-  const tracerFile = get('tracer-file');
-  const tracerStatus = get('tracer-status');
   const photo = get('create-photo');
-
-  function invalidateTracer() {
-    tracerRequest++;
-    tracerStatus.textContent = '';
-    tracerFile.value = '';
-    tracerInstance?.close();
-    tracerInstance = undefined;
-  }
+  get('explore-create').addEventListener('click', () => navigate('create', true));
 
   function clearNotice() {
     clearTimeout(timer);
@@ -53,10 +40,7 @@ export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
   }
 
   // The prompt is never read or sent anywhere. Every preview uses the same image.
-  get('create-magic').addEventListener('click', () => confirm.showModal());
-  get('create-confirm-cancel').addEventListener('click', () => confirm.close());
-  get('create-confirm-preview').addEventListener('click', () => {
-    confirm.close();
+  get('create-magic').addEventListener('click', () => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     loading.querySelector('img').src = reduced ? 'assets/giraffe-disco.png' : 'assets/giraffe-disco.gif';
     get('create-diner').src = dinerImage;
@@ -80,47 +64,13 @@ export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
     timer = setTimeout(clearNotice, 2200);
   }
 
-  photo.addEventListener('click', () => {
-    tracerStatus.textContent = '';
-    // Click synchronously while the user's gesture is active on iOS.
-    tracerFile.click();
-  });
-  tracerFile.addEventListener('change', async () => {
-    let file = tracerFile.files?.[0];
-    tracerFile.value = '';
-    if (!file) return;
-    const request = ++tracerRequest;
-    try {
-      const { openPhotoTracer } = await import('./photo-tracer.js');
-      if (tracerRequest !== request || panel.hidden) return;
-      const localFile = file;
-      file = undefined;
-      tracerInstance = await openPhotoTracer({
-        file: localFile,
-        async onTrace(result) {
-          if (tracerRequest !== request || panel.hidden) { result?.release?.(); return false; }
-          try {
-            if (!await onTrace(result)) {
-              result?.release?.();
-              tracerStatus.textContent = 'Finish your current drawing before opening this page.';
-              return false;
-            }
-            return true;
-          }
-          catch { result?.release?.(); tracerStatus.textContent = 'The tracer’s helpers are napping. Please try again in a little while.'; return false; }
-        },
-        onClose() { if (tracerRequest === request) tracerInstance = undefined; },
-      });
-      if (tracerRequest !== request) { tracerInstance?.close(); tracerInstance = undefined; }
-    } catch {
-      if (tracerRequest === request) tracerStatus.textContent = 'The tracer’s helpers are napping. Please try again in a little while.';
-    } finally { file = undefined; }
-  });
+  photo.addEventListener('click', () => comingSoon(photo));
   const tags = result.querySelector('[data-soon]');
   tags.addEventListener('click', () => comingSoon(tags));
   panel.addEventListener('dragover', event => event.preventDefault());
   panel.addEventListener('drop', event => {
     event.preventDefault();
+    if (!loading.hidden) return;
     comingSoon(start.hidden ? tags : photo);
   });
 
@@ -203,8 +153,6 @@ export function setupCreatePreview(panel, cloud, navigate, { onTrace } = {}) {
   }
 
   function visit(destination) {
-    if (confirm.open) confirm.close();
-    invalidateTracer();
     revision++;
     show(start);
     busy(false);

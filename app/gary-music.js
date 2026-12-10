@@ -72,45 +72,38 @@ export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalT
   return { start, stop };
 }
 
-// Both giraffe loaders use one preference, so muting either mutes both.
+// A device preference is available before any artist is signed in.
+// The switch reports the preference even when a browser blocks autoplay.
 export function createLoadingSound(engine) {
-  let enabled = true, owner = null, playing = false;
-  const buttons = new Set();
-  function render() {
-    for (const button of buttons) {
-      button.textContent = playing ? '🔊 Sound on' : enabled ? '🔇 Tap for music' : '🔇 Sound off';
-      button.setAttribute('aria-pressed', String(playing));
-    }
-  }
-  const music = createGaryMusic(engine, value => {
-    if (!owner) return;
-    playing = value;
-    render();
-  });
+  const key = 'color-safari.loading-sound';
+  let enabled = true, owner = null;
+  try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Session only. */ }
+  const music = createGaryMusic(engine);
+
   function start(source) {
     owner = source;
-    playing = enabled && Boolean(music.start());
-    render();
+    if (enabled) music.start();
   }
   function stop(source) {
     if (owner !== source) return;
     owner = null;
-    playing = false;
     music.stop();
-    render();
   }
-  function bind(button, source) {
-    buttons.add(button);
+  function bind(button, state) {
+    function update(value) {
+      enabled = value;
+      button.setAttribute('aria-checked', String(enabled));
+      state.textContent = enabled ? 'On' : 'Off';
+      if (!enabled && owner) stop(owner);
+    }
     button.addEventListener('click', () => {
-      if (playing) {
-        enabled = false;
-        stop(source);
-      } else {
-        enabled = true;
-        start(source);
-      }
+      update(!enabled);
+      try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch { /* Session only. */ }
     });
-    render();
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) update(event.newValue !== 'off');
+    });
+    update(enabled);
   }
   return { start, stop, bind };
 }

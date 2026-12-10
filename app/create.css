@@ -96,7 +96,6 @@
   font: 800 1.24rem/1.3 ui-rounded, "Avenir Next", system-ui, sans-serif;
   white-space: nowrap;
 }
-#create-magic small { display: block; margin-top: 3px; font: 650 .72em/1.2 ui-rounded, "Avenir Next", system-ui, sans-serif; }
 #create-magic span { letter-spacing: -.18em; margin-left: .08em; }
 .create-bubble {
   display: grid;
@@ -231,10 +230,10 @@
 @media (max-width: 350px) {
   .create-notepad { font-size: 1rem; }
   .create-notepad img { width: 28%; }
-  .create-upload svg { display: none; }
+  .create-upload { padding-inline: 5px; gap: 3px; }
 }
 
-/* A single bundled page stands in for both future generators. */
+/* Text prompts always preview the same sample. */
 #create-preview-note {
   display: flex;
   align-items: center;
@@ -259,15 +258,6 @@
   justify-items: center;
   text-align: center;
   font-weight: 700;
-}
-.create-loading-sound {
-  border: 1px solid #98ad9a;
-  border-radius: 99px;
-  padding: 5px 14px;
-  min-height: 38px;
-  background: #fffefa;
-  color: #244b38;
-  font-size: .875rem;
 }
 #create-loading img {
   width: min(100%, 340px);
@@ -373,11 +363,3 @@
 #creation-catalogue img, #creation-viewer img { width: 100%; height: auto; display: block; margin-bottom: 10px; }
 #creation-viewer { width: min(740px, calc(100vw - 26px)); max-width: none; padding: clamp(14px, 3vw, 28px); }
 #creation-viewer h2 { overflow-wrap: anywhere; margin-bottom: 14px; }
-
-.create-confirm { width: min(390px, calc(100% - 32px)); }
-.create-confirm h2 { margin-bottom: 10px; }
-.create-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-.create-confirm-actions button { flex: 1 1 120px; }
-
-.tracer-helper { max-width: 35rem; margin: 12px auto 4px; color: #315b45; text-align: center; line-height: 1.5; }
-#tracer-status:empty { display: none; }

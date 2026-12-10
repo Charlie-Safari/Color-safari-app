@@ -12,6 +12,7 @@ const categories = [
 
 export function renderExploreCategories() {
   const container = document.getElementById('explore-categories');
+  const puzzlePreview = document.getElementById('puzzle-preview');
   for (const [title, icon] of categories) {
     const card = document.createElement('section');
     card.className = 'explore-category';
@@ -37,6 +38,24 @@ export function renderExploreCategories() {
       const empty = document.createElement('p');
       empty.textContent = 'Coming soon';
       card.append(empty);
+      if (icon === 'puzzles') {
+        card.classList.add('puzzle-entry');
+        empty.id = 'puzzle-entry-status';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = title;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', puzzlePreview.id);
+        button.setAttribute('aria-describedby', empty.id);
+        heading.replaceChildren(button);
+        button.addEventListener('click', () => {
+          puzzlePreview.querySelectorAll('details').forEach((item, index) => {
+            item.open = index === 0;
+          });
+          puzzlePreview.showModal();
+          puzzlePreview.scrollTop = 0;
+        });
+      }
     } else {
       for (const {bookId, index, page} of unavailable) {
         const row = document.createElement('p');
@@ -49,4 +68,5 @@ export function renderExploreCategories() {
   }
   const supportTitle = document.querySelector('.awareness-page-copy strong');
   appendPagePrice(supportTitle, 'awareness-and-support', 0);
+  return puzzlePreview;
 }

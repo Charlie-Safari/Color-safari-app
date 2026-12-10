@@ -20,7 +20,6 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="artist-page.css">
   <link rel="stylesheet" href="create.css">
-  <link rel="stylesheet" href="photo-tracer.css">
   <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="studio-palettes.css">
   <link rel="stylesheet" href="mixing-slab.css">
@@ -45,7 +44,6 @@
         <img id="signup-loading-art" src="assets/giraffe-disco.gif" width="160" height="120" alt="" fetchpriority="high">
       </picture>
       <p id="signup-loading-status" role="status"><span class="loading-type" aria-hidden="true">Almost there.</span><span class="sr-only">Almost there.</span></p>
-      <button id="gary-sound" type="button" class="gary-sound" aria-pressed="false">🔇 Tap for music</button>
       <a class="launch-retry" href="">Taking a while? Reload Color Safari</a>
       <noscript>
         <style>.gerry-stage > :not(noscript) { display: none; }</style>
@@ -258,40 +256,27 @@
             <div class="create-spell">
               <button type="button" id="create-magic" class="create-target" aria-describedby="create-hint">
                 Abracadabra <span aria-hidden="true">🪄✨</span>
-                <small>Cost 4 tokens</small>
               </button>
-              <span class="create-bubble" id="create-hint">Generate coloring page</span>
+              <span class="create-bubble" id="create-hint">Preview coloring page</span>
             </div>
           </div>
           <div class="create-or" aria-hidden="true">or</div>
-          <button type="button" id="create-photo" class="create-target" aria-describedby="tracer-helper">
+          <button type="button" id="create-photo" class="create-target" aria-disabled="true">
             <img class="create-beam" src="assets/create-teleporter.svg" width="420" height="270" loading="lazy" alt="">
             <span class="create-photo-copy">
               <strong>Turn a photo into a coloring page</strong>
               <span class="create-upload">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 15V3M7 8l5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>
+                  <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
                 </svg>
-                Upload a photo
+                Coming soon
               </span>
             </span>
           </button>
-          <p id="tracer-helper" class="tracer-helper">Pick a photo to turn into a coloring page.</p>
-          <input id="tracer-file" type="file" accept="image/*" tabindex="-1" hidden>
-          <p id="tracer-status" role="status" class="field-note"></p>
         </div>
-        <dialog id="create-confirm" class="create-confirm" aria-labelledby="create-confirm-title" aria-describedby="create-confirm-note">
-          <h2 id="create-confirm-title">Use 4 tokens?</h2>
-          <p id="create-confirm-note">Generation is coming soon. This preview uses a sample page and won’t spend tokens.</p>
-          <div class="create-confirm-actions">
-            <button type="button" id="create-confirm-cancel" class="secondary" autofocus>Cancel</button>
-            <button type="button" id="create-confirm-preview" class="primary">See preview</button>
-          </div>
-        </dialog>
         <div id="create-loading" hidden>
           <img width="320" height="240" alt="">
           <p role="status" tabindex="-1"><span class="loading-type" aria-hidden="true">Almost there.</span><span class="sr-only">Almost there.</span></p>
-          <button id="create-loading-sound" type="button" class="create-loading-sound" aria-pressed="false">🔇 Tap for music</button>
         </div>
         <div id="create-result" hidden>
           <div class="create-print">
@@ -316,7 +301,39 @@
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
-        <div id="explore-categories" class="explore-categories" aria-label="Explore categories"></div>
+        <div id="explore-categories" class="explore-categories" aria-label="Explore categories">
+          <button type="button" id="explore-create" class="explore-category" aria-controls="create-panel">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 18 11-11 3 3L6 21q-1 1-2 0l-1-1q-1-1 0-2Zm7.5-7.5 3 3M6 3q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Zm13 10q0 3 3 3-3 0-3 3 0-3-3-3 3 0 3-3ZM19 2v4m-2-2h4"/>
+            </svg>
+            <span>Create</span>
+          </button>
+        </div>
+        <dialog id="puzzle-preview" aria-labelledby="puzzle-title" aria-describedby="puzzle-status puzzle-coins">
+          <header>
+            <svg viewBox="0 0 280 230" aria-hidden="true"><use href="assets/collection-trails.svg#puzzles"/></svg>
+            <div>
+              <p id="puzzle-status">Coming soon</p>
+              <h2 id="puzzle-title">Puzzles</h2>
+            </div>
+            <form method="dialog">
+              <button autofocus aria-label="Close puzzle preview">×</button>
+            </form>
+          </header>
+          <p id="puzzle-coins">You’ll be able to unlock these puzzle books with coins.</p>
+          <details name="puzzle-type" open>
+            <summary>Hidden letter hunt</summary>
+            <p>Find the purple apple among acorns and alligators on the A page. Hunt for words that start with L on the next. Collect one letter per page to reveal a secret sentence.</p>
+          </details>
+          <details name="puzzle-type">
+            <summary>Color &amp; seek word searches</summary>
+            <p>What color do blue and red make? Match the clue to six blanks, then hunt for the answer in the grid. It might be backwards! Color the giant crayons around the border. Choose easy, medium or hard.</p>
+          </details>
+          <details name="puzzle-type">
+            <summary>Mix &amp; color challenges</summary>
+            <p>The mixing slab opens first. See “purple” on a mountain? Mix red and blue and paint the peak. Some colors come straight from the palette. Others, like indigo, take a little experimenting.</p>
+          </details>
+        </dialog>
         <section class="awareness-collection" aria-labelledby="awareness-title">
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#awareness-and-support"/></svg>
@@ -537,6 +554,7 @@
         <details class="wheel-odds">
           <summary>Wheel odds &amp; resets</summary>
           <p>One free spin every Monday at 00:00 UTC. Your prize goes straight into your regular token balance.</p>
+          <p>Wedge sizes are decorative. Your plan sets the odds shown below.</p>
           <p id="wheel-progress" hidden></p>
           <table>
             <caption>Chance of winning each prize before the monthly limit</caption>
@@ -760,6 +778,15 @@
             <button class="secondary" type="submit">Import into this account</button>
             <p id="legacy-import-status" class="field-note" role="status"></p>
           </form>
+          <section class="artist-settings-section" aria-labelledby="sounds-heading">
+            <h3 id="sounds-heading">Sounds</h3>
+            <button type="button" id="loading-sound-setting" role="switch" aria-checked="true"
+                    aria-label="Loading sound" aria-describedby="loading-sound-note">
+              Loading sound
+              <span aria-hidden="true"><span id="loading-sound-state">On</span><i></i></span>
+            </button>
+            <p class="field-note" id="loading-sound-note">Applies to loading screens in this browser.</p>
+          </section>
           <section class="artist-settings-section">
             <h3>Account</h3>
             <p id="device-profile-note" hidden></p>
@@ -807,12 +834,6 @@
         <button type="button" class="nav-button" data-destination="home" aria-controls="home-panel" aria-current="page">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 11 8.5-7 8.5 7v8a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
           Home
-        </button>
-        <button type="button" class="nav-button" data-destination="create" aria-controls="create-panel">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m3 18 11-11 3 3L6 21q-1 1-2 0l-1-1q-1-1 0-2Zm7.5-7.5 3 3M6 3q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Zm13 10q0 3 3 3-3 0-3 3 0-3-3-3 3 0 3-3ZM19 2v4m-2-2h4"/>
-          </svg>
-          Create
         </button>
         <button type="button" class="nav-button" data-destination="explore" aria-controls="explore-panel">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>

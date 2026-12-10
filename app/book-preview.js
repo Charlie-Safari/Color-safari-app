@@ -407,11 +407,12 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     }
   }
 
-  async function openDraft(draft) {
+  async function openDraft(draft, isCurrent = () => true) {
     const bookId = draft.bookId ?? defaultBookId;
     if (bookId.startsWith('uploaded-') && collections[bookId]?.uploadedOwner !== getOwner()) {
       const owner = getOwner(), request = uploadRequest;
       const page = await getUploadedPage(owner, bookId);
+      if (!isCurrent()) return;
       if (!owner || owner !== getOwner() || request !== uploadRequest) throw new Error('Account changed.');
       registerUploadedPage(bookId, page, owner);
     }
@@ -837,7 +838,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         void showPage(0);
         closeStudio.focus();
         return true;
-      } catch (error) { if (session === active) resetSession(); throw error; }
+      } catch (error) { resetSession(); throw error; }
     },
     openOwnedPage: ({ bookId, index }) => openPage(index, undefined, bookId),
     openDraft,

@@ -34,7 +34,7 @@ const signoutButton = $('signout');
 const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
 const gerry = $('signup-loading');
-loadingSound.bind($('gary-sound'), 'entrance');
+loadingSound.bind($('loading-sound-setting'), $('loading-sound-state'));
 loadingSound.start('entrance');
 const loadingDuration = 5000;
 const initialLoading = new Promise(resolve => window.setTimeout(resolve, loadingDuration));

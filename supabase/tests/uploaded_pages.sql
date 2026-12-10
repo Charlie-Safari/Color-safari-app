@@ -15,9 +15,9 @@ set local role authenticated;
 do $$
 declare
   me uuid := auth.uid(); other uuid := current_setting('test.other')::uuid;
-  page uuid := current_setting('test.page')::uuid; invalid_page uuid := gen_random_uuid();
+  source_page uuid := current_setting('test.page')::uuid; invalid_page uuid := gen_random_uuid();
   picture text := 'data:image/png;base64,iVBORw0KGgobbbbbbb';
-  item jsonb := jsonb_build_object('id',current_setting('test.draft1')::uuid,'bookId','uploaded-'||page::text,'page',0,
+  item jsonb := jsonb_build_object('id',current_setting('test.draft1')::uuid,'bookId','uploaded-'||source_page::text,'page',0,
     'kind','draft','art',picture,'thumbnail',picture,'coverage',42,
     'drawing',jsonb_build_object('ink',picture,'fills',picture));
 begin
@@ -32,10 +32,10 @@ begin
     raise exception 'Invalid initial draft accepted';
   exception when check_violation then null; end;
   assert not exists(select from public.safari_uploaded_pages where id=invalid_page);
-  perform public.safari_add_uploaded_page(me,page,picture,100,100,item);
+  perform public.safari_add_uploaded_page(me,source_page,picture,100,100,item);
   -- A lost response is safe to retry without a second source or first draft.
-  perform public.safari_add_uploaded_page(me,page,picture,100,100,item);
-  assert (select count(*) from public.safari_artworks where book_id='uploaded-'||page::text)=1;
+  perform public.safari_add_uploaded_page(me,source_page,picture,100,100,item);
+  assert (select count(*) from public.safari_artworks where book_id='uploaded-'||source_page::text)=1;
   perform public.safari_save_artworks_v3(me,jsonb_build_array(item || jsonb_build_object('id',current_setting('test.draft2')::uuid)));
   begin
     perform public.safari_save_artworks_v3(me,jsonb_build_array(item || jsonb_build_object('id',gen_random_uuid(),'kind','post','coverage',100,'drawing',null)));
