@@ -8,14 +8,14 @@ import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
 
 const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
-const types = { '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const types = { '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const appFiles = new Set([
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
   'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',
   'index.html', 'app.js', 'style.css', 'profile.css', 'artist-page.css', 'assets/logo.png', 'assets/giraffe-disco.gif', 'assets/giraffe-disco.png',
   'assets/disco-giraffe-0001.webp', 'assets/jungle-cover.jpg', 'assets/jungle-sample.jpg', 'assets/canopy-sample.jpg',
-  'assets/collection-trails.svg', 'assets/art-studio.webp',
+  'assets/collection-trails.svg', 'assets/art-studio.webp', 'assets/color-safari-photo-instructions.pdf',
   'assets/afghan-women.png', 'assets/afghan-women-thumb.webp',
   'assets/jungle-boundaries.png', 'assets/canopy-boundaries.png', 'assets/afghan-women-boundaries.png',
   'community.css', 'avatar-maker.css', 'coverage.css', 'how-to.css', 'assets/disco-detective.png',

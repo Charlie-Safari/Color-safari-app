@@ -51,7 +51,7 @@ const topics = [
     id: 'explore', name: 'Explore page', color: '#50a578', art: 'studio-palette.webp',
     entries: [
       ['Create a page', 'Select the pencil in the first square to try a text prompt and see a sample coloring page.'],
-      ['Photo Studio', 'Next to Create, choose Photo Studio. Upload finished line art for free, or tap Copy Instructions and choose ChatGPT, Claude or Grok. In your AI, attach the photo, paste and send. Download the result and return to Already have my coloring page. Account holders can reopen the private drawing across devices. Guests can print or download it.'],
+      ['Photo Studio', 'Next to Create, choose Photo Studio. Upload finished line art for free, or copy the instructions or download the PDF. Open your chosen AI and attach your photo. Paste the instructions or attach the PDF alongside the photo, then send. Download the finished PNG and return to Already have my coloring page. Account holders can reopen the private drawing across devices. Guests can print or download it.'],
       ['Preview puzzles', 'Tap Puzzles to see the letter hunt, word searches and color mixing challenges. These puzzle books are coming soon for coins.'],
       ['Find a cause', 'Open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → My artwork.'],
       ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],

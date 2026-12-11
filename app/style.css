@@ -537,6 +537,9 @@ dialog p { line-height: 1.65; }
 }
 .photo-first, .photo-first .photo-neon { display: flex; align-items: center; gap: 8px; }
 .photo-first { flex-wrap: wrap; gap: 12px; }
+.photo-instruction-actions { display: flex; flex: 1 1 20rem; flex-wrap: wrap; gap: 8px; }
+.photo-instruction-actions > * { flex: 1 1 10rem; text-align: center; align-content: center; }
+.photo-instruction-actions a { background: #ede5ff; color: #342842; border: 2px solid #cbbaeb; }
 .photo-first svg { width: clamp(32px, 5vw, 58px); height: 32px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 #photo-copy { background: #bcffe7; color: #173d37; border: 2px solid #8de4cf; }
 .photo-handoff .photo-next { color: #ffd4ee; text-shadow: 0 0 2px #ffc0e6, 0 0 9px #e572b777; }
@@ -548,13 +551,14 @@ dialog p { line-height: 1.65; }
 }
 .photo-providers button:nth-child(2) { background: #523c38; border-color: #fac6ae; }
 .photo-providers button:nth-child(3) { background: #37344e; border-color: #d6c7ff; }
-.photo-providers button:focus-visible, #photo-copy:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.photo-providers button:focus-visible, .photo-instruction-actions :focus-visible { outline: 3px solid white; outline-offset: 3px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .photo-providers button { transition: transform .16s ease; }
   .photo-providers button:hover { transform: translateY(-3px); }
 }
 @media (max-width: 440px) {
   .photo-first { flex-direction: column; align-items: flex-start; }
+  .photo-instruction-actions { flex: none; width: 100%; }
   .photo-first svg { transform: rotate(62deg); }
 }
 #photo-reminder { max-width: min(26rem, 90vw); padding: 22px; border: 2px solid #50816f; border-radius: 22px 22px 22px 5px; background: #fffdf5; color: #244e3d; }
