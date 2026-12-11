@@ -30,6 +30,9 @@
     </pattern>
   </defs>
   <style>
+    #upload-plus { display: none; }
+    #upload-plus:target { display: inline; }
+    #upload-plus:target + .hover { display: none; }
     @media (prefers-reduced-motion: no-preference) {
       .hover { animation: float 3.8s ease-in-out infinite; }
       .scan { animation: scan 3.8s linear infinite; }
@@ -89,6 +92,10 @@
     <path class="glint" d="M149 54v13m143 62v33M158 102v7m123-61v44M166 158v28m28 7v10" stroke-width="3.4"/>
   </g>
   <ellipse cx="219" cy="203" rx="33" ry="4" fill="#368cc0" opacity=".45"/>
+  <g id="upload-plus" class="hover">
+    <path d="M207 92h24v23h23v23h-23v23h-24v-23h-23v-23h23Z" fill="url(#gold)" stroke="#41315b" stroke-width="4"/>
+    <path d="M212 97h13m-37 23h17" stroke="#fff6b4" stroke-width="3"/>
+  </g>
   <g class="hover">
     <g transform="translate(222 121) rotate(26)">
       <use href="#clip" stroke="#152653" stroke-width="16"/>

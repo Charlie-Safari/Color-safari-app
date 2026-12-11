@@ -159,6 +159,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     },
     onHome: () => showPanel('home', true),
+    onTraceFinish: () => showPanel(document.getElementById('photo-panel').classList.contains('quick-upload') ? 'draw' : 'photo', true),
     onFinish(bookId) {
       const opener = pageOpener;
       pageOpener = undefined;
@@ -179,8 +180,8 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     },
   });
 
-  const uploads = createUploadPage({ cloud, getOwner: () => owner,
-    onUpload: ({ file }) => bookPreview.openUploaded({ file }), navigate: showPanel });
+  const uploads = createUploadPage({ getOwner: () => owner,
+    onUpload: bookPreview.openUploaded, navigate: showPanel });
 
   const artistPanel = document.getElementById('artist-panel');
   const back = document.getElementById('showcase-back');
@@ -373,13 +374,14 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination === 'draw') void refreshProjects();
     else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
-    const selectedTab = { artist: 'profile', exchange: 'profile', create: 'explore' }[destination] ?? destination;
+    const selectedTab = { artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
     for (const button of buttons) {
       if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
+    const visiblePanel = destination === 'draw-upload' ? 'photo' : destination;
     for (const panel of panels) {
-      panel.hidden = panel.dataset.panel !== destination;
+      panel.hidden = panel.dataset.panel !== visiblePanel;
       if (panel.hidden) continue;
       const heading = panel.querySelector('h1');
       if (focus) {

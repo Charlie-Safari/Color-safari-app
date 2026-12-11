@@ -170,6 +170,8 @@ Keep checks focused on these user journeys and data boundaries. The user does no
 
 Photo creation is Coming soon. Revisit safeguards, device performance, temporary storage, metadata and fill quality before considering another tracer release.
 
-## CS+ uploaded coloring pages
+## Personal coloring pages
 
-The Draw upload path accepts PNG, JPEG and WebP line art from active CS+ artists, opens the existing studio and stores the source and private draft for cross-device reopening. It keeps existing work accessible after CS+ ends and does not post uploads to Home. The uploaded-pages migration is active in production; the app changes await the owner’s push. Verify saving, reopening, account isolation and fill behavior on real devices.
+Explore → Photo Studio accepts PNG, JPEG and WebP coloring pages at every age and plan. Draw also offers a shortcut below Blank Canvas that opens the file picker directly and uses the same outline-based fill detection. Signed-in artists save private drafts across devices. Guests can print or download their work. Artists can copy instructions, choose ChatGPT, Claude or Grok, and confirm after a reminder about returning to Photo Studio. The artist attaches the photo there and brings the downloaded line art back to Color Safari.
+
+Photo Studio previews a 40-page custom book. Home printing is free, individually or as a set of 40. The proposed bound book costs $20 with free shipping. Ordering and the combined 40-page print flow are previews.

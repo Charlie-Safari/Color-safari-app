@@ -51,6 +51,7 @@ const topics = [
     id: 'explore', name: 'Explore page', color: '#50a578', art: 'studio-palette.webp',
     entries: [
       ['Create a page', 'Select the pencil in the first square to try a text prompt and see a sample coloring page.'],
+      ['Photo Studio', 'Next to Create, choose Photo Studio. Upload finished line art for free, or tap Copy Instructions and choose ChatGPT, Claude or Grok. In your AI, attach the photo, paste and send. Download the result and return to Already have my coloring page. Account holders can reopen the private drawing across devices. Guests can print or download it.'],
       ['Preview puzzles', 'Tap Puzzles to see the letter hunt, word searches and color mixing challenges. These puzzle books are coming soon for coins.'],
       ['Find a cause', 'Open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → My artwork.'],
       ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],
@@ -61,7 +62,7 @@ const topics = [
     id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
-      ['Upload your own page', 'With an active CS+ membership, choose a PNG, JPEG or WebP coloring page below Blank Canvas. Color it with the studio tools and save it privately to your account. Your saved work stays available if your membership ends.'],
+      ['Upload your page', 'Below Blank Canvas, tap Upload your page and pick your finished line art. Draw opens it and finds the enclosed areas for Fill.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],

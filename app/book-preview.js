@@ -776,9 +776,9 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         title: 'My uploaded coloring page', description: 'Your private uploaded coloring page', private_only: true }] };
   }
 
-  async function openUploaded({file} = {}) {
+  async function openUploaded({file, isCurrent = () => true} = {}) {
     const owner = getOwner(), request = uploadRequest;
-    if (!owner || !file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)
+    if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)
       throw new Error('Choose a PNG, JPEG or WebP image under 10 MB.');
     if (writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
     const bitmap = await createImageBitmap(file);
@@ -795,11 +795,12 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       page.width = page.height = 0;
       if (image.length > 8 * 1024 * 1024) throw new Error('This image is too large.');
     } finally { bitmap.close(); }
+    if (!isCurrent()) return false;
     if (owner !== getOwner() || request !== uploadRequest || writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
     const id = crypto.randomUUID(), bookId = 'uploaded-' + id;
     if (session) resetSession();
     registerUploadedPage(bookId, {image, width, height}, owner);
-    session = { bookId, page: 0, privateUpload: true, pendingUpload: {id, image, width, height},
+    session = { bookId, page: 0, privateUpload: true, privateTrace: !owner, pendingUpload: owner ? {id, image, width, height} : undefined,
       draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
     const active = session;
     try {
@@ -807,8 +808,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       await showPage(0);
       if (active !== session || !ready || owner !== getOwner() || request !== uploadRequest) throw new Error('This page could not open.');
       closeStudio.focus();
-      markChanged();
-      await submit('draft', 'studio');
+      if (owner) {
+        markChanged();
+        await submit('draft', 'studio');
+      }
       return true;
     } catch (error) { if (session === active) resetSession(); throw error; }
   }

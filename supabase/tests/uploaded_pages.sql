@@ -54,10 +54,9 @@ declare picture text := 'data:image/png;base64,iVBORw0KGgobbbbbbb';
     'drawing',jsonb_build_object('ink',picture,'fills',picture));
 begin
   assert exists(select from public.safari_uploaded_pages where id=current_setting('test.page')::uuid);
-  begin
-    perform public.safari_add_uploaded_page(auth.uid(),newpage,picture,100,100,item);
-    raise exception 'Non-CS+ upload allowed';
-  exception when insufficient_privilege then null; end;
+  perform public.safari_add_uploaded_page(auth.uid(),newpage,picture,100,100,item);
+  assert exists(select from public.safari_uploaded_pages where owner_id=auth.uid() and id=newpage);
+  assert exists(select from public.safari_artworks where owner_id=auth.uid() and id=(item->>'id')::uuid);
 end;
 $$;
 select set_config('request.jwt.claim.sub',current_setting('test.other'),true);

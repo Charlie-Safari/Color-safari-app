@@ -241,6 +241,8 @@ Current Projects lets an artist confirm deletion of a draft. The private deletio
 
 Photo creation is locked behind Coming soon. The tracer is disconnected and its runtime is excluded from public builds.
 
-## CS+ uploaded coloring pages
+## Personal coloring pages
 
-CS+ artists can upload an existing PNG, JPEG or WebP coloring page under Draw → Blank Canvas. The app stores the original privately with the account and saves coloring layers as an ordinary private draft that can be reopened across devices. New uploads require an active server-verified CS+ plan. Previously saved work remains accessible after the plan expires. Uploaded pages cannot be posted to Home. Reliable fill depends on the uploaded artwork having closed boundaries. The SQL migration is active in production, and its privacy and access controls were checked. The app changes still require the owner’s push; physical-device and live cross-account checks remain outstanding.
+Explore → Photo Studio accepts PNG, JPEG and WebP coloring pages at every age and plan. Draw also offers a shortcut below Blank Canvas that opens the file picker directly and uses the same outline-based fill detection. Signed-in artists save private drafts across devices. Guests can print or download their work. Artists can copy instructions, choose ChatGPT, Claude or Grok, and confirm after a reminder about returning to Photo Studio. The artist attaches the photo there and brings the downloaded line art back to Color Safari.
+
+Photo Studio previews a 40-page custom book. Home printing is free, individually or as a set of 40. The proposed bound book costs $20 with free shipping. Ordering and the combined 40-page print flow are previews.
