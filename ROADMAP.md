@@ -12,7 +12,7 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Artist progress and help — December 9, 2026
 
-The app now includes the Disco Giraffe age check, a private avatar maker, a drawing coverage meter, Home reactions and image sharing, and a How To button beside Profile settings with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Home is still private to each artist. Verify the 100% posting requirement, saving an incomplete draft, editing captions and tags, and removing a post while keeping its library copy. Current Projects supports confirmed draft deletion. Explore displays every planned category with Coming soon for empty categories. Shared feeds and moderation still need a separate release.
+The app now includes the Disco Giraffe age check, a private avatar maker, a drawing coverage meter, Home reactions and image sharing, and a How To button beside Profile settings with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Artists at all account tiers can choose to post drawings at any coverage. Verify that a second signed-in artist sees the published image, caption and tags, that drafts stay private, and that feed removal preserves the library copy. Current Projects supports confirmed draft deletion. Explore displays every planned category with Coming soon for empty categories. Further moderation tools are planned.
 
 ## Weekly promotions
 
@@ -43,9 +43,9 @@ Version 0.5 is available for local review only. Use `npm run review:agreements` 
 - Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
 - Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
 - Show The disco giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
-- New accounts start with an empty Home feed and five bottom destinations. Create opens from the first square of Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
+- New accounts start on the shared Home feed with five bottom destinations. Create opens from the first square of Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
 
-Later work includes community posts, stars, favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
+Later work includes favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
 
 ## Phase 1 — product outline and independent project
 

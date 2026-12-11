@@ -1299,25 +1299,7 @@ dialog p { line-height: 1.65; }
 }
 .art-preview-panel { display: grid; gap: 12px; min-width: 0; }
 #studio-post-actions { display: grid; gap: 10px; }
-#studio-post-incomplete {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  color: #684013;
-}
-#studio-post-incomplete img { flex: none; object-fit: contain; }
-#studio-post-incomplete p { margin: 0; line-height: 1.4; }
-#studio-post-incomplete strong { display: block; font: 700 1.06rem/1.25 Georgia, serif; margin-bottom: 4px; }
-#studio-post-actions:has(#studio-post-incomplete:not([hidden])) {
-  padding-bottom: 14px;
-  border-bottom: 1px dashed #bba777;
-}
-#studio-post-actions:has(#studio-post-incomplete:not([hidden])) .studio-dialog-actions button {
-  flex: 1 1 135px;
-  text-wrap: balance;
-}
-#studio-post-actions:first-child + .art-metadata .art-title-field { margin-top: 0; }
+#studio-sharing-notice { margin: 0; line-height: 1.45; }
 .is-saved-artwork #studio-post-actions:has(#studio-post-status:empty),
 .is-saved-artwork #studio-post-actions .studio-dialog-actions { display: none; }
 .art-preview-panel .studio-dialog-actions, .art-exports { display: flex; flex-wrap: wrap; gap: 6px; }

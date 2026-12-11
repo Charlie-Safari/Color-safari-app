@@ -9,7 +9,7 @@ const picture = {
   id: 'one', kind: 'post', book_id: 'jungle-safari', page: 0, coverage: 100,
   title: 'Rain', tags: ['Sky'], favorite: true, updated: 21, revision: 2, thumbnail: 'image',
 };
-function fixture(rows = []) {
+function fixture(rows = [], rpcData = null) {
   const calls = [];
   const cloud = createCloudArtwork({
     auth: { getSession: async () => ({ data: { session: { user: { id: 'artist' } } } }) },
@@ -27,19 +27,19 @@ function fixture(rows = []) {
         limit() { return { data: rows }; },
       };
     },
-    rpc(name, args) { calls.push([name, args]); return { data: null }; },
+    rpc(name, args) { calls.push([name, args]); return { data: rpcData }; },
   });
   return { cloud, calls };
 }
 
-test('Home and its count require 100% even for older posts, and leave the library intact', async () => {
+test('Profile counts posted work at any coverage and keeps removed artwork in the library', async () => {
   const { cloud } = fixture([
     picture, { ...picture, id: 'draft', kind: 'draft' }, { ...picture, id: 'partial', coverage: 99 },
-    { ...picture, id: 'old', coverage: null }, { ...picture, id: 'removed', post_removed_at: '2026-12-09' },
+    { ...picture, id: 'old', coverage: null, post_removed_at: '2026-12-09' }, { ...picture, id: 'removed', post_removed_at: '2026-12-09' },
   ]);
   const album = await cloud.listArtwork(owner);
-  assert.deepEqual(album.filter(isHomePost).map(item => item.id), ['one']);
-  assert.equal(artistStats(album).posts, 1);
+  assert.deepEqual(album.filter(isHomePost).map(item => item.id), ['one', 'partial']);
+  assert.equal(artistStats(album).posts, 2);
   assert.equal(album.length, 5);
   assert.ok(album.every(item => item.art === 'image' && item.favorite));
 });
@@ -66,10 +66,14 @@ test('post changes pass the current artist, revision and a single patch to the s
   }]]);
 });
 
-test('incomplete posts stop before creating a thumbnail or submitting a save', async () => {
-  const { cloud, calls } = fixture();
-  for (const coverage of [undefined, null, 0, 99, 99.99, '100', 101]) {
-    await assert.rejects(cloud.saveArtworks(owner, [{ ...picture, coverage }]), /100%/);
-  }
-  assert.deepEqual(calls, []);
+test('community feed uses the author of each published snapshot', async () => {
+  const { cloud } = fixture([], [{ ...picture, owner_id: 'someone-else', author_name: 'Moon Fox',
+    caption: 'Shared caption', tags: ['Public'], my_reaction: 'heart', coverage: 23 }]);
+  const { items: [item] } = await cloud.listFeed(owner, null, null);
+  assert.equal(item.owner, 'supabase:someone-else');
+  assert.equal(item.authorName, 'Moon Fox');
+  assert.equal(item.postCaption, 'Shared caption');
+  assert.equal(item.coverage, 23);
+  assert.equal(item.myReaction, 'heart');
+  assert.ok(!('drawing' in item));
 });

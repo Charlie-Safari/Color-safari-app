@@ -147,22 +147,21 @@ window.preview = createBookPreview({
     const preview = page.locator('#studio-post-dialog');
     const send = page.locator('#studio-post-send');
     const save = page.locator('#studio-save-draft');
-    const warning = page.locator('#studio-post-incomplete');
-    const keepWorking = page.locator('#studio-post-continue');
+    const notice = page.locator('#studio-sharing-notice');
+    const back = page.locator('#studio-post-close');
     await page.locator('#studio-share').click();
-    await warning.waitFor();
-    assert.match(await warning.innerText(), /reach 100%/);
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Everyone signed in/);
     assert.match(await page.locator('#studio-post-caption').innerText(), /0% colored/);
-    assert.equal(await send.isVisible(), false);
-    assert.equal(await send.isDisabled(), true);
-    await send.dispatchEvent('click');
+    assert.ok(await send.isVisible());
+    assert.ok(await send.isEnabled());
     assert.equal(await page.evaluate(() => window.saved.length), 0);
     for (const [width, height] of [[320,685], [390,844], [844,390], [1280,900]]) {
       await page.setViewportSize({width,height});
       assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Preview overflows at ' + width);
       assert.ok(await page.locator('#art-download').isVisible());
     }
-    await keepWorking.click();
+    await back.click();
     await preview.waitFor({state:'hidden'});
     assert.ok(await page.locator('#draw-studio').isVisible());
 
@@ -171,7 +170,10 @@ window.preview = createBookPreview({
     await page.locator('[data-studio-mode=draw]').click();
     await page.locator('#studio-canvas').click();
     await page.locator('#studio-share').click();
-    await warning.waitFor();
+    assert.equal(await notice.isVisible(), false);
+    assert.equal(await send.isVisible(), false);
+    assert.equal(await send.isDisabled(), true);
+    await send.dispatchEvent('click');
     await page.locator('#art-title-input').fill('Rain forest');
     await page.locator('#art-tags-open').click();
     await page.locator('#art-tag-input').fill('Leaves');
@@ -185,12 +187,16 @@ window.preview = createBookPreview({
       const {kind, title, tags, coverage, drawing} = window.saved[0];
       return [kind, title, tags, coverage < 100, !!drawing?.ink];
     }), ['draft', 'Rain forest', ['Leaves'], true, true]);
-    await send.dispatchEvent('click');
     assert.equal(await page.evaluate(() => window.saved.some(item => item.kind === 'post')), false);
-    await keepWorking.click();
+    await back.click();
     await page.locator('#studio-share').click();
     assert.equal(await page.locator('#art-title-input').inputValue(), 'Rain forest');
-    await keepWorking.click();
+    await send.click();
+    await preview.waitFor({state:'hidden'});
+    assert.deepEqual(await page.evaluate(() => {
+      const item = window.saved.find(row => row.kind === 'post');
+      return [item.title, item.tags, item.coverage < 100, !!item.drawing, item.art.startsWith('data:image/jpeg;')];
+    }), ['Rain forest', ['Leaves'], true, false, true]);
     await page.evaluate(() => {
       window.saved = [];
       window.preview.close();
@@ -222,13 +228,12 @@ window.preview = createBookPreview({
     await meter.waitFor();
     assert.equal(await meter.innerText(), '100%');
     await page.locator('#studio-share').click();
-    assert.equal(await warning.isVisible(), false);
-    assert.equal(await keepWorking.isVisible(), false);
+    await notice.waitFor();
     await send.click();
     await page.waitForFunction(()=>window.saved.some(item=>item.kind==='post'));
     assert.equal(await page.evaluate(()=>window.saved.at(-1).coverage),100);
     assert.deepEqual(errors, []);
-    console.log('PASS coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, keep working and 100% posting.');
+    console.log('PASS coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, explicit sharing at partial and full coverage.');
   } finally {
     await browser.close();
   }

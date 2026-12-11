@@ -41,7 +41,7 @@ function actionButton(text, action, className = 'secondary') {
 
 // A removed post remains a viewable, full-resolution picture in My artwork.
 export function isHomePost(item) {
-  return item.kind === 'post' && item.coverage === 100 && !item.removedAt;
+  return item.kind === 'post' && !item.removedAt;
 }
 
 export function artistStats(artwork, exploredBooks = []) {

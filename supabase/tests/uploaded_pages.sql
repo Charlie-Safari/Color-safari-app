@@ -38,8 +38,9 @@ begin
   assert (select count(*) from public.safari_artworks where book_id='uploaded-'||source_page::text)=1;
   perform public.safari_save_artworks_v3(me,jsonb_build_array(item || jsonb_build_object('id',current_setting('test.draft2')::uuid)));
   begin
-    perform public.safari_save_artworks_v3(me,jsonb_build_array(item || jsonb_build_object('id',gen_random_uuid(),'kind','post','coverage',100,'drawing',null)));
-    raise exception 'Private upload post allowed';
+    perform public.safari_save_artworks_v3(me,jsonb_build_array(item || jsonb_build_object(
+      'id',gen_random_uuid(),'kind','post','bookId','uploaded-' || invalid_page,'drawing',null)));
+    raise exception 'Missing source accepted as an uploaded page.';
   exception when insufficient_privilege then null; end;
 end;
 $$;

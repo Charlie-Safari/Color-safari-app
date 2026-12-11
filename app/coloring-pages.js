@@ -80,6 +80,7 @@ export function findOwnedPage(slug) {
 export function artworkLabel(item) {
   const book = collections[item.bookId ?? defaultBookId];
   if (book?.kind === 'canvas') return 'Original drawing';
+  if (item.bookId === 'uploaded-page') return 'Uploaded coloring page';
   if (item.bookId?.startsWith('uploaded-')) return 'My uploaded page';
   const title = item.bookTitle || book?.title || 'Coloring page';
   const page = book?.pages[item.page];

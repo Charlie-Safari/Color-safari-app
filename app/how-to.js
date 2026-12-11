@@ -68,7 +68,7 @@ const topics = [
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
       ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
       ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
-      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. Posting requires 100% coloring. Choose Save to drafts or Keep working on it if there’s more to color.'],
+      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. You can post at any stage or keep the picture private by saving your progress.'],
     ],
   },
   {
@@ -92,8 +92,8 @@ const topics = [
   {
     id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
     entries: [
-      ['Post a picture', 'Reach 100% in Draw and tap Post to Home feed. Add a title or tags if you like and choose Post. Color any remaining white spaces with white. Marking a picture finished is separate.'],
-      ['Update a post', 'Home shows your own posts. Tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
+      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post, even while the coloring is in progress. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
+      ['Update a post', 'On your own post, tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
       ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],
       ['Share a copy', 'Tap Share to send a copy of the artwork with your device. Choose where it goes. If your device can’t share directly, you’ll get a download. For more options, tap View artwork and choose Print, Download or Email.'],
     ],

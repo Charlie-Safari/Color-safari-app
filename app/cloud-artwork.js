@@ -200,12 +200,38 @@ export function createCloudArtwork(client) {
   async function saveArtworks(owner, items) {
     const id = await userId(owner);
     if (!items.length) throw new Error('Choose a picture to save.');
-    if (items.some(item => item.kind === 'post' && item.coverage !== 100)) {
-      throw new Error('Reach 100% before posting.');
-    }
     const packed = await Promise.all(items.map(pack));
     const results = await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
+  }
+
+  function feedItem(row) {
+    return {
+      id: row.id, kind: 'post', owner: 'supabase:' + row.owner_id, bookId: row.book_id,
+      page: row.page, updated: Number(row.updated), coverage: row.coverage, revision: row.revision,
+      authorName: row.author_name, authorColor: row.author_color, authorPlus: row.author_plus,
+      postCaption: row.caption, postTags: row.tags, title: row.caption, tags: row.tags,
+      art: row.art ?? row.thumbnail, myReaction: row.my_reaction,
+    };
+  }
+
+  async function listFeed(owner, author, cursor) {
+    const size = 12;
+    const rows = await accountCall(owner, 'safari_home_feed', {
+      p_author: author, p_before_updated: cursor?.updated ?? null,
+      p_before_owner: cursor?.owner_id ?? null, p_before_id: cursor?.id ?? null, p_limit: size + 1,
+    });
+    const items = rows.slice(0, size).map(feedItem);
+    return { items, next: rows.length > size ? rows[size - 1] : null };
+  }
+
+  async function getFeedPost(owner, item) {
+    const rows = await accountCall(owner, 'safari_home_post', {
+      p_author: item.owner.slice('supabase:'.length), p_post: item.id,
+    });
+    if (!rows?.length) throw new Error('Post unavailable.');
+    const { art, caption, tags } = rows[0];
+    return { ...item, art, title: caption, tags, postCaption: caption, postTags: tags };
   }
 
   async function deleteProject(owner, artworkId, revision) {
@@ -318,7 +344,10 @@ export function createCloudArtwork(client) {
     progress: owner => accountCall(owner, 'safari_artist_progress'),
     getAvatar: owner => accountCall(owner, 'safari_my_avatar'),
     saveAvatar: (owner, avatar) => accountCall(owner, 'safari_save_avatar', { p_avatar: avatar }),
-    react: (owner, post, reaction) => accountCall(owner, 'safari_react', { p_post: post, p_reaction: reaction }),
+    react: (viewer, item, reaction) => accountCall(viewer, 'safari_react_to_post', {
+      p_author: item.owner.slice('supabase:'.length), p_post: item.id, p_reaction: reaction,
+    }),
+    listFeed, getFeedPost,
     managePost, deleteProject, redeemWildCard,
     exchangeStatus: owner => exchangeRequest(owner, false),
     buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),

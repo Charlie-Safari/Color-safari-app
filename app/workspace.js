@@ -1,20 +1,19 @@
 import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
-import { artistLevel, appendCoverage } from './levels.js';
-import { createPostMenu } from './post-menu.js';
-import { feedActions } from './feed-actions.js';
+import { artistLevel } from './levels.js';
+import { createHomeFeed } from './home-feed.js';
 import { createExchange } from './exchange.js';
 import { renderExploreCategories } from './explore-categories.js';
 import { setupCreatePreview } from './create-preview.js';
 import { createUploadPage } from './upload-page.js';
-import { artworkLabel, collections } from './coloring-pages.js';
+import { collections } from './coloring-pages.js';
 import { currentProjects, renderDrawPages } from './draw-library.js';
 import { setupStories } from './stories.js';
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
 import { createArtistPage } from './artist-page.js';
 import { createArtistSettings } from './artist-settings.js';
-import { createProfileGallery, isHomePost } from './profile-gallery.js';
+import { createProfileGallery } from './profile-gallery.js';
 
 export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const workspace = document.getElementById('workspace-view');
@@ -23,9 +22,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const accountName = document.getElementById('account-name');
   const guestLogin = document.getElementById('guest-login');
   const homeLogo = document.getElementById('workspace-home');
-  const emptyFeed = document.getElementById('home-empty-feed');
-  const feed = document.getElementById('home-artwork');
-  const feedStatus = document.getElementById('home-feed-status');
+  const homePanel = document.getElementById('home-panel');
   const buttons = [...workspace.querySelectorAll('[data-destination]')];
   const panels = [...workspace.querySelectorAll('[data-panel]')];
   const renderStories = setupStories();
@@ -42,7 +39,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const exchange = createExchange({ cloud, refreshProgress, getOwner: () => owner, navigate: showPanel });
   const guide = createHowTo();
   const badge = document.getElementById('artist-level');
-  let activity, level, progressRevision = 0;
+  let level, progressRevision = 0;
   async function refreshProgress() {
     const account = owner;
     if (!account) return;
@@ -51,7 +48,6 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       const result = await cloud.progress(account);
       if (account !== owner || request !== progressRevision) return;
       level = artistLevel(result);
-      activity = result;
       badge.textContent = (level.prestige ? '🏅 Prestige ' + level.prestige + ' · ' : '') +
         'Level ' + level.level + ' · ' + level.points.toLocaleString() + ' points';
       badge.hidden = false;
@@ -171,11 +167,15 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     },
     onArtworkSaved(kind) {
-      if (kind === 'post') showPanel('home', true);
+      if (kind === 'post') {
+        showPanel('home', true, 'Posted to Home.');
+        void refreshProgress();
+        return;
+      }
       if (kind === 'draft' && !drawPanel.hidden) {
         if (!document.getElementById('draw-studio').open) void refreshProjects();
       } else {
-        void refreshArtwork(kind);
+        void refreshArtwork();
       }
     },
   });
@@ -199,31 +199,29 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     return '#artist/' + encodeURIComponent(account.slice('supabase:'.length));
   }
 
-  // The feed currently contains the signed-in artist's posts only. A fragment
-  // selects an existing view, never authorizes reads for another account.
   function artistUrl(account) {
     const url = new URL(location.href);
     url.searchParams.delete('color');
     url.hash = artistPath(account);
     return url;
   }
+  function linkedArtist() {
+    return /^#artist\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(location.hash)?.[1] ?? null;
+  }
   workspace.addEventListener('click', event => {
     const link = event.target.closest('a.artist-link');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (!owner || link.hash !== artistPath(owner)) return;
+    if (!owner) return;
     returnPanel = link === accountName ? 'profile' : 'home';
     returnLink = link;
     history.pushState({ artistFrom: returnPanel }, '', link.href);
-    showPanel('artist', true);
+    showPanel(link.hash === artistPath(owner) ? 'artist' : 'shared-artist', true);
   });
 
   function backToSource() {
     showPanel(returnPanel, false);
-    const author = returnLink?.dataset.postId;
-    const focus = returnLink?.isConnected ? returnLink :
-      (author && [...feed.querySelectorAll('.artist-link')].find(link => link.dataset.postId === author)) ||
-      document.querySelector('#' + returnPanel + '-panel h1');
+    const focus = returnLink?.isConnected ? returnLink : document.querySelector('#' + returnPanel + '-panel h1');
     focus.focus();
     returnLink = undefined;
   }
@@ -236,7 +234,8 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (location.hash === artistPath(owner)) {
       returnPanel = history.state?.artistFrom === 'home' ? 'home' : 'profile';
       showPanel('artist', true);
-    } else if (!artistPanel.hidden) backToSource();
+    } else if (linkedArtist()) showPanel('shared-artist', true);
+    else if (!artistPanel.hidden || !homePanel.hidden) backToSource();
   });
 
   async function refreshProjects() {
@@ -254,85 +253,12 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
   }
 
-  const postMenu = createPostMenu({
-    feed, getOwner: () => owner, cloud,
-    onSaved(item, patch) {
-      // A confirmed removal should stay off screen even if the next read fails.
-      artworkRevision++;
-      const card = [...feed.children].find(node => node.dataset.postId === item.id);
-      if (!card) return void refreshArtwork();
-      let focus;
-      if (patch.remove) {
-        focus = (card.nextElementSibling ?? card.previousElementSibling)?.querySelector('.feed-menu-toggle');
-        card.remove();
-        feed.hidden = !feed.childElementCount;
-        emptyFeed.hidden = !feed.hidden;
-        feedStatus.textContent = 'Post deleted. Your picture is still in Profile → My artwork.';
-      } else {
-        const replacement = feedCard({
-          ...item, revision: item.revision + 1,
-          postCaption: patch.caption ?? item.postCaption, postTags: patch.tags ?? item.postTags,
-        });
-        card.replaceWith(replacement);
-        focus = replacement.querySelector('.feed-menu-toggle');
-        feedStatus.textContent = patch.tags ? 'Tags updated.' : 'Caption updated.';
-      }
-      (focus ?? document.getElementById('home-heading')).focus({ preventScroll: true });
-    },
-    onConflict() { void refreshArtwork('post-changed'); },
+  const home = createHomeFeed({
+    cloud, getOwner: () => owner, authorUrl: artistUrl, openArtwork: bookPreview.openPublished,
+    refreshProgress, goHome: () => showPanel('home', true),
   });
 
-  function feedCard(item) {
-    const card = document.createElement('article');
-    const image = document.createElement('img');
-    const caption = document.createElement('p');
-    const page = artworkLabel(item);
-    card.className = 'artwork-card';
-    card.dataset.postId = item.id;
-    image.src = item.art;
-    image.alt = item.title || page;
-    image.loading = 'lazy';
-    caption.textContent = page;
-    const name = document.createElement('a');
-    name.href = artistUrl(item.owner);
-    name.dir = 'auto';
-    name.dataset.postId = item.id;
-    name.className = accountName.className;
-    name.style.color = accountName.style.color;
-    name.textContent = accountName.textContent;
-    const byline = document.createElement('header');
-    byline.className = 'feed-byline';
-    byline.append(name, exchange.star());
-    postMenu.attach(byline, item);
-    card.append(byline, image);
-    if (item.postCaption) {
-      const text = document.createElement('p');
-      text.className = 'feed-caption';
-      text.dir = 'auto';
-      text.textContent = item.postCaption;
-      card.append(text);
-    }
-    card.append(caption);
-    if (item.postTags?.length) {
-      const tags = document.createElement('p');
-      tags.className = 'feed-tags';
-      tags.textContent = item.postTags.map(tag => '#' + tag).join('  ');
-      card.append(tags);
-    }
-    const preview = document.createElement('button');
-    preview.type = 'button';
-    preview.className = 'secondary';
-    preview.textContent = 'View artwork';
-    preview.addEventListener('click', () => previewSaved(item, feedStatus));
-    appendCoverage(caption, item);
-    const actions = feedActions({ item, cloud, getOwner: () => owner,
-      selected: activity?.reactions?.[item.id], refresh: refreshProgress });
-    actions.querySelector('.feed-share').before(preview);
-    card.append(actions);
-    return card;
-  }
-
-  async function refreshArtwork(action) {
+  async function refreshArtwork() {
     const revision = ++artworkRevision;
     try {
       const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner), refreshProgress()]);
@@ -340,30 +266,25 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       artist.setPreferences(profile);
       gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
       showcase.render(items, profile);
-      postMenu.collapse();
-      feed.replaceChildren(...items.filter(isHomePost).map(feedCard));
-      feed.hidden = !feed.childElementCount;
-      emptyFeed.hidden = !feed.hidden;
-      feedStatus.textContent = action === 'post' ? 'Posted to Home.' :
-        action === 'post-changed' ? 'This post changed on another device. Home is up to date.' : '';
     } catch {
       if (revision !== artworkRevision) return;
       gallery.failed();
       showcase.failed();
       artist.failed();
-      feedStatus.textContent = 'Your posts couldn’t load.';
     }
   }
 
-  function showPanel(destination, focus) {
+  function showPanel(destination, focus, notice = '') {
+    if (linkedArtist() && destination !== 'artist' && destination !== 'shared-artist') {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
     if (!artistPanel.hidden && destination !== 'artist') {
       showcase.leave();
-      if (owner && location.hash === artistPath(owner)) {
-        history.replaceState(null, '', location.pathname + location.search);
-      }
     }
     if (destination === 'artist') showcase.identity();
-    if (destination !== 'home') postMenu.reset();
+    if (destination === 'home' || destination === 'shared-artist') {
+      home.open(destination === 'shared-artist' ? linkedArtist() : null, notice);
+    } else home.clear();
     if (destination !== 'explore' && puzzlePreview.open) puzzlePreview.close();
     exchange.visit(destination);
     creations.visit(destination);
@@ -374,12 +295,12 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination === 'draw') void refreshProjects();
     else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
-    const selectedTab = { artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
+    const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
     for (const button of buttons) {
       if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
-    const visiblePanel = destination === 'draw-upload' ? 'photo' : destination;
+    const visiblePanel = { 'draw-upload': 'photo', 'shared-artist': 'home' }[destination] ?? destination;
     for (const panel of panels) {
       panel.hidden = panel.dataset.panel !== visiblePanel;
       if (panel.hidden) continue;
@@ -413,10 +334,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     guide.reset();
     maker.reset();
     progressRevision++;
-    activity = level = undefined;
+    level = undefined;
     badge.hidden = true;
     badge.textContent = '';
-    postMenu.reset();
+    home.clear();
     if (puzzlePreview.open) puzzlePreview.close();
     exchange.reset();
     showcase.reset();
@@ -433,13 +354,9 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     owner = undefined;
     artworkRevision += 1;
     draftRequest++;
-    feed.replaceChildren();
     gallery.reset();
     artist.reset();
     openedBooks.clear();
-    emptyFeed.hidden = false;
-    feed.hidden = true;
-    feedStatus.textContent = '';
     guestLogin.hidden = true;
   }
 
@@ -456,8 +373,8 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   function open(user, { animate = false, focus = false, provider, linkedPage, destination = 'home' } = {}) {
     close();
     setArtist(user, provider);
-    if (owner && location.hash === artistPath(owner) && !linkedPage) {
-      destination = 'artist';
+    if (owner && linkedArtist() && !linkedPage) {
+      destination = location.hash === artistPath(owner) ? 'artist' : 'shared-artist';
       returnPanel = history.state?.artistFrom === 'home' ? 'home' : 'profile';
     }
     if (owner && destination !== 'profile' && destination !== 'artist') void refreshArtwork();
@@ -485,6 +402,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     close,
     signInGuest(user, provider) {
       setArtist(user, provider);
+      if (!homePanel.hidden) home.open(null);
       void refreshArtwork();
     },
     isOpen: () => !workspace.hidden || !intro.hidden,

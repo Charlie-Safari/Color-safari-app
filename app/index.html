@@ -217,6 +217,7 @@
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
+        <button type="button" id="home-back" class="secondary" hidden>← Home feed</button>
         <div id="home-empty-feed" class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
             <span class="paper-sheet paper-sheet-back"></span>
@@ -231,6 +232,7 @@
           <p>Coloring creations will appear here when people share them.</p>
         </div>
         <div id="home-artwork" class="home-artwork" aria-label="Coloring posts" hidden></div>
+        <button type="button" id="home-more" class="secondary" hidden>More posts</button>
         <p id="home-feed-status" class="field-note" role="status"></p>
       </section>
 
@@ -1138,16 +1140,12 @@
           <button type="button" id="art-email" class="secondary">Email</button>
         </div>
         <div id="studio-post-actions">
-          <div id="studio-post-incomplete" hidden>
-            <img src="assets/disco-detective.png" alt="" width="62" height="62" loading="lazy">
-            <p><strong>Oh no, there’s still some left to color!</strong> You can post when you reach 100%.</p>
-          </div>
+          <p id="studio-sharing-notice" hidden>Everyone signed in can see the picture above, your artist name, title and tags when you post. Keep it suitable for all ages. Leave out violence, nudity and sexual content.</p>
           <p id="studio-post-status" role="status"></p>
           <div class="studio-dialog-actions">
             <button type="button" id="studio-post-edit" class="secondary">Edit</button>
             <button type="button" id="studio-save-draft" class="secondary">Save progress</button>
-            <button type="button" id="studio-post-continue" class="primary" hidden>Keep working on it</button>
-            <button type="button" id="studio-post-send" class="primary">Post</button>
+            <button type="button" id="studio-post-send" class="primary" aria-describedby="studio-sharing-notice">Post to Home</button>
           </div>
         </div>
       </footer>

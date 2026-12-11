@@ -15,7 +15,8 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
   strip.setAttribute('aria-label', 'React to this artwork');
   const status = document.createElement('small');
   status.role = 'status';
-  const current = () => item.owner === getOwner() && group.isConnected;
+  const viewer = getOwner();
+  const current = () => viewer === getOwner() && group.isConnected;
   let busy = false;
   function paint() {
     for (const button of strip.children) {
@@ -39,7 +40,8 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
       status.textContent = '';
       paint();
       try {
-        await cloud.react(item.owner, item.id, selected);
+        await cloud.react(viewer, item, selected);
+        item.myReaction = selected;
         if (current()) void refresh();
       } catch {
         selected = before;
@@ -61,7 +63,7 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
     share.disabled = true;
     status.textContent = 'Opening artwork…';
     try {
-      const full = prepared || await cloud.getArtwork(item.owner, item.id);
+      const full = prepared || await cloud.getFeedPost(viewer, item);
       if (!current()) return;
       // Some mobile browsers require a fresh tap after a network request.
       if (await shareArtwork(full, status) === 'retry') {

@@ -6,9 +6,9 @@ select set_config('test.old', gen_random_uuid()::text, true);
 insert into auth.users(id) values (auth.uid()), (current_setting('test.other')::uuid);
 
 -- An unmeasured picture from before the meter stays in the library only.
-insert into public.safari_artworks(owner_id,id,kind,book_id,page,thumbnail,art,updated)
+insert into public.safari_artworks(owner_id,id,kind,book_id,page,thumbnail,art,updated,post_removed_at)
   values(auth.uid(),current_setting('test.old')::uuid,'post','jungle-safari',0,
-    'data:image/png;base64,iVBORw0KGgobbbbbbb','data:image/png;base64,iVBORw0KGgobbbbbbb',42);
+    'data:image/png;base64,iVBORw0KGgobbbbbbb','data:image/png;base64,iVBORw0KGgobbbbbbb',42,statement_timestamp());
 do $$
 begin
   assert not has_function_privilege('anon','public.safari_manage_post(uuid,uuid,integer,jsonb)','execute');
@@ -45,11 +45,12 @@ begin
   exception when raise_exception then assert sqlerrm = 'Post unavailable.'; end;
   assert (select post_caption is null and updated = 42 and coverage is null and art = picture
     from public.safari_artworks where id = old_post);
-  -- Preserve legacy images privately if they lack a complete coverage reading.
+  -- Importing a legacy library is never an explicit share, regardless of coverage.
   perform public.safari_import_legacy(artist,'fixture',jsonb_build_array(
     item || jsonb_build_object('id',archive,'updated',1,'favorite',true),
-    item || jsonb_build_object('id',gen_random_uuid(),'updated',2,'coverage',55)),null,true);
-  assert (select count(*) = 2 from public.safari_artworks
+    item || jsonb_build_object('id',gen_random_uuid(),'updated',2,'coverage',55),
+    item || jsonb_build_object('id',gen_random_uuid(),'updated',3,'coverage',100)),null,true);
+  assert (select count(*) = 3 from public.safari_artworks
     where post_removed_at is not null and art = picture and title = 'Clouds');
   assert (select favorite and coverage is null from public.safari_artworks where id = archive);
   assert (public.safari_artist_progress()->>'post')::int = 0;
@@ -60,26 +61,20 @@ begin
     perform public.safari_manage_post(artist,draft,1,'{"remove":true}');
     raise exception 'A draft appeared as a post.';
   exception when no_data_found then null; end;
-  begin
-    perform public.safari_save_artworks(artist,jsonb_build_array(item));
-    raise exception 'An unmeasured image was posted.';
-  exception when invalid_parameter_value then null; end;
-  begin
-    perform public.safari_save_artworks_v2(artist,jsonb_build_array(item || '{"coverage":99}'));
-    raise exception 'An incomplete image was posted.';
-  exception when invalid_parameter_value then null; end;
-  for bad in select value from jsonb_array_elements('[null,false,"100",0,99,99.999,101]') loop
+  for bad in select value from jsonb_array_elements('[null,false,"100",-1,99.999,101]') loop
     begin
       perform public.safari_save_artworks_v3(artist,jsonb_build_array(item || jsonb_build_object('coverage',bad)));
       raise exception 'Invalid coverage accepted.';
-    exception when invalid_parameter_value then null; end;
+    exception when others then
+      assert sqlstate = '22023' or sqlerrm = 'Invalid coverage.';
+    end;
   end loop;
   assert not exists (select from public.safari_artworks where id = post);
-  item := item || '{"coverage":100}';
+  item := item || '{"coverage":44}';
   perform public.safari_save_artworks_v3(artist,jsonb_build_array(item));
   perform public.safari_update_artwork(artist,post,'{"favorite":true,"finishedAt":14}');
   select * into strict initial from public.safari_artworks where id = post;
-  assert initial.coverage = 100 and initial.post_removed_at is null and initial.post_caption is null and initial.post_tags is null;
+  assert initial.coverage = 44 and initial.post_removed_at is null and initial.post_caption is null and initial.post_tags is null;
   perform public.safari_react(post,'heart');
 
   perform set_config('request.jwt.claim.sub',other_artist::text,true);

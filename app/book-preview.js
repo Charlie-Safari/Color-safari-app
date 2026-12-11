@@ -44,9 +44,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const postArt = get('studio-post-art');
   const postCaption = get('studio-post-caption');
   const postStatus = get('studio-post-status');
-  const postActions = get('studio-post-actions');
-  const incompleteNotice = get('studio-post-incomplete');
-  const keepWorking = get('studio-post-continue');
+  const sharingNotice = get('studio-sharing-notice');
   const postEdit = get('studio-post-edit');
   const postSend = get('studio-post-send');
   const draftSave = get('studio-save-draft');
@@ -74,7 +72,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     markChanged();
   });
   connectArtworkExports({
-    getArtwork: () => !session?.privateTrace && composer && { art: composer.art, page: composer.page, title: details.value().title },
+    getArtwork: () => composer && { art: composer.art, bookId: composer.bookId, page: composer.page, title: details.value().title },
     status: postStatus,
   });
 
@@ -159,12 +157,14 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     zoom.updateControls();
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     directSave.disabled = share.disabled || autosaving;
-    share.hidden = Boolean(session?.privateTrace || session?.privateUpload);
+    share.hidden = Boolean(session?.privateTrace);
     directSave.hidden = Boolean(session?.privateTrace);
     get('trace-exports').hidden = !session?.privateTrace;
     get('trace-print').disabled = get('trace-download').disabled = !ready || writing;
     draftSave.disabled = writing || autosaving;
-    postSend.disabled = draftSave.disabled || !canPost();
+    const publishable = canPost();
+    sharingNotice.hidden = postEdit.hidden = postSend.hidden = !publishable;
+    postSend.disabled = draftSave.disabled || !publishable;
     exitSave.disabled = writing || !session?.changed.size;
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
@@ -435,30 +435,29 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function canPost() {
-    return !session?.privateTrace && !session?.privateUpload && composer && !composer.saved && composer.coverage === 100;
+    return Boolean(getOwner() && session && !session.privateTrace && composer && !composer.saved);
   }
 
   function setComposerBusy(busy) {
-    for (const button of [postClose, postEdit, keepWorking, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
+    for (const button of [postClose, postEdit, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
     get('art-tags').inert = busy;
   }
 
   function openComposer() {
-    if (!ready || session?.privateTrace || session?.privateUpload) return;
+    if (!ready || session?.privateTrace) return;
     const drawing = engine.snapshot();
     if (!drawing) return;
     showArtwork({ ...drawing, ...session.details.get(index), bookId: session.bookId, page: index, postId: crypto.randomUUID() }, false);
   }
 
   function showArtwork(item, saved) {
-    if (session?.privateTrace) return;
     composer = { ...item, saved };
     if (!saved) postDialog.append(autosaveStatus);
     const source = collections[item.bookId ?? defaultBookId]?.pages[item.page];
     if (source?.width && source.height) postDialog.style.setProperty('--artwork-ratio', String(source.width / source.height));
     else postDialog.style.removeProperty('--artwork-ratio');
     postArt.src = item.art;
-    const label = artworkLabel(item);
+    const label = item.bookId === 'uploaded-page' ? 'Uploaded coloring page' : artworkLabel(item);
     postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
     if (Number.isInteger(item.coverage)) {
       const percent = !saved && !item.coverage && engine.coverage().started ? '<1' : item.coverage;
@@ -467,20 +466,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     postArt.alt = item.title || 'Artwork from ' + label;
     postDialog.classList.toggle('is-saved-artwork', saved);
     postClose.setAttribute('aria-label', saved ? 'Close artwork preview' : 'Back to drawing');
-    const unfinished = !saved && !canPost();
-    const panel = postDialog.querySelector('.art-preview-panel');
-    if (unfinished) {
-      panel.prepend(postActions);
-      postDialog.setAttribute('aria-describedby', 'studio-post-caption studio-post-incomplete');
-    } else {
-      panel.append(postActions);
-      postDialog.removeAttribute('aria-describedby');
-    }
-    incompleteNotice.hidden = keepWorking.hidden = !unfinished;
-    postEdit.hidden = postSend.hidden = !canPost();
     draftSave.hidden = saved;
-    draftSave.textContent = unfinished ? 'Save to drafts' : 'Save progress';
-    postStatus.textContent = saved || getOwner() ? '' : unfinished ? 'Log in to save your draft.' : 'Log in to post or save your progress.';
+    postStatus.textContent = saved || getOwner() ? '' : 'Log in to post or save your progress.';
     details.load(item, !saved);
     setComposerBusy(false);
     updateControls();
@@ -580,6 +567,11 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     if (!session || session.privateTrace || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
     if (kind === 'post' && (!postDialog.open || !canPost())) return;
     const active = session;
+    if (kind === 'post' && active.pendingUpload) {
+      // The initial private upload may have failed. Save its source before publishing a snapshot.
+      await submit('draft', 'composer');
+      if (session !== active || active.pendingUpload || !postDialog.open || owner !== getOwner()) return;
+    }
     if (!owner) {
       if (kind === 'draft') {
         onGuestSave(() => {
@@ -743,7 +735,6 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   get('trace-download').addEventListener('click', () => { void exportTrace(false); });
   share.addEventListener('click', openComposer);
   postClose.addEventListener('click', () => postDialog.close());
-  keepWorking.addEventListener('click', () => postDialog.close());
   postDialog.addEventListener('cancel', event => {
     if (postClose.disabled) event.preventDefault();
   });
@@ -846,6 +837,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     openOwnedPage: ({ bookId, index }) => openPage(index, undefined, bookId),
     openDraft,
     openSaved: item => showArtwork(item, true),
+    openPublished: item => showArtwork({
+      art: item.art, bookId: item.bookId, page: item.page, coverage: item.coverage,
+      title: item.postCaption, tags: item.postTags,
+    }, true),
     resume,
     activeProject,
     discardProject,
