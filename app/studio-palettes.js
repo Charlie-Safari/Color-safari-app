@@ -1,8 +1,8 @@
-import { connectSpectrum } from './spectrum.js';
+import { usernameColors } from './username-color.js';
 import { createMixingSlab } from './mixing-slab.js';
 
 const paletteTypes = [
-  ['spectrum', 'Color spectrum', ''],
+  ['color-grid', 'Color grid', '▦'],
   ['basic', 'Basic', '🎨'],
   ['colors33', '33 colors', '🖍️'],
   ['keyboard88', '88 Color keyboard', '🎹'],
@@ -167,8 +167,7 @@ export function createStudioPalettes(root, { onColor }) {
   for (const [id, name, emoji] of paletteTypes) {
     const shortcut = button(name, 'palette-shortcut');
     shortcut.dataset.paletteType = id;
-    if (id === 'spectrum') shortcut.innerHTML = '<span class="spectrum-icon" aria-hidden="true"></span>';
-    else if (id === 'pastel') shortcut.innerHTML = '<span class="pastels-icon" aria-hidden="true"><i></i><i></i><i></i></span>';
+    if (id === 'pastel') shortcut.innerHTML = '<span class="pastels-icon" aria-hidden="true"><i></i><i></i><i></i></span>';
     else shortcut.textContent = emoji;
     shortcut.addEventListener('click', () => show(id));
     shortcuts.append(shortcut);
@@ -180,9 +179,9 @@ export function createStudioPalettes(root, { onColor }) {
     views.set(id, panel);
     panels.append(panel);
   }
-  const spectrumPanel = views.get('spectrum');
-  spectrumPanel.innerHTML = '<input id="studio-palette-spectrum" type="range" aria-label="Color spectrum">';
-  const setSpectrumColor = connectSpectrum(spectrumPanel.firstElementChild, choose);
+  const gridColors = ['Light ', '', 'Dark '].flatMap((shade, row) =>
+    usernameColors.map(([name, ...colors]) => [shade ? shade + name.toLowerCase() : name, colors[row]]));
+  swatchGroup(views.get('color-grid'), gridColors, 'palette-color-grid', 'Color grid');
   swatchGroup(views.get('basic'), basicColors, 'studio-palette-board', 'Paint colors');
   swatchGroup(views.get('colors33'), spectrum33, 'palette-spectrum33', '33 color swatches');
   buildPiano(views.get('keyboard88'));
@@ -242,7 +241,6 @@ export function createStudioPalettes(root, { onColor }) {
   function setColor(hex) {
     const normalized = normalizeHex(hex);
     if (!normalized) return;
-    setSpectrumColor(normalized);
     output.value = normalized.toUpperCase();
     colorChip.style.setProperty('--paint', normalized);
     input.value = normalized;
@@ -262,7 +260,7 @@ export function createStudioPalettes(root, { onColor }) {
   function reset() {
     slab.reset();
     setColor(basicColors[0][1]);
-    show('spectrum');
+    show('color-grid');
   }
   reset();
   return { setColor, reset };

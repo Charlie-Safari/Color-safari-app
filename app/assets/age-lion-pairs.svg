@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 88">
+  <defs>
+    <linearGradient id="lion-gold" x2=".22" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ffdf87"/><stop offset=".65" stop-color="#f5b452"/><stop offset="1" stop-color="#e89a43"/>
+    </linearGradient>
+    <linearGradient id="lion-mane" x2=".18" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d87e38"/><stop offset="1" stop-color="#a6502e"/>
+    </linearGradient>
+
+    <!-- The notch on her left ear identifies the same lioness in each scene. -->
+    <g id="lion-face" stroke="#704837" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-13-5c-6-1-7-7-4-10q4-4 9 2m16 0q6-6 10-2c3 4 1 9-4 10" fill="#efad52"/>
+      <path d="M-15-8q-3-1-2-4 2-2 5 1m23 0q4-4 6-1 1 3-3 4" fill="#c87c67" stroke="none"/>
+      <path d="M-14-6q1-9 12-9l4-1q11 0 13 11c1 3 1 6 0 8l2 1-3 2c-2 5-7 10-14 10S-12 11-14 7l-3-2 2-2q-2-4 1-9Z" fill="url(#lion-gold)"/>
+      <path d="M-11-6q2-2 5-1m11-1q3-1 5 1" fill="none" stroke="#975f36" stroke-width="1.3"/>
+      <ellipse cx="-7.2" cy="-.9" rx="1.9" ry="2.5" fill="#49342d" stroke="none"/>
+      <ellipse cx="6.8" cy="-.9" rx="1.9" ry="2.5" fill="#49342d" stroke="none"/>
+      <path d="M-7.7-2h.1M6.3-2h.1" stroke="white" stroke-width="1.4"/>
+      <path d="M-8 3q3-3 8 0 4-3 7 0 5 5-1 9-3 3-7 1-5 2-8-3-2-4 1-7Z" fill="#ffebbb" stroke="none"/>
+      <path d="M-3.3 3.6q3-1.4 6.4-.3Q2 6 0 6.5q-2.2-.4-3.3-2.9Z" fill="#644337" stroke-width="1"/>
+      <path d="M0 7v1.4q-2 2.7-4.4.4M0 8.4q2.2 2.3 4.3-.2" fill="none" stroke-width="1.2"/>
+      <path d="M-9 5.4h.1m-1.2 2.1h.1M8 5.4h.1m1 2.1h.1" stroke="#ad795a" stroke-width="1.2"/>
+    </g>
+    <g id="lioness-head">
+      <use xlink:href="#lion-face"/>
+      <path d="m-17-14 1.8 2.4 1.5-2.3" fill="#fff0c4" stroke="#704837" stroke-width="1.1"/>
+    </g>
+    <g id="lion-cub-head">
+      <use xlink:href="#lion-face"/>
+      <g fill="#b57b46">
+        <ellipse cx="-3.7" cy="-10.3" rx="1.2" ry="1.55" transform="rotate(-16 -3.7 -10.3)"/>
+        <ellipse cx=".5" cy="-11.4" rx="1.2" ry="1.7"/><ellipse cx="4.6" cy="-10.4" rx="1.1" ry="1.55"/>
+      </g>
+    </g>
+    <g id="lion-seated" stroke="#704837" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 36q15 4 16-10c1-4-1-6 0-10" fill="none" stroke-width="3"/>
+      <path d="M27 18q-5-3-3-9 4 1 4 4l1-2q3 5-2 7Z" fill="#a45c38"/>
+      <path d="M-9 11q-8 8-9 17c-6 1-7 12-1 13h33q8-1 5-9l-3-8q-3-9-9-13Z" fill="url(#lion-gold)"/>
+      <path d="M-7 15q8 5 14-1 3 12-7 17-10-5-7-16Z" fill="#ffe5ac" stroke="none"/>
+      <path d="m-11 23-2 12q-5 1-4 5 2 3 10 1l2-12m13-6 3 12q6 1 5 5-2 3-10 1L4 29" fill="url(#lion-gold)"/>
+      <path d="m-12 39-.6 2m2.8-2-.4 2m20.5-2 .6 2m2-2 .5 1.8" fill="none" stroke="#af7549" stroke-width="1"/>
+      <use xlink:href="#lioness-head"/>
+    </g>
+    <g id="lion-walking" stroke="#704837" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-16 15q-11 1-12-9l-1-3" fill="none" stroke-width="2.8"/>
+      <path d="M-29 5q-5-2-4-9 2 1 4 3V-3q5 4 0 8Z" fill="#ac683d"/>
+      <path d="m-13 19 4 9h4q3 2 1 4h-8l-9-11m24-1 3 9h4q3 2 1 4H4l-5-13" fill="#d89145"/>
+      <path d="M-21 15q3-8 14-7 12 2 18-7 8-2 12 6c-3 7-5 12-10 14l-1 10 4 1q3 3-1 4H7l-1-13q-8 1-16-1l-7 9 3 2q1 3-4 3h-6q-2-2 0-5l5-11q-3-1-2-5Z" fill="url(#lion-gold)"/>
+    </g>
+    <g id="lion-adult-head">
+      <path d="m-17-12 2-8 7 2 7-5 5 4 7-2 3 6 6 1 1 8 4 4-3 6 1 5-6 3-3 7-6-1-5 5-5-4-7 1-3-6-7-3 1-6-4-5 3-6-1-6Z" fill="url(#lion-mane)" stroke="#704837" stroke-width="1.8" stroke-linejoin="round"/>
+      <use xlink:href="#lion-face" transform="translate(0 -1) scale(.88)"/>
+      <path d="m-16 8 3 5m22 2 3-5" stroke="#edaa59" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <ellipse id="lion-shadow" cx="64" cy="76" rx="45" ry="4.5" fill="#566344" opacity=".16"/>
+  </defs>
+
+  <symbol id="kinder" viewBox="0 0 128 88">
+    <use xlink:href="#lion-shadow"/>
+    <use xlink:href="#lion-seated" transform="translate(62 27) scale(1.18)"/>
+    <path d="M43 74q-1-7 9-10h16q9 3 8 10Z" fill="#f0ae51" stroke="#704837" stroke-width="1.5"/>
+    <use xlink:href="#lion-cub-head" transform="translate(59 60) scale(.67)"/>
+    <path d="M43 73q3-4 8-.5m18 0q4-3 7 1" fill="none" stroke="#8e613f" stroke-width="1.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="explorer" viewBox="0 0 128 88">
+    <use xlink:href="#lion-shadow"/>
+    <use xlink:href="#lion-seated" transform="translate(40 35) scale(.94)"/>
+    <use xlink:href="#lion-walking" transform="translate(80 48) scale(.74)"/>
+    <use xlink:href="#lion-cub-head" transform="translate(89 47) rotate(-12) scale(.80)"/>
+    <g transform="translate(109 26) rotate(16)" stroke="#70503a" stroke-width="1.3" stroke-linejoin="round">
+      <path d="M0 0c-8 0-12-8-6-9 4 0 5 4 6 9Zm0 0c0-7 4-12 7-8 3 5-2 8-7 8Z" fill="#ea9ac7"/>
+      <path d="M0 0q-9-3-7 2 3 4 7-2Zm0 0q5-6 6-1 0 4-6 1Z" fill="#ffdb6d"/>
+      <path d="m0 1-.9-5" fill="none" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="adventurer" viewBox="0 0 128 88">
+    <use xlink:href="#lion-shadow"/>
+    <path d="m58 76 10-12 14 1 9-9 14 3 12 17Z" fill="#a1b1a8" stroke="#63786b" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="m86 64 6-5 8 3m-36 10 6-4" fill="none" stroke="#dce3d1" stroke-width="2.2" stroke-linecap="round"/>
+    <use xlink:href="#lion-seated" transform="translate(33 41) scale(.81)"/>
+    <g transform="translate(83 34) rotate(-9)">
+      <use xlink:href="#lion-walking" transform="scale(.91 .88)"/>
+      <path d="m10-11 4-6 2 4 6-1-1 6 5 4-2 7-5 4-3 7-5-4-5 2-2-6-4-4Z" fill="#ce8745" stroke="#704837" stroke-width="1.5" stroke-linejoin="round"/>
+      <use xlink:href="#lion-face" transform="translate(13 -1) scale(.79)"/>
+    </g>
+  </symbol>
+  <symbol id="seeker" viewBox="0 0 128 88">
+    <use xlink:href="#lion-shadow"/>
+    <g stroke="#704837" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M48 71q-21 5-25-5c-3-6 2-12 1-16" fill="none" stroke-width="3"/>
+      <path d="M24 53q-6-3-3-10 4 1 4 4l2-1q2 5-3 7Z" fill="#ae6439"/>
+      <path d="M39 45q-7 7-8 23-5 3-4 6h37q4-2 0-8-1-13-7-23Z" fill="url(#lion-gold)"/>
+      <path d="m39 58-2 12q-5 1-4 5h10l2-13m11-5 2 13q5 0 5 5H52l-2-13" fill="url(#lion-gold)"/>
+    </g>
+    <use xlink:href="#lion-seated" transform="translate(83 36) scale(.94)"/>
+    <use xlink:href="#lion-adult-head" transform="translate(46 34) rotate(-3) scale(1.07)"/>
+  </symbol>
+</svg>

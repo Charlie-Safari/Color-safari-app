@@ -57,6 +57,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   let activePointer;
   let activeTouch = false;
   let pendingFill;
+  let colorPicking = false;
   let composer;
   let session;
   let writing = false;
@@ -118,6 +119,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         if (current.brush === 'eraser') fullScreen.setBrush('pen');
       }
       if (value === 'eraser' && current.mode === 'neon') fullScreen.setMode('draw');
+      setColorPicking(false);
       current[option] = value;
     },
     finishStroke,
@@ -147,14 +149,38 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   function selectColor(color, syncPalette = true) {
     current.color = color;
+    for (const indicator of studio.querySelectorAll('[data-current-color]')) {
+      indicator.style.setProperty('--current-color', color);
+      indicator.setAttribute('aria-label', 'Current color ' + color);
+      indicator.title = 'Current color ' + color;
+    }
     if (syncPalette) palettes.setColor(color);
     fullScreen.setColor(color);
     guides.setColor(color);
   }
 
+  function setColorPicking(active) {
+    colorPicking = active;
+    studio.classList.toggle('color-wand-active', active);
+    for (const button of studio.querySelectorAll('[data-color-wand]')) {
+      button.setAttribute('aria-pressed', String(active));
+      button.title = active ? 'Cancel color picker' : 'Pick a color from the page';
+      button.setAttribute('aria-label', button.title);
+    }
+  }
+  for (const button of studio.querySelectorAll('[data-color-wand]')) {
+    button.addEventListener('click', () => {
+      if (!ready || writing) return;
+      finishStroke();
+      guides.cancelPick();
+      setColorPicking(!colorPicking);
+    });
+  }
+
   function updateControls() {
     updateCoverage();
     zoom.updateControls();
+    for (const button of studio.querySelectorAll('[data-color-wand]')) button.disabled = writing || !ready;
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     directSave.disabled = share.disabled || autosaving;
     share.hidden = Boolean(session?.privateTrace);
@@ -243,6 +269,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   async function showPage(target, draft) {
+    setColorPicking(false);
     finishStroke();
     zoom.reset();
     const request = ++pageRequest;
@@ -306,6 +333,36 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       pressure: event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : undefined,
     };
   }
+
+  canvas.parentElement.addEventListener('pointerdown', event => {
+    if (!colorPicking || !ready || writing || !event.isPrimary || event.button !== 0) return;
+    const reference = canvas.parentElement.querySelector('.guide-reference');
+    if (event.target !== canvas && event.target !== reference) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const location = pagePosition(event, canvas);
+    const x = Math.floor(location.x * canvas.width);
+    const y = Math.floor(location.y * canvas.height);
+    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+    try {
+      let context = canvas.getContext('2d');
+      if (event.target === reference) {
+        const source = document.createElement('canvas');
+        source.width = canvas.width;
+        source.height = canvas.height;
+        context = source.getContext('2d');
+        context.drawImage(reference, 0, 0, source.width, source.height);
+      }
+      const pixel = context.getImageData(x, y, 1, 1).data;
+      const hex = '#' + [...pixel.slice(0, 3)].map(value => value.toString(16).padStart(2, '0')).join('');
+      selectColor(hex);
+      setColorPicking(false);
+    } catch {
+      status.textContent = 'Couldn’t pick this color. Try another spot.';
+      status.hidden = false;
+      setColorPicking(false);
+    }
+  }, true);
 
   canvas.addEventListener('pointerdown', event => {
     if (!ready || writing || activePointer !== undefined || !event.isPrimary || event.button !== 0) return;
@@ -516,6 +573,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function resetSession() {
+    setColorPicking(false);
     fullScreen.leave(false);
     finishStroke();
     zoom.reset();
@@ -704,7 +762,12 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   toolsToggle.addEventListener('click', () => {
     toolsToggle.setAttribute('aria-expanded', String(toolsToggle.getAttribute('aria-expanded') !== 'true'));
   });
-  studio.addEventListener('close', () => toolsToggle.setAttribute('aria-expanded', 'false'));
+  studio.addEventListener('close', () => {
+    setColorPicking(false);
+    toolsToggle.setAttribute('aria-expanded', 'true');
+    get('studio-palette-section').open = true;
+    get('studio-brush-section').open = true;
+  });
   directSave.addEventListener('click', () => { void submit('draft', 'studio'); });
   previous.addEventListener('click', () => { if (index > 0) void showPage(index - 1); });
   next.addEventListener('click', () => { if (!next.disabled) void showPage(index + 1); });

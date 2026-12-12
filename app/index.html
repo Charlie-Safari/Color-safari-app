@@ -94,51 +94,28 @@
       </div>
 
       <div id="signup-view" hidden>
-        <form id="signup-age-form" class="age-form" method="post">
-          <h1 tabindex="-1">How old are you?</h1>
-          <div class="age-artboard">
-            <div class="age-easel" aria-hidden="true">
-              <img src="assets/age-easel.svg" width="340" height="300" alt="">
-              <div id="age-sketch" class="age-sketch" hidden>
-                <svg viewBox="0 0 218 177" focusable="false">
-                  <g class="age-stick-figure" fill="none" stroke="#344e3c" stroke-width="3.75" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M111 46c9 1 15 7 15 16 0 10-7 17-17 17-9 0-16-8-16-17 0-9 7-17 18-16Z"/>
-                    <path d="M104 62h.25m9.5 0h.25m-8 6q4 4 8 0M109 80l1 40m-23-20 22-11 24 10m-23 21-15 33-6 1m21-34 14 33 6 1"/>
-                    <path d="m89 46-8-3m48 1 7-6m-27 1v-6" stroke="#cb8e37" stroke-width="2.25"/>
-                  </g>
-                </svg>
-              </div>
-            </div>
-            <div class="age-picker">
-              <div id="age-dial" class="age-dial" tabindex="0" role="group" aria-label="Age dial" aria-describedby="age-hint">
-                <div id="age-rim" class="age-rim" aria-hidden="true"></div>
-                <div class="age-dial-center">
-                  <span class="age-dial-label">Age</span>
-                  <output id="age" aria-label="Selected age">–</output>
-                </div>
-              </div>
-              <div class="age-arrows" role="group" aria-label="Adjust age">
-                <button type="button" id="age-previous" class="secondary" aria-label="Decrease age" aria-controls="age">←</button>
-                <button type="button" id="age-following" class="secondary" aria-label="Increase age" aria-controls="age">→</button>
-              </div>
-            </div>
-          </div>
-          <p id="age-hint" class="field-note age-hint">Spin the dial or use the arrows.</p>
-          <p id="age-error" class="field-note age-error" role="alert" hidden>Choose your age to continue.</p>
-          <div class="age-actions">
-            <button type="button" id="age-back" class="guest-explore" data-signup-login>Back</button>
-            <button type="submit" id="age-continue" class="age-continue">
-              <span id="age-continue-label">Let’s go!</span>
-              <span class="age-chase" aria-hidden="true">
-                <img src="assets/running-giraffe.svg" width="100" height="76" alt="">
-                <svg class="age-arrow-art" viewBox="0 0 84 44" focusable="false">
-                  <path d="M8 34c-7-2-7-7-4-12 5 2 8 6 4 12Zm9-14c-5-7-3-12 3-15 5 6 4 11-3 15Zm3 18c1-6 6-8 11-6-1 6-6 8-11 6Z" fill="#629e58"/>
-                  <path d="m36 22 44 0m-17-15 17 15-17 15" fill="none" stroke="#27803f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
+        <section id="signup-age-form" class="age-form" aria-labelledby="age-group-question">
+          <h1 id="age-group-question" tabindex="-1">Which age group are you in?</h1>
+          <div class="age-group-grid">
+            <button type="button" data-age-tier="kinder" aria-haspopup="dialog" aria-controls="age-check">
+              <span class="lion-pair lion-pair--kinder" aria-hidden="true"></span>
+              <strong>Kinder</strong><span>0–6</span>
+            </button>
+            <button type="button" data-age-tier="explorer" aria-haspopup="dialog" aria-controls="age-check">
+              <span class="lion-pair lion-pair--explorer" aria-hidden="true"></span>
+              <strong>Explorer</strong><span>7–12</span>
+            </button>
+            <button type="button" data-age-tier="adventurer" aria-haspopup="dialog" aria-controls="age-check">
+              <span class="lion-pair lion-pair--adventurer" aria-hidden="true"></span>
+              <strong>Adventurer</strong><span>13–17</span>
+            </button>
+            <button type="button" data-age-tier="seeker" aria-haspopup="dialog" aria-controls="age-check">
+              <span class="lion-pair lion-pair--seeker" aria-hidden="true"></span>
+              <strong>Seeker</strong><span>18+</span>
             </button>
           </div>
-        </form>
+          <button type="button" id="age-back" class="guest-explore" data-signup-login>Back</button>
+        </section>
 
         <form id="signup-details-form" method="post" hidden>
           <h1 id="signup-tier-heading" tabindex="-1">Create an account</h1>
@@ -147,9 +124,11 @@
           <input id="signup-username" name="username" type="text" minlength="3" maxlength="40" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a nickname">
           <details id="signup-color-options" class="signup-color-options">
             <summary>Username color</summary>
-            <label for="username-hue" class="sr-only">Choose your favorite color</label>
-            <input id="username-hue" type="range" min="0" max="359" value="180">
-            <div class="username-sample"><output id="username-preview" class="username" for="signup-username username-hue">Your username</output></div>
+            <fieldset id="username-swatches">
+              <legend class="sr-only">Choose your username color</legend>
+              <div class="username-swatch-grid"></div>
+            </fieldset>
+            <div class="username-sample"><output id="username-preview" class="username" for="signup-username">Your username</output></div>
           </details>
           <label for="signup-password">Password</label>
           <div class="password-field">
@@ -159,7 +138,7 @@
           <p class="field-note" id="signup-password-note">Use at least 8 characters.</p>
           <label for="signup-password-confirm">Confirm password</label>
           <input id="signup-password-confirm" name="password-confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-          <label class="checkbox-line" for="signup-ok"><input type="checkbox" id="signup-ok" required><span>OK, continue.</span></label>
+          <label class="checkbox-line" for="signup-ok"><input type="checkbox" id="signup-ok" required><span>please check this box if you have read and agree to the terms and conditions</span></label>
           <div class="button-row">
             <button type="button" class="secondary" id="signup-edit">Back</button>
             <button type="submit" class="primary" id="signup-finish">Let’s go!</button>
@@ -184,12 +163,15 @@
     </section>
   </dialog>
   <dialog id="age-check" aria-labelledby="age-check-title">
-    <img width="240" height="240" alt="Disco giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
+    <div class="age-check-portraits">
+      <img width="240" height="240" alt="Disco giraffe in a detective hat inspecting the evidence" loading="lazy" src="assets/disco-detective.png">
+      <span id="age-check-lions" class="lion-pair" aria-hidden="true"></span>
+    </div>
     <div>
-      <h2 id="age-check-title"><span id="age-check-number"></span> Is this correct?</h2>
+      <h2 id="age-check-title">You picked <strong id="age-check-group"></strong>. Is that right?</h2>
       <div class="age-check-actions">
-        <button type="button" class="primary" id="age-correct" autofocus>Correct</button>
         <button type="button" id="age-change">Change it</button>
+        <button type="button" class="primary" id="age-correct" autofocus>Correct</button>
       </div>
     </div>
   </dialog>
@@ -978,12 +960,14 @@
         </div>
       </div>
       <aside id="studio-tools" class="studio-tools" aria-label="Coloring tools">
-        <button type="button" id="studio-tools-toggle" class="secondary" aria-expanded="false" aria-controls="studio-tool-drawer">Tools</button>
+        <button type="button" id="studio-tools-toggle" class="secondary" aria-expanded="true" aria-controls="studio-tool-drawer">Tools</button>
         <div id="studio-tool-drawer">
           <div class="studio-view-actions">
             <button type="button" id="studio-undo" class="studio-undo" aria-label="Undo the last edit" title="Undo the last edit" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 5 10l5 5m-5-5h8a5 5 0 0 1 0 10h-2"/></svg>
             </button>
+            <button type="button" class="studio-wand" data-color-wand aria-label="Pick a color from the page" aria-pressed="false" title="Pick a color from the page">🪄</button>
+            <span class="studio-current-color" data-current-color role="img" aria-label="Current color"></span>
             <div class="studio-zoom-buttons" role="group" aria-label="Page zoom">
               <button type="button" class="studio-undo" data-page-zoom="out" aria-label="Zoom out" title="Zoom out · Hold Space and drag to pan" disabled>−</button>
               <button type="button" class="studio-undo" data-page-zoom="in" aria-label="Zoom in" title="Zoom in · Hold Space and drag to pan" disabled>+</button>
@@ -1057,6 +1041,8 @@
             <button type="button" class="focus-circle" data-page-zoom="out" aria-label="Zoom out" title="Zoom out · Hold Space and drag to pan" disabled>−</button>
             <button type="button" class="focus-circle" data-page-zoom="in" aria-label="Zoom in" title="Zoom in · Hold Space and drag to pan" disabled>+</button>
           </div>
+          <button type="button" class="focus-circle studio-wand" data-color-wand aria-label="Pick a color from the page" aria-pressed="false" title="Pick a color from the page">🪄</button>
+          <span class="studio-current-color" data-current-color role="img" aria-label="Current color"></span>
           <input id="studio-spectrum" type="range" min="0" max="255" step="1" aria-label="Color spectrum">
           <button type="button" id="studio-mini-toggle" class="focus-circle" aria-label="Show drawing tools" title="Show drawing tools" aria-expanded="false" aria-controls="studio-mini-menu">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>

@@ -37,10 +37,10 @@ The app is a separate project from the existing Color Safari marketing website. 
 ### Accounts, age entry, and library
 
 - Use the dedicated Supabase project for sign-in and private account data.
-- The entrance has **Get started**, **Log in**, and **Explore as a guest**. Get started opens the easel age picker. Detective Disco Giraffe repeats the age so the artist can confirm or change it. Confirmation leads to a screen for a username, password, password confirmation, and OK checkbox. The public user-agreement link shows **Coming soon**. The December 9 v0.5 agreements and supporting materials are for local review only. The disco giraffe dances during launch and sign-in. A new artist gets a five-second welcome after signup. Returning artists see Gary only while their session is being checked.
+- The entrance has **Get started**, **Log in**, and **Explore as a guest**. Get started opens four illustrated age-group buttons. Detective Disco Giraffe repeats the tier name and age range so the artist can confirm or change it. Confirmation leads to a screen for a username, password, password confirmation, and OK checkbox. The public user-agreement link shows **Coming soon**. The December 9 v0.5 agreements and supporting materials are for local review only. The disco giraffe dances during launch and sign-in. A new artist gets a five-second welcome after signup. Returning artists see Gary only while their session is being checked.
 - Username and password sign-in restores the artist’s saved work across browsers. Supabase remembers existing email sessions until sign-out or expiration. **Use email instead** opens the existing email and password form with browser autofill hints. Apple and Google remain design options.
-- All four tiers use the same username signup flow. The exact age is cleared after signup. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
-- Signup omits the earlier Your Color Safari / Come on in heading. Its favorite-color slider colors only the username, with a live sample. Keep bright colors intact and outline light usernames for readability. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
+- All four tiers use the same username signup flow. Signup collects only the selected tier. The welcome reads “Your safari adventure awaits.” A shared under-13 account needs appropriate consent before collecting personal information.
+- Signup omits the earlier Your Color Safari / Come on in heading. Its username color picker has nine color families in light, standard and dark rows. The signup field and live sample use clear lettering on a contrasting background. Production profiles should retain this color and use it for that user's name throughout the app; it does not set a theme. The archived signup design demonstrates the color preference.
 - Age 12 is assigned to Explorer for this pass because the requested ranges overlapped. Age-based access rules are pending. Younger tiers may have a separate feed and leave Groovy or psychedelic material out of their recommendations. The signup screens show the tier names.
 - Users have a library of books they can access, can open a book, and can flip its pages.
 - The owner needs an administrator account/dashboard to upload drawings, organize pages and books, and update/publish the catalog.
@@ -56,7 +56,7 @@ When a future form asks for personal information from someone under 18, show a p
 
 At each future under-18 card checkout, use this prompt before opening the payment provider's form. Apply the same point-of-entry pattern to a real name or delivery address where needed. Default to a payment method entered for that purchase. Revisit the checkout experience if Apple Pay or another wallet is added.
 
-The easel starts with a blank canvas. The selected age enlarges in the center of the circular dial and the stick figure grows or shrinks. Visitors can turn or scroll the dial or use the arrows. On the age screen’s **Let’s go!**, the running giraffe follows a green arrow and trailing leaves into the username form. The pixel-art disco giraffe leads into Home after signup. Reduced motion uses a still frame.
+The four age-group illustrations follow a male lion and a female lion growing up together at the same age. The selected pair appears beside the detective giraffe during confirmation. The pixel-art disco giraffe leads into Home after signup. Reduced motion uses a still frame.
 
 ### Device experiences
 
@@ -165,7 +165,7 @@ The current website has nine categories, in this order:
 8. **Adventures** — advanced, densely illustrated jungle scenes whose central activity is finding Charlie Safari.
 9. **Party** — electronic-music-inspired designs, Black Light, and Groovy psychedelic art. **Afterglow** is a working replacement name for the EDM collection. UV-reactive printing/felt finishes are exploratory, not confirmed production capabilities.
 
-Explore includes **Awareness and Support** for cause ribbons and messages of encouragement. Its first standalone coloring page is **Afghan Women**. **Greeting Cards** is an upcoming collection for cards to print and color or download and email to friends and loved ones. Reusing every website navigation interaction in the app is not an automatic requirement. The eventual catalog goal is one finished book per category, after proving the first book's workflow.
+Explore includes **Awareness and Support** for cause ribbons and messages of encouragement. Its first standalone coloring page is **Afghan Women**. **Greeting Cards** is an upcoming collection for cards to print and color or download and email to friends and loved ones. Four more Explore categories are marked **Coming soon**: **Mental Health** (coloring to unwind), **Fantasy** (anime, live-action roleplay and Arthurian legends), **Under the Sea** (marine life and mermaids), and **Color Your Memories** (write-in prompts and optional coloring for adults and seniors). Reusing every website navigation interaction in the app is not an automatic requirement. The eventual catalog goal is one finished book per category, after proving the first book's workflow.
 
 ## Visual identity and existing assets
 

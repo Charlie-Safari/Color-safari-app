@@ -1,12 +1,4 @@
-import { applyUsernameColor, usernameColorForHue, usernameGradient } from './username-color.js';
-import { createAgeDial } from './age-dial.js';
-
-const ageTiers = [
-  { maxAge: 6, label: 'Kinder', key: 'kinder' },
-  { maxAge: 12, label: 'Explorer', key: 'explorer' },
-  { maxAge: 17, label: 'Adventurer', key: 'adventurer' },
-  { maxAge: Infinity, label: 'Seeker', key: 'seeker' },
-];
+import { applyUsernameColor, usernameColors } from './username-color.js';
 
 export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const get = id => document.getElementById(id);
@@ -14,9 +6,6 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const open = get('signup-open');
   const getStarted = get('get-started');
   const ageForm = get('signup-age-form');
-  const ageError = get('age-error');
-  const ageDial = createAgeDial(() => { ageError.hidden = true; });
-  const ageNext = get('age-continue');
   const check = get('age-check');
   const ageBack = get('age-back');
   const details = get('signup-details-form');
@@ -25,8 +14,21 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const password = get('signup-password');
   const confirmPassword = get('signup-password-confirm');
   const passwordToggle = get('signup-show-password');
-  const hue = get('username-hue');
-  hue.style.setProperty('--username-spectrum', usernameGradient);
+  const swatches = get('username-swatches');
+  const swatchGrid = swatches.querySelector('.username-swatch-grid');
+  for (const [row, shade] of ['Light ', '', 'Dark '].entries()) {
+    for (const [name, ...colors] of usernameColors) {
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'usernameColor';
+      radio.value = colors[row];
+      radio.title = shade ? shade + name.toLowerCase() : name;
+      radio.setAttribute('aria-label', radio.title);
+      radio.style.setProperty('--swatch', radio.value);
+      radio.defaultChecked = name === 'Teal' && row === 1;
+      swatchGrid.append(radio);
+    }
+  }
   const sample = get('username-preview');
   const colorOptions = get('signup-color-options');
   const ok = get('signup-ok');
@@ -37,7 +39,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
 
   let tier;
   let fromLanding;
-  let ageTransition;
+  let pendingChoice;
 
   function show(step) {
     ageForm.hidden = step !== ageForm;
@@ -46,12 +48,8 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   }
 
   function updatePreview() {
-    const selectedHue = Number(hue.value);
-    const color = usernameColorForHue(selectedHue);
-    const names = ['Red', 'Orange', 'Yellow', 'Lime', 'Green', 'Mint', 'Turquoise', 'Sky blue', 'Blue', 'Violet', 'Magenta', 'Pink'];
-    hue.setAttribute('aria-valuetext', names[Math.round(selectedHue / 30) % names.length]);
+    const color = details.elements.usernameColor.value;
     sample.textContent = username.value.trim() || 'Your username';
-    hue.style.setProperty('--selected-color', color);
     applyUsernameColor(sample, color);
     applyUsernameColor(username, color);
   }
@@ -63,22 +61,11 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     passwordToggle.setAttribute('aria-pressed', String(visible));
   }
 
-  function setAgeLaunching(launching) {
-    ageNext.disabled = ageBack.disabled = launching;
-    ageDial.setLocked(launching);
-    ageForm.classList.toggle('age-launching', launching);
-  }
-
   function reset() {
-    window.clearTimeout(ageTransition);
-    ageTransition = undefined;
-    setAgeLaunching(false);
     if (check.open) check.close();
-    get('age-check-number').textContent = '';
+    pendingChoice = undefined;
     tier = undefined;
     view.hidden = true;
-    ageError.hidden = true;
-    ageDial.reset();
     details.reset();
     colorOptions.open = false;
     username.setCustomValidity('');
@@ -100,25 +87,26 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   getStarted.addEventListener('click', () => openAge(true));
   open.addEventListener('click', () => openAge(false));
   ageBack.addEventListener('click', () => onBack(fromLanding));
-  edit.addEventListener('click', () => show(ageForm));
-
-  ageForm.addEventListener('submit', event => {
-    event.preventDefault();
-    if (ageTransition !== undefined) return;
-    const value = ageDial.read();
-    if (value === null) {
-      ageError.hidden = false;
-      ageDial.focus();
-      return;
-    }
-
-    get('age-check-number').textContent = get('age').textContent;
-    check.showModal();
+  edit.addEventListener('click', () => {
+    tier = undefined;
+    show(ageForm);
   });
+
+  for (const choice of ageForm.querySelectorAll('[data-age-tier]')) {
+    choice.addEventListener('click', () => {
+      pendingChoice = choice;
+      const name = choice.querySelector('strong').textContent;
+      const range = choice.querySelector('span').textContent;
+      get('age-check-group').textContent = `${name} (${range})`;
+      get('age-check-lions').className = 'lion-pair lion-pair--' + choice.dataset.ageTier;
+      check.showModal();
+    });
+  }
 
   function changeAge() {
     check.close();
-    ageDial.focus();
+    pendingChoice?.focus();
+    pendingChoice = undefined;
   }
   get('age-change').addEventListener('click', changeAge);
   check.addEventListener('cancel', event => {
@@ -126,41 +114,31 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     changeAge();
   });
   get('age-correct').addEventListener('click', () => {
-    if (!check.open) return;
-    const value = ageDial.read();
+    if (!check.open || !pendingChoice) return;
+    tier = pendingChoice.dataset.ageTier;
+    tierHeading.textContent = pendingChoice.querySelector('strong').textContent + ' account';
+    pendingChoice = undefined;
     check.close();
-    tier = ageTiers.find(({ maxAge }) => value <= maxAge);
     if (agreementPreview) {
       ok.checked = false;
-      agreementPreview.setTier(tier.key);
+      agreementPreview.setTier(tier);
     }
-    tierHeading.textContent = `${tier.label} account`;
     updatePreview();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      show(details);
-      return;
-    }
-
-    setAgeLaunching(true);
-    ageTransition = window.setTimeout(() => {
-      ageTransition = undefined;
-      show(details);
-      setAgeLaunching(false);
-    }, 420);
+    show(details);
   });
 
   username.addEventListener('input', () => {
     username.setCustomValidity('');
     updatePreview();
   });
-  hue.addEventListener('input', updatePreview);
+  swatches.addEventListener('change', updatePreview);
   passwordToggle.addEventListener('click', () => showPassword(password.type === 'password'));
   for (const field of [password, confirmPassword]) {
     field.addEventListener('input', () => confirmPassword.setCustomValidity(''));
   }
   agreementLink.addEventListener('click', event => {
     event.preventDefault();
-    if (agreementPreview) agreementPreview.open(tier?.key === 'seeker' ? 'A' : 'B');
+    if (agreementPreview) agreementPreview.open(tier === 'seeker' ? 'A' : 'B');
     else dialog.showModal();
   });
 
@@ -173,8 +151,8 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     const credentials = {
       username: username.value.trim(),
       password: password.value,
-      color: usernameColorForHue(Number(hue.value)),
-      tier: tier.key,
+      color: details.elements.usernameColor.value,
+      tier,
     };
     password.value = confirmPassword.value = '';
     showPassword(false);
@@ -185,7 +163,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     reset,
     start: () => openAge(true),
     setBusy(value) {
-      for (const control of [getStarted, open, username, password, confirmPassword, passwordToggle, hue, ok, edit, finish]) {
+      for (const control of [getStarted, open, username, password, confirmPassword, passwordToggle, swatches, ok, edit, finish]) {
         control.disabled = value;
       }
       details.setAttribute('aria-busy', String(value));

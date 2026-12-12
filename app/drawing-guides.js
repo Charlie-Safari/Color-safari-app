@@ -326,7 +326,7 @@ export function createDrawingGuides(studio, { onColor, finishStroke }) {
   }
   reset();
   function cancelPick() {
-    if (pickPointer !== undefined) setPicking(false);
+    setPicking(false);
     clearReadout();
   }
   return { setPage, setColor, reset, cancelPick };

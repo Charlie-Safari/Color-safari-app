@@ -74,7 +74,7 @@ function createClient() {
     await release(true);
     await page.locator('#home-panel').waitFor();
     assert.equal(await entrance.isVisible(), false);
-    assert.equal(await gerry.isVisible(), false);
+    await gerry.waitFor({ state: 'hidden' });
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 844, height: 390 });
@@ -102,30 +102,47 @@ function createClient() {
     await release(false);
     await page.locator('#draw-studio').waitFor();
     assert.equal(await entrance.isVisible(), false);
-    assert.equal(await gerry.isVisible(), false);
+    await gerry.waitFor({ state: 'hidden' });
     await page.goto(origin + '/?error_code=expired');
     await release(false);
     await page.locator('#login-view').waitFor();
     assert.equal(await page.locator('#email').getAttribute('type'), 'email');
-    assert.equal(new URL(page.url()).search, '');
+    await page.waitForURL(origin + '/');
     await page.goto(origin);
     await release(false);
     await page.click('#get-started');
-    await page.click('#age-following');
-    await page.click('#age-continue');
-    await page.click('#age-correct');
+    const ageGroups = [
+      ['kinder', 'Kinder', '0–6'],
+      ['explorer', 'Explorer', '7–12'],
+      ['adventurer', 'Adventurer', '13–17'],
+      ['seeker', 'Seeker', '18+'],
+    ];
+    await page.click('button[data-age-tier="seeker"]');
+    await page.click('#age-change');
+    assert.equal(await page.locator('#signup-details-form').isVisible(), false);
+    for (const [key, name, range] of ageGroups) {
+      await page.click(`button[data-age-tier="${key}"]`);
+      assert.equal(await page.locator('#age-check-title').innerText(), `You picked ${name} (${range}). Is that right?`);
+      await page.click('#age-correct');
+      await page.locator('#signup-details-form').waitFor();
+      assert.equal(await page.locator('#signup-tier-heading').innerText(), `${name} account`);
+      if (key !== 'seeker') await page.click('#signup-edit');
+    }
     await page.fill('#signup-username', 'Test artist');
     await page.fill('#signup-password', 'example only');
     await page.fill('#signup-password-confirm', 'example only');
     await page.check('#signup-ok');
+    const signupRequest = page.waitForRequest(request =>
+      request.url() === origin + '/api/username-signup' && request.method() === 'POST');
     await page.click('#signup-finish');
+    assert.equal((await signupRequest).postDataJSON().tier, 'seeker');
     await gerry.waitFor();
     await release(true);
     const start = Date.now();
     await release(true);
     await page.locator('#home-panel').waitFor({ timeout: 10000 });
     assert.ok(Date.now() - start >= 4700);
-    assert.equal(await gerry.isVisible(), false);
+    await gerry.waitFor({ state: 'hidden' });
     assert.deepEqual(errors, []);
     console.log('PASS first paint, session restore and failure, reduced motion, login, guest page, email callback, signup welcome.');
   } finally {

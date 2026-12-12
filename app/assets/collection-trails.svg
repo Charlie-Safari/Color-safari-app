@@ -42,4 +42,51 @@
     <path d="m207 90 4 10 11 4-11 4-4 11-4-11-10-4 10-4Z" fill="#ffd35c"/>
   </g>
 </symbol>
+<symbol id="mental-health" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="140" cy="185" rx="94" ry="12" fill="#ffde94"/>
+    <path d="M192 108c43-19 52 29 20 46l-26 7 3-14q34-5 33-22-1-12-29-4Z" fill="#a5dcca"/>
+    <path d="M59 105q78-10 139 0l-7 36q-8 40-41 44h-29q-46-5-56-46Z" fill="#b6e3d2"/>
+    <ellipse cx="128" cy="105" rx="69" ry="10" fill="#e9b87b"/>
+    <path d="M123 162q0-27 29-34-2 25-29 34Zm0-1q-19-2-24-21 22 0 24 21Z" fill="#fff9e6"/>
+    <path d="M93 83q-16-13-3-26t-2-24m35 49q-13-14 0-27t1-27" fill="none"/>
+    <path d="M159 81q-4-39 38-48-1 38-38 48Z" fill="#a9db8d"/>
+    <path d="m156 86 26-36" fill="none"/>
+  </g>
+</symbol>
+<symbol id="fantasy" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 164q18 3 44-13 57-31 108-6 19 10 52 5-9 28-61 37-78 14-138-8-9-4-5-15Z" fill="#af93d7"/>
+    <path d="M79 159q24-43 34-89 7-35 39-40 28-5 53 20-29-6-41 21-12 29 31 82-56 26-116 6Z" fill="#d9c4f5"/>
+    <path d="m92 134 7-17q36 15 77 5l12 17q-53 13-96-5Z" fill="#ffde94"/>
+    <path d="m137 77 4 9 10 2-8 7 1 10-8-5-9 5 2-10-8-7 11-2Z" fill="#fff9e6"/>
+    <path d="m57 69 4 12 12 4-12 4-4 12-4-12-12-4 12-4Zm165 12 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#ffd35c"/>
+  </g>
+</symbol>
+<symbol id="under-the-sea" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M67 173q57-11 66-45 9-26-6-46l16-7q34 38 22 74-11 38-51 49Z" fill="#82d9c2"/>
+    <path d="M135 91q-2-14-15-17-44-8-48-48 39 4 60 36 5-36 44-47 7 37-20 55-16 11-21 21Z" fill="#91d9e5"/>
+    <path d="M88 42q23 11 39 32m37-43q-18 15-24 37m-5 47q5 13 14 3m-18 18q7 11 16 0m-29 10q5 11 14 7" fill="none"/>
+    <path d="M34 172q18-13 36 1t35 1q17-13 34 0t34 0q18-14 36 0t35 0v15q-16 14-35 0t-36-1q-17 14-34 0t-34 0q-18 14-35 0t-36 0Z" fill="#b3e5ed"/>
+    <circle cx="205" cy="69" r="10" fill="#fff"/><circle cx="224" cy="43" r="6" fill="#d6f2f5"/>
+    <circle cx="57" cy="125" r="6" fill="#d6f2f5"/>
+  </g>
+</symbol>
+<symbol id="color-your-memories" viewBox="0 0 280 230">
+  <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-7 140 115)">
+    <rect x="62" y="40" width="151" height="159" rx="9" fill="#dba56e"/>
+    <rect x="68" y="34" width="145" height="157" rx="6" fill="#fff9e6"/>
+    <rect x="61" y="27" width="149" height="155" rx="8" fill="#ffcead"/>
+    <path d="M80 29v151m17-24h77" fill="none"/>
+    <g transform="rotate(9 141 96)">
+      <rect x="97" y="53" width="91" height="81" rx="2" fill="#fff"/>
+      <path d="M103 59h79v59h-79Z" fill="#cbe8ef"/>
+      <circle cx="165" cy="74" r="7" fill="#ffd35c"/>
+      <path d="m103 103 20-19 20 16 16-10 23 17v11h-79Z" fill="#a9db8d"/>
+    </g>
+    <path d="m175 188 2 24 10-8 9 6-2-23Z" fill="#f7a6c9"/>
+  </g>
+</symbol>
+
 </svg>

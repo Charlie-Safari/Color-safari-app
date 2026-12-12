@@ -24,7 +24,7 @@ const appFiles = new Set([
   'assets/supply-autumn.svg', 'assets/supply-christmas.svg', 'assets/supply-neon.svg', 'assets/supply-paper.svg', 'assets/supply-previews.svg',
   'exchange.css', 'weekly-wheel.css', 'assets/royal-coin.svg', 'drawing-prices.css', 'assets/safari-tokens.svg',
   'create.css', 'assets/coming-soon-diner.png', 'assets/create-pencil.svg', 'assets/create-teleporter.svg', 'assets/create-bubble.svg',
-  'assets/age-easel.svg', 'assets/running-giraffe.svg', 'assets/blank-canvas.svg', 'stories.css',
+  'assets/lion-age-pairs.png', 'assets/age-lion-pairs.svg', 'assets/age-easel.svg', 'assets/running-giraffe.svg', 'assets/blank-canvas.svg', 'stories.css',
   'assets/studio-palette.webp', 'assets/studio-pencil.webp', 'assets/studio-paint.webp', 'assets/studio-watercolor.webp',
   'studio-palettes.css', 'mixing-slab.css', 'full-screen.css', 'drawing-guides.css',
   'assets/jungle-reference.webp', 'assets/canopy-reference.webp',

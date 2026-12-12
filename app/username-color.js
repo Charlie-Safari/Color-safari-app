@@ -1,19 +1,15 @@
-// Interpolate the same RGB stops shown on the slider. Never darken the saved color.
-const stops = [
-  '#ff3333', '#ff7900', '#fff65c', '#94ef25', '#14cb43', '#19e995',
-  '#00eeee', '#009dff', '#3333ff', '#912aff', '#f014f0', '#ff2877', '#ff3333',
+// Each family runs from the light swatch through the center color to the dark swatch.
+export const usernameColors = [
+  ['Green',  '#a5dfa7', '#37a350', '#205e32'],
+  ['Teal',   '#9ae4df', '#00999a', '#005c60'],
+  ['Blue',   '#a7cfff', '#2879da', '#214785'],
+  ['Purple', '#d9bafa', '#9052cb', '#56307e'],
+  ['Red',    '#ffa7a3', '#e73739', '#881e2d'],
+  ['Pink',   '#ffbeda', '#ef609e', '#9b315f'],
+  ['Orange', '#ffc18a', '#ff810e', '#a64809'],
+  ['Yellow', '#fff3a2', '#ffda24', '#a77b06'],
+  ['Cream',  '#fffaf0', '#f4e3be', '#b89a69'],
 ];
-export const usernameGradient = 'linear-gradient(to right,' + stops.join(',') + ')';
-
-export function usernameColorForHue(hue) {
-  const index = Math.floor(hue / 30);
-  const fraction = (hue % 30) / 30;
-  return '#' + [1, 3, 5].map(offset => {
-    const from = parseInt(stops[index].slice(offset, offset + 2), 16);
-    const to = parseInt(stops[index + 1].slice(offset, offset + 2), 16);
-    return Math.round(from + fraction * (to - from)).toString(16).padStart(2, '0');
-  }).join('');
-}
 
 export function applyUsernameColor(element, color) {
   if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {

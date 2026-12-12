@@ -8,7 +8,7 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Current small step - first-visit experience
 
-- Review the logo entrance, easel age dial, username and password form, and five-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username artists can generate a one-time recovery code in Profile settings. Existing email accounts can request a reset link. Password changes and confirmed account deletion require the current password. Help is available, with Contact marked Coming soon.
+- Review the logo entrance, four lion age-group buttons, username and password form, and five-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username artists can generate a one-time recovery code in Profile settings. Existing email accounts can request a reset link. Password changes and confirmed account deletion require the current password. Help is available, with Contact marked Coming soon.
 
 ## Artist progress and help — December 9, 2026
 
@@ -27,7 +27,7 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 ## Drawing and discovery
 
 - Draw opens with the three most recent unfinished projects, then Blank Canvas, immediately available pages grouped by category and User Creations. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two coloring pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
-- Explore currently offers only **Awareness and Support** with **Afghan Women**. Other entries will appear when they are available to acquire. Page rentals and donations are deferred.
+- Explore features **Afghan Women** under **Awareness and Support**. Upcoming categories have illustrated cards, including Mental Health, Fantasy, Under the Sea and Color Your Memories. Page rentals and donations are deferred.
 - Read has Favorites, Trending and Owned shelves for continuing stories. Scheduled covers appear first under Favorites. Trending supports date, owner count, difficulty and genre. The catalog is empty. Connect publication schedules, artist favorites, access records and the reader before releasing episodes.
 - Profile and Home post names now open the artist page with expandable statistics, accolades, a trading card carousel, book and page counts and a locked Personal Creations section. Account-specific codes are active in Supabase. The setting can be paused without deleting codes. Code resets, cross-account views and real book purchases remain future work.
 - Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Signed-in drafts autosave after a two-second pause. Artists mark their own pages finished. Statistics separate unique pages from books. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.

@@ -8,12 +8,16 @@ const categories = [
   ['Places', 'places'], ['Holidays', 'holidays'], ['Spiritual', 'spiritual'],
   ['Heritage', 'heritage'], ['Adventures', 'adventures'], ['Party', 'party'],
   ['Greeting Cards', 'greeting-cards'],
+  ['Mental Health', 'mental-health', 'Quiet scenes and patterns to color at your own pace.'],
+  ['Fantasy', 'fantasy', 'Anime, live-action roleplay, and the legends of Merlin.'],
+  ['Under the Sea', 'under-the-sea', 'Meet mermaids and explore life beneath the waves.'],
+  ['Color Your Memories', 'color-your-memories', 'A write-in memory book for adults and seniors, with room to color.'],
 ];
 
 export function renderExploreCategories() {
   const container = document.getElementById('explore-categories');
   const puzzlePreview = document.getElementById('puzzle-preview');
-  for (const [title, icon] of categories) {
+  for (const [title, icon, description] of categories) {
     const card = document.createElement('section');
     card.className = 'explore-category';
     const heading = document.createElement('h2');
@@ -25,6 +29,11 @@ export function renderExploreCategories() {
     use.setAttribute('href', 'assets/collection-trails.svg#' + icon);
     art.append(use);
     card.append(art, heading);
+    if (description) {
+      const summary = document.createElement('p');
+      summary.textContent = description;
+      card.append(summary);
+    }
     const unavailable = [];
     for (const [bookId, book] of Object.entries(collections)) {
       if (book.kind === 'canvas' || book.exploreOnly || (book.category || book.title) !== title) continue;
