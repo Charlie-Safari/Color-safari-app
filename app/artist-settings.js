@@ -1,6 +1,6 @@
 import { applyUsernameColor } from './username-color.js';
+import { animals } from './animal-avatars.js';
 
-const animals = { giraffe: '🦒', lion: '🦁', elephant: '🐘', butterfly: '🦋', frog: '🐸', turtle: '🐢' };
 const monthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
 export function createArtistSettings({ onSave }) {
@@ -25,7 +25,7 @@ export function createArtistSettings({ onSave }) {
     radio.type = 'radio';
     radio.name = 'artist-avatar';
     radio.value = value;
-    const name = value[0].toUpperCase() + value.slice(1);
+    const name = value[0].toUpperCase() + value.slice(1).replaceAll('-', ' ');
     radio.setAttribute('aria-label', name);
     label.title = name;
     const picture = document.createElement('span');

@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="community.css">
   <link rel="stylesheet" href="avatar-maker.css">
   <link rel="stylesheet" href="how-to.css">
+  <link rel="stylesheet" href="welcome-tour.css">
 </head>
 <body>
   <!-- Already open at first paint, before the app or a saved session is ready. -->
@@ -112,7 +113,11 @@
             </button>
             <button type="button" data-age-tier="seeker" aria-haspopup="dialog" aria-controls="age-check">
               <span class="lion-pair lion-pair--seeker" aria-hidden="true"></span>
-              <strong>Seeker</strong><span>18+</span>
+              <strong>Seeker</strong><span>18–34</span>
+            </button>
+            <button type="button" data-age-tier="guide" aria-haspopup="dialog" aria-controls="age-check">
+              <span class="lion-pair lion-pair--guide" aria-hidden="true"></span>
+              <strong>Safari Guide</strong><span>35+</span>
             </button>
           </div>
           <button type="button" id="age-back" class="guest-explore" data-signup-login>Back</button>
@@ -352,6 +357,20 @@
           <p id="photo-save-note"></p>
           <p id="upload-own-status" role="status"></p>
         </section>
+        <section class="photo-sheet upload-title-sheet" data-photo-step="title" hidden aria-labelledby="upload-title-heading">
+          <h2 id="upload-title-heading" tabindex="-1">Title your page</h2>
+          <div class="upload-title-layout">
+            <img id="upload-original-preview" alt="Preview of your uploaded page">
+            <form id="upload-title-form">
+              <label for="upload-page-title">Original page title</label>
+              <input id="upload-page-title" type="text" dir="auto" maxlength="80" required autocomplete="off" aria-describedby="upload-title-note">
+              <p id="upload-title-note" class="field-note"></p>
+              <button type="submit" id="upload-page-save" class="primary">Save to My Pages</button>
+              <button type="button" id="upload-page-replace" class="secondary">Choose another image</button>
+              <p id="upload-title-status" role="status"></p>
+            </form>
+          </div>
+        </section>
         <section class="photo-sheet" data-photo-step="convert" hidden>
           <h2 tabindex="-1">Turn my photo into a coloring page</h2>
           <div class="photo-handoff">
@@ -430,7 +449,7 @@
             <p>The mixing slab opens first. See “purple” on a mountain? Mix red and blue and paint the peak. Some colors come straight from the palette. Others, like indigo, take a little experimenting.</p>
           </details>
         </dialog>
-        <section class="awareness-collection" aria-labelledby="awareness-title">
+        <section id="explore-support" class="awareness-collection" aria-labelledby="awareness-title" hidden>
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#awareness-and-support"/></svg>
             <div>
@@ -471,10 +490,6 @@
           Upload your page
         </button>
 
-        <section class="available-now" aria-labelledby="available-heading">
-          <h2 id="available-heading">Available to Draw Now</h2>
-          <div id="draw-categories"></div>
-        </section>
         <section id="color-this-shelf" class="creation-shelf" aria-labelledby="color-this-heading">
           <h2 id="color-this-heading" tabindex="-1">Color This</h2>
           <p id="color-this-status" class="field-note" role="status"></p>
@@ -489,8 +504,17 @@
             <p id="color-this-remove-status" role="status"></p>
           </dialog>
         </section>
+        <section id="my-pages-shelf" class="creation-shelf" aria-labelledby="my-pages-heading">
+          <h2 id="my-pages-heading">My Pages</h2>
+          <p class="field-note" id="my-pages-status" role="status"></p>
+          <ul id="my-pages-list" aria-label="My original pages"></ul>
+        </section>
+        <section class="available-now" aria-labelledby="available-heading">
+          <h2 id="available-heading">Available to Draw Now</h2>
+          <div id="draw-categories"></div>
+        </section>
         <section id="creation-shelf" class="creation-shelf" aria-labelledby="creation-shelf-heading">
-          <h2 id="creation-shelf-heading" tabindex="-1">User Creations</h2>
+          <h2 id="creation-shelf-heading" tabindex="-1">Create previews</h2>
           <p class="field-note" id="creation-library-note" role="status"></p>
           <div id="creation-catalogue"></div>
           <button type="button" id="creation-new" class="secondary">＋ Create a page</button>
@@ -777,6 +801,19 @@
           </div>
           <button type="button" class="secondary artist-edit" id="artist-edit" aria-haspopup="dialog" aria-controls="artist-settings">Edit profile</button>
         </header>
+        <nav class="artist-activity-links" aria-label="Your activity">
+          <button type="button" id="my-posts-open" class="secondary" aria-haspopup="dialog" aria-controls="artist-activity">Posts</button>
+          <button type="button" id="notifications-open" class="secondary" aria-haspopup="dialog" aria-controls="artist-activity">Notifications</button>
+        </nav>
+        <dialog id="artist-activity" class="artist-settings" aria-labelledby="activity-heading">
+          <header class="artist-settings-top">
+            <h2 id="activity-heading"></h2>
+            <button type="button" class="artist-icon-button" id="activity-close" aria-label="Close" autofocus>×</button>
+          </header>
+          <div id="activity-list"></div>
+          <p id="activity-status" role="status"></p>
+          <button type="button" id="activity-more" class="secondary" hidden>Show more</button>
+        </dialog>
         <section id="exchange" aria-label="Exchange">
           <button id="exchange-open" type="button" aria-controls="exchange-panel">
             <img src="assets/safari-tokens.svg" alt="" width="320" height="225">
@@ -793,8 +830,10 @@
 
         <section class="artist-section" aria-labelledby="artist-artwork-heading">
           <div class="artist-gallery-heading">
-            <h2 id="artist-artwork-heading">My artwork</h2>
-            <div id="artist-filters" class="artist-filters" role="group" aria-label="Filter my artwork">
+            <h2 id="artist-artwork-heading">Gallery</h2>
+            <div id="artist-filters" class="artist-filters" role="group" aria-label="Filter Gallery">
+              <button type="button" data-art-filter="my-pages" aria-pressed="false" aria-controls="artist-gallery">My Pages</button>
+              <button type="button" data-art-filter="color-this" aria-pressed="false" aria-controls="artist-gallery">Color This</button>
               <button type="button" data-art-filter="in-progress" aria-pressed="true" aria-controls="artist-gallery">In progress</button>
               <button type="button" data-art-filter="completed" aria-pressed="false" aria-controls="artist-gallery">Completed</button>
               <button type="button" data-art-filter="favorites" aria-pressed="false" aria-controls="artist-gallery">Favorites</button>
@@ -805,7 +844,7 @@
         </section>
 
         <section class="artist-section" aria-labelledby="uploaded-library-heading">
-          <h2 id="uploaded-library-heading">My coloring pages</h2>
+          <h2 id="uploaded-library-heading">My custom book</h2>
           <p>Choose up to 40 pages for your custom book.</p>
           <p id="uploaded-library-status" role="status"></p>
           <div id="uploaded-library" class="uploaded-library"></div>
@@ -869,7 +908,7 @@
               <ol>
                 <li>Open <strong>Draw</strong> and choose a page, a blank canvas, or upload your own coloring page.</li>
                 <li>Choose a color and a brush. Use Fill to color a closed shape or Draw to make your own marks.</li>
-                <li>Sign in to save your progress and find it again in <strong>Profile → My artwork</strong>.</li>
+                <li>Sign in to save your progress and find it again in <strong>Profile → Gallery</strong>.</li>
                 <li>When you’re ready to share, choose <strong>Post to Home feed</strong>, add a title or tags, and post.</li>
               </ol>
               <div id="about-how-to"></div>
@@ -897,7 +936,7 @@
           </form>
           <section class="artist-settings-section">
             <h3>Personal Creations</h3>
-            <p class="field-note">This code locks the Personal Creations section on your artist page. You can still open your own work in Draw and My artwork.</p>
+            <p class="field-note">This code locks the Personal Creations section on your artist page. You can still open your own work in Draw and Gallery.</p>
             <button id="creation-code-open" class="secondary" type="button" aria-controls="creation-code-form" aria-expanded="false">Create unlock code for Personal Creations</button>
             <form id="creation-code-form" autocomplete="off" hidden>
               <p class="field-note">Choose a code you’ll remember. You can set it once. Reset isn’t available yet.</p>
@@ -1207,7 +1246,8 @@
       </figure>
       <footer class="art-preview-panel">
         <div class="art-metadata">
-          <label class="art-title-field" for="art-title-input">Artwork title
+          <p id="art-original-credit" class="art-original-credit" hidden dir="auto"></p>
+          <label class="art-title-field" for="art-title-input"><span id="art-title-label">Artwork title</span>
             <input id="art-title-input" type="text" maxlength="80" placeholder="Name your artwork" autocomplete="off">
           </label>
           <div class="art-tag-row">
@@ -1225,12 +1265,11 @@
             <span>Allow others to download and color this page<br><small>Turn off to keep the blank page private</small></span>
             <input type="checkbox" id="post-allow-template" role="switch" checked>
           </label>
-          <p id="studio-sharing-notice" hidden>Everyone signed in can see the picture above, your artist name, title and tags when you post. Keep it suitable for all ages. Leave out violence, nudity and sexual content.</p>
           <p id="studio-post-status" role="status"></p>
           <div class="studio-dialog-actions">
             <button type="button" id="studio-post-edit" class="secondary">Edit</button>
             <button type="button" id="studio-save-draft" class="secondary">Save progress</button>
-            <button type="button" id="studio-post-send" class="primary" aria-describedby="studio-sharing-notice">Post to Home</button>
+            <button type="button" id="studio-post-send" class="primary">Post to Home</button>
           </div>
         </div>
       </footer>
@@ -1330,6 +1369,13 @@
       </div>
     </form>
   </dialog>
+  <aside id="welcome-tour" popover="manual" aria-label="Welcome tour" hidden>
+    <p id="welcome-tour-text" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="tour-actions">
+      <button type="button" class="secondary" id="welcome-tour-next">Next</button>
+      <button type="button" id="welcome-tour-end">End tutorial</button>
+    </div>
+  </aside>
   <script type="module" src="app.js"></script>
 </body>
 </html>

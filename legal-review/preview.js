@@ -1,14 +1,16 @@
+import { isAdultTier } from '../age-tiers.js';
 import { createReader } from './reader.js';
 
 export function installPreview({ getUser }) {
   const get = id => document.getElementById(id);
   const dialog = get('signup-agreement-dialog');
   const signup = get('signup-agreement-link');
-  const isAdult = () => getUser()?.user_metadata?.signup_age_tier === 'seeker';
-  const preferred = () => {
-    const tier = getUser()?.user_metadata?.signup_age_tier;
-    return tier && tier !== 'seeker' ? 'B' : 'A';
+  const accountTier = () => {
+    const user = getUser();
+    return user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier;
   };
+  const isAdult = () => isAdultTier(accountTier());
+  const preferred = () => accountTier() && !isAdult() ? 'B' : 'A';
   dialog.classList.add('draft-reader');
   dialog.removeAttribute('aria-labelledby');
   dialog.setAttribute('aria-label', 'Color Safari agreement drafts');
@@ -47,7 +49,7 @@ export function installPreview({ getUser }) {
   return {
     open,
     setTier(tier) {
-      const young = tier !== 'seeker';
+      const young = !isAdultTier(tier);
       signup.firstChild.textContent = young ? 'Young colorers’ agreement' : 'Grown-ups’ agreement';
       note.textContent = young
         ? 'A draft for your grown-up, with a short version for you. Continuing does not give parental consent.'

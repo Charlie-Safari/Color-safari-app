@@ -1,9 +1,9 @@
 import { shareArtwork } from './artwork-export.js';
 
-const emotions = [
+export const emotions = [
   ['hundred', '💯', 'One hundred'], ['heart', '💓', 'Like'], ['check', '✅', 'Yes'],
-  ['angel', '👼', 'Angel'], ['sparkle', '✨', 'Sparkles'], ['look', '🔍', 'Taking a closer look'],
-  ['down', '👎', 'Thumbs down'], ['devil', '😈', 'Mischievous'],
+  ['angel', '👼', 'Angel'], ['sparkle', '✨', 'Sparkles'], ['rainbow', '🌈', 'Rainbow'],
+  ['down', '👎', 'Thumbs down'], ['devil', '😈', 'Mischievous'], ['star', '⭐', 'Star'],
 ];
 
 export function feedActions({ item, cloud, getOwner, selected, refresh }) {
@@ -18,12 +18,6 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
   const viewer = getOwner();
   const current = () => viewer === getOwner() && group.isConnected;
   let busy = false;
-  function paint() {
-    for (const button of strip.children) {
-      button.setAttribute('aria-pressed', String(selected === button.dataset.reaction));
-      button.setAttribute('aria-disabled', String(busy));
-    }
-  }
   for (const [id, emoji, label] of emotions) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -34,25 +28,25 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
     strip.append(button);
     button.addEventListener('click', async () => {
       if (busy || !current()) return;
-      busy = true;
-      const before = selected;
-      selected = before === id ? null : id;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22) rotate(-6deg)' },
+          { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
+      }
       status.textContent = '';
-      paint();
+      if (selected === id) return;
+      busy = true;
       try {
-        await cloud.react(viewer, item, selected);
-        item.myReaction = selected;
-        if (current()) void refresh();
+        await cloud.react(viewer, item, id);
+        if (!current()) return;
+        item.myReaction = selected = id;
+        void refresh();
       } catch {
-        selected = before;
-        status.textContent = 'Couldn’t save your reaction. Try again.';
+        if (current()) status.textContent = 'Couldn’t save your reaction. Try again.';
       } finally {
         busy = false;
-        paint();
       }
     });
   }
-  paint();
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'feed-share secondary';

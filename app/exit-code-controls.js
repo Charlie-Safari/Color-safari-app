@@ -1,5 +1,4 @@
-const eligibleTiers = ['kinder', 'explorer'];
-const adultAndTeenTiers = ['adventurer', 'seeker'];
+import { isChildTier, isTeenOrAdultTier } from './age-tiers.js';
 
 export function createExitCodeControls({ getUser, request }) {
   const get = id => document.getElementById(id);
@@ -22,7 +21,7 @@ export function createExitCodeControls({ getUser, request }) {
   function applies() {
     const user = getUser();
     // Old accounts may have no trusted tier. The server resolves those accounts.
-    return Boolean(user?.id && !user.is_anonymous && !adultAndTeenTiers.includes(user.app_metadata?.signup_age_tier));
+    return Boolean(user?.id && !user.is_anonymous && !isTeenOrAdultTier(user.app_metadata?.signup_age_tier));
   }
 
   function restrictLinkMenu() {
@@ -34,7 +33,7 @@ export function createExitCodeControls({ getUser, request }) {
     const known = state === 'on' || state === 'off';
     const user = getUser();
     const tier = user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier;
-    section.hidden = !applies() || state === 'ineligible' || (!known && !eligibleTiers.includes(tier));
+    section.hidden = !applies() || state === 'ineligible' || (!known && !isChildTier(tier));
     toggle.disabled = !known;
     toggle.setAttribute('aria-checked', String(state === 'on'));
     get('exit-code-state').textContent = known ? (state === 'on' ? 'On' : 'Off') : state === 'error' ? 'Unavailable' : 'Checking…';

@@ -4,6 +4,7 @@ select set_config('test.reader', gen_random_uuid()::text, true);
 insert into auth.users(id,email,raw_user_meta_data) values
 (current_setting('test.publisher')::uuid, 'publisher@example.invalid', '{"username":"Publisher"}'),
 (current_setting('test.reader')::uuid, 'reader@example.invalid', '{"username":"Reader"}');
+update auth.users set raw_app_meta_data='{"signup_age_tier":"seeker"}' where id in (current_setting('test.publisher')::uuid,current_setting('test.reader')::uuid);
 set local role authenticated;
 select set_config('request.jwt.claim.sub', current_setting('test.publisher'), true);
 do $$

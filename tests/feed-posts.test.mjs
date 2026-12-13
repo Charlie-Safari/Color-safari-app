@@ -44,7 +44,7 @@ test('Profile counts posted work at any coverage and keeps removed artwork in th
   assert.ok(album.every(item => item.art === 'image' && item.favorite));
 });
 
-test('caption and tag overrides may be cleared independently of the saved picture', async () => {
+test('previously edited posts retain their published captions and tags', async () => {
   const { cloud } = fixture([picture, { ...picture, id: 'two', post_caption: '', post_tags: [] }]);
   const [original, edited] = await cloud.listArtwork(owner);
   assert.equal(original.postCaption, 'Rain');
@@ -59,7 +59,8 @@ test('caption and tag overrides may be cleared independently of the saved pictur
 test('post changes pass the current artist, revision and a single patch to the server', async () => {
   const { cloud, calls } = fixture();
   await assert.rejects(cloud.managePost('supabase:different', 'one', 2, {remove: true}), /Sign in/);
-  const patch = { caption: 'Forest' };
+  await assert.rejects(cloud.managePost(owner, 'one', 2, { caption: 'Forest' }), /cannot be edited/);
+  const patch = { remove: true };
   await cloud.managePost(owner, 'one', 2, patch);
   assert.deepEqual(calls, [['safari_manage_post', {
     p_owner: 'artist', p_id: 'one', p_revision: 2, p_patch: patch,

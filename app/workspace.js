@@ -1,14 +1,16 @@
+import { createProfileActivity } from './profile-activity.js';
+import { createWelcomeTour } from './welcome-tour.js';
 import { createColorThisShelf } from './color-this-shelf.js';
 import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
 import { artistLevel } from './levels.js';
 import { createHomeFeed } from './home-feed.js';
 import { createExchange } from './exchange.js';
-import { renderExploreCategories } from './explore-categories.js';
+import { setupExploreCategories } from './explore-categories.js';
 import { setupCreatePreview } from './create-preview.js';
 import { createUploadPage } from './upload-page.js';
 import { collections } from './coloring-pages.js';
-import { currentProjects, renderDrawPages } from './draw-library.js';
+import { createMyPagesShelf, currentProjects, renderDrawPages } from './draw-library.js';
 import { setupStories } from './stories.js';
 import { playIntro } from './intro.js';
 import { createBookPreview } from './book-preview.js';
@@ -33,12 +35,13 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   let pageOpener;
   let cancelIntro = () => {};
   let signedIn = false;
-  let owner;
+  let owner, currentNameColor;
   let artworkRevision = 0;
   const openedBooks = new Set();
   let draftRequest = 0;
   const exchange = createExchange({ cloud, refreshProgress, getOwner: () => owner, navigate: showPanel });
   const guide = createHowTo();
+  const welcomeTour = createWelcomeTour({ cloud, navigate: showPanel });
   const badge = document.getElementById('artist-level');
   let level, progressRevision = 0;
   async function refreshProgress() {
@@ -75,6 +78,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       }
     },
   });
+  function withOwnByline(item) {
+    return { ...item, authorName: accountName.textContent, authorColor: currentNameColor,
+      authorSubscriber: accountName.classList.contains('subscriber-name') };
+  }
   async function previewSaved(item, feedback) {
     const account = owner;
     const request = ++draftRequest;
@@ -83,7 +90,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       const full = await cloud.getArtwork(account, item.id);
       if (account !== owner || request !== draftRequest) return;
       feedback.textContent = '';
-      bookPreview.openSaved(full);
+      bookPreview.openSaved(withOwnByline(full));
     } catch {
       if (account === owner && request === draftRequest) feedback.textContent = 'Your artwork couldn’t load. Try again.';
     }
@@ -129,9 +136,17 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       if (owner === account) await refreshArtwork();
     },
   });
+  const activity = createProfileActivity({
+    cloud, getOwner: () => owner, onDeleted: refreshArtwork,
+    async openPost(account, id, isCurrent) {
+      const artwork = await cloud.getArtwork(account, id);
+      const post = await cloud.getFeedPost(account, artwork);
+      if (isCurrent()) bookPreview.openPublished(withOwnByline(post));
+    },
+  });
   // The studio binds all page buttons once, including the owned pages in Draw.
   renderDrawPages();
-  const puzzlePreview = renderExploreCategories();
+  const explore = setupExploreCategories();
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => {
       draftRequest++;
@@ -140,6 +155,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
   const bookPreview = createBookPreview({
     neon: exchange.neon,
+    authorUrl: artistUrl,
     getOwner: () => owner,
     onGuestSave,
     saveArtworks: (account, items, allowTemplate) => cloud.saveArtworks(account, items, allowTemplate),
@@ -209,16 +225,21 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   function linkedArtist() {
     return /^#artist\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(location.hash)?.[1] ?? null;
   }
-  workspace.addEventListener('click', event => {
+  function followArtistLink(event) {
     const link = event.target.closest('a.artist-link');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (!owner) return;
     returnPanel = link === accountName ? 'profile' : 'home';
+    const preview = document.getElementById('studio-post-dialog');
+    if (preview.open && preview.contains(link)) preview.close();
     returnLink = link;
     history.pushState({ artistFrom: returnPanel }, '', link.href);
     showPanel(link.hash === artistPath(owner) ? 'artist' : 'shared-artist', true);
-  });
+  }
+  workspace.addEventListener('click', followArtistLink);
+  const artworkPreview = document.getElementById('studio-post-dialog');
+  if (!workspace.contains(artworkPreview)) artworkPreview.addEventListener('click', followArtistLink);
 
   function backToSource() {
     showPanel(returnPanel, false);
@@ -254,6 +275,19 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
   }
 
+  const myPages = createMyPagesShelf({
+    getOwner: () => owner,
+    listPages: account => cloud.listUploadedPages(account),
+    async openPage(id, opener, isCurrent) {
+      const request = ++draftRequest;
+      const account = owner;
+      pageOpener = opener;
+      await bookPreview.openLibraryPage('uploaded-' + id, {
+        isCurrent: () => request === draftRequest && owner === account && !drawPanel.hidden && isCurrent(),
+      });
+    },
+  });
+
   const colorThis = createColorThisShelf({
     getOwner: () => owner,
     listPages: account => cloud.listColorThis(account),
@@ -274,10 +308,17 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     async colorTemplate(item, opener, isCurrent) {
       const account = owner;
       if (!account || !isCurrent()) return;
-      if (item.owner === account) {
+      if (item.owner === account || (item.originalOwner === account && item.ownOriginalId)) {
         const request = ++draftRequest;
         const stillOpen = () => request === draftRequest && account === owner && isCurrent();
-        const bookId = await cloud.getOwnPostSource(account, item.id);
+        let bookId;
+        if (item.owner === account) {
+          bookId = await cloud.getOwnPostSource(account, item.id);
+        } else {
+          const current = await cloud.getFeedPost(account, item);
+          if (!current.allowTemplate || !current.ownOriginalId) throw new Error('This page is no longer shared.');
+          bookId = 'uploaded-' + current.ownOriginalId;
+        }
         if (!stillOpen()) return;
         pageOpener = opener;
         await bookPreview.openLibraryPage(bookId, {isCurrent: stillOpen});
@@ -303,13 +344,14 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.checked = uploadedSelection.has(page.id);
-      input.setAttribute('aria-label', 'Select uploaded page ' + (index + 1));
+      const pageTitle = page.title || 'Page ' + (index + 1);
+      input.setAttribute('aria-label', 'Select ' + pageTitle);
       const image = document.createElement('img');
       image.src = page.image;
       image.alt = '';
       image.loading = 'lazy';
       const text = document.createElement('span');
-      text.textContent = 'Page ' + (index + 1);
+      text.textContent = pageTitle;
       input.addEventListener('change', () => {
         if (input.checked && uploadedSelection.size >= 40) {
           input.checked = false;
@@ -347,10 +389,12 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     const revision = ++artworkRevision;
     try {
       const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner), refreshProgress()]);
-      void refreshUploadedLibrary(owner, revision).catch(() => {
-        if (revision === artworkRevision) document.getElementById('uploaded-library-status').textContent = 'Couldn’t load your coloring pages. Reopen Profile to try again.';
-      });
       if (revision !== artworkRevision) return;
+      if (!document.getElementById('profile-panel').hidden) {
+        void refreshUploadedLibrary(owner, revision).catch(() => {
+          if (revision === artworkRevision) document.getElementById('uploaded-library-status').textContent = 'Couldn’t load your coloring pages. Reopen Profile to try again.';
+        });
+      }
       artist.setPreferences(profile);
       gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
       showcase.render(items, profile);
@@ -363,6 +407,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
 
   function showPanel(destination, focus, notice = '') {
+    if (destination !== 'profile') activity.reset();
     if (linkedArtist() && destination !== 'artist' && destination !== 'shared-artist') {
       history.replaceState(null, '', location.pathname + location.search);
     }
@@ -373,7 +418,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination === 'home' || destination === 'shared-artist') {
       home.open(destination === 'shared-artist' ? linkedArtist() : null, notice);
     } else home.clear();
-    if (destination !== 'explore' && puzzlePreview.open) puzzlePreview.close();
+    if (destination !== 'explore' && explore.puzzle.open) explore.puzzle.close();
     exchange.visit(destination);
     creations.visit(destination);
     uploads.visit(destination);
@@ -383,6 +428,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (destination === 'draw') {
       void refreshProjects();
       void colorThis.visit();
+      void myPages.visit();
     } else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
     const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
@@ -421,14 +467,16 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     returnPanel = 'profile';
     returnLink = undefined;
     accountName.removeAttribute('href');
+    activity.reset();
     guide.reset();
+    welcomeTour.setOwner(null);
     maker.reset();
     progressRevision++;
     level = undefined;
     badge.hidden = true;
     badge.textContent = '';
     home.clear();
-    if (puzzlePreview.open) puzzlePreview.close();
+    if (explore.puzzle.open) explore.puzzle.close();
     exchange.reset();
     showcase.reset();
     creations.reset();
@@ -438,6 +486,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     savedProjects = [];
     projects.clear();
     colorThis.clear();
+    myPages.reset();
     uploadedSelection.clear();
     document.getElementById('uploaded-library').replaceChildren();
     document.getElementById('uploaded-library-status').textContent = '';
@@ -456,12 +505,16 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
 
   function setArtist(user, provider) {
     signedIn = Boolean(user);
+    currentNameColor = user?.user_metadata?.username_color;
     if (user?.id && provider) owner = `${provider}:${user.id}`;
+    welcomeTour.setOwner(owner);
     homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;
     if (user) artist.setUser(user);
     if (owner) accountName.href = artistUrl(owner);
-    creations.setArtist(owner, user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier);
+    const ageTier = user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier;
+    explore.setTier(ageTier);
+    creations.setArtist(owner, ageTier);
   }
 
   function open(user, { animate = false, focus = false, provider, linkedPage, destination = 'home' } = {}) {

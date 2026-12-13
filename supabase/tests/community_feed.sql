@@ -64,14 +64,15 @@ begin
     raise exception 'A viewer removed another artist''s post.';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub', publisher::text, true);
-  perform public.safari_manage_post(publisher,post,1,'{"caption":"Edited story"}');
-  perform public.safari_manage_post(publisher,post,2,'{"tags":["Moon"]}');
-
+  begin
+    perform public.safari_manage_post(publisher,post,1,'{"caption":"Edited story"}');
+    raise exception 'A published title changed.';
+  exception when invalid_parameter_value then null; end;
   perform set_config('request.jwt.claim.sub', viewer::text, true);
   select to_jsonb(f) into strict story from public.safari_home_feed(publisher,null,null,null,10) f where f.id=post;
-  assert story->>'caption'='Edited story' and story->'tags'='["Moon"]'::jsonb;
+  assert story->>'caption'='My story' and story->'tags'='["Sky"]'::jsonb;
   perform set_config('request.jwt.claim.sub', publisher::text, true);
-  perform public.safari_manage_post(publisher,post,3,'{"remove":true}');
+  perform public.safari_manage_post(publisher,post,1,'{"remove":true}');
   assert exists(select from public.safari_artworks a where a.id=draft and a.drawing is not null);
   assert exists(select from public.safari_uploaded_pages where id=upload);
   perform set_config('request.jwt.claim.sub', viewer::text, true);

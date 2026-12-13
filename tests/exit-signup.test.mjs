@@ -42,11 +42,13 @@ function mockSignup(t) {
   };
 }
 
-test('declining signup enrollment leaves all four tiers on their ordinary account creation path',async t => {
+test('declining signup enrollment leaves all five tiers on their ordinary account creation path',async t => {
   const {backend,run} = mockSignup(t);
-  for (const tier of ['kinder','explorer','adventurer','seeker']) {
+  for (const tier of ['kinder','explorer','adventurer','seeker','guide']) {
     assert.equal((await run({...valid,tier})).status,201);
     assert.deepEqual(backend.calls.map(c=>c.route),['/rest/v1/rpc/safari_consume_signup','/auth/v1/admin/users']);
+    assert.equal(backend.calls[1].body.app_metadata.signup_age_tier,tier);
+    assert.equal(backend.calls[1].body.user_metadata.signup_age_tier,tier);
     assert.equal(Object.hasOwn(backend.calls[1].body.app_metadata,'safari_exit_setup'),false);
   }
 });
@@ -72,7 +74,7 @@ test('malformed codes and older-tier opt-ins are rejected before touching accoun
   const {backend,run} = mockSignup(t);
   for (const input of [
     ...['','12','1234','12x','１２３','123\n',123,null].map(exitCode=>({...valid,exitCode})),
-    ...['adventurer','seeker'].map(tier=>({...valid,tier,exitCode:'123'})),
+    ...['adventurer','seeker','guide'].map(tier=>({...valid,tier,exitCode:'123'})),
   ]) {
     assert.equal((await run(input)).status,400);
     assert.deepEqual(backend.calls,[]);

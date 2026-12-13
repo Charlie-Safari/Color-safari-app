@@ -9,10 +9,10 @@ const topics = [
   {
     id: 'general', name: 'General', color: '#f47762', art: 'disco-detective.png',
     entries: [
-      ['Make an account', 'Choose Get started. Pick your age group from the four lion buttons. The detective giraffe shows your group and age range. Choose Correct to continue or Change it to try again.'],
+      ['Make an account', 'Choose Get started. Pick your age group from the five lion buttons. The detective giraffe shows your group and age range. Choose Correct to continue or Change it to try again.'],
       ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, check the terms and conditions box and tap Let’s go! Opening the agreement is optional.'],
       ['Try a page first', 'Choose Explore as a guest, open Draw and pick a page. Tap Save progress to log in or create an account while your drawing stays open.'],
-      ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → My artwork. On a shared device, sign out in Profile settings before you leave.'],
+      ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → Gallery. On a shared device, sign out in Profile settings before you leave.'],
     ],
   },
   {
@@ -41,8 +41,8 @@ const topics = [
   {
     id: 'create', name: 'Create page', color: '#8c71c7', art: 'create-teleporter.svg',
     entries: [
-      ['Try the preview', 'Open the first square in Explore, then type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
-      ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → User Creations to see it again. Tap the thumbnail to open it.'],
+      ['Try the preview', 'Open Create in Explore, then type an idea and tap Abracadabra. After the giraffe dances, you’ll see the same retro diner sample every time. The preview costs zero tokens and keeps your prompt on this device.'],
+      ['Name your page', 'Give the diner a title and tap Save to Draw. Look under Draw → Create previews to see it again. Tap the thumbnail to open it.'],
       ['Look for the save note', 'For guests and artists under 13, the sample lasts for this visit. Other signed-in artists can return to their named samples on another device.'],
       ['Photo creation', 'Turning a photo into a coloring page is locked for now. Tags and original page generation are also coming soon.'],
     ],
@@ -50,10 +50,11 @@ const topics = [
   {
     id: 'explore', name: 'Explore page', color: '#50a578', art: 'studio-palette.webp',
     entries: [
-      ['Create a page', 'Select the pencil in the first square to try a text prompt and see a sample coloring page.'],
+      ['Find a collection', 'Dinosaurs is in every age group. From age 13, Explore shows every collection, with Retro featured for Safari Guides. Empty collections say Coming soon.'],
+      ['Create a page', 'Select the Create pencil to try a text prompt and see a sample coloring page.'],
       ['Photo Studio', 'Next to Create, choose Photo Studio. Upload finished line art for free, or copy the instructions or download the PDF. Open your chosen AI and attach your photo. Paste the instructions or attach the PDF alongside the photo, then send. Download the finished PNG and return to Already have my coloring page. Account holders can reopen the private drawing across devices. Guests can print or download it.'],
       ['Preview puzzles', 'Tap Puzzles to see the letter hunt, word searches and color mixing challenges. These puzzle books are coming soon for coins.'],
-      ['Find a cause', 'Open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → My artwork.'],
+      ['Find a cause', 'From age 13, open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → Gallery.'],
       ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],
       ['Support a cause', 'Contributions are coming soon. Participating pages will name the cause and show how much of a rental goes to it. Color Safari keeps the rest.'],
     ],
@@ -63,7 +64,7 @@ const topics = [
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
       ['Color This', 'On another artist’s shared outline, tap 🎨 Color this on the Home post or in the framed preview to save the uncolored page here. In Draw → Color This, tap the saved page to start coloring, or tap − to remove it. On your own shared post, the button opens your original.'],
-      ['Upload your page', 'Below Blank Canvas, tap Upload your page and pick your finished line art. Draw opens it and finds the enclosed areas for Fill.'],
+      ['Upload your page', 'Below Blank Canvas, tap Upload your page. Preview the outline, give it a permanent title, and tap Save to My Pages to start coloring. My Pages keeps the untouched outline so you can start a fresh version anytime.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
@@ -84,19 +85,19 @@ const topics = [
   {
     id: 'profile', name: 'Profile', color: '#df8350', art: 'disco-giraffe-0001.webp',
     entries: [
-      ['Find your pictures', 'Choose Continue coloring to pick up your latest drawing. In My artwork, switch between In progress, Completed and Favorites. Tap the star to keep a picture in Favorites.'],
+      ['Find your pictures', 'Choose Continue coloring to pick up your latest drawing. In Gallery, open My Pages for versions of your uploads or Color This for finished and posted versions of other artists’ outlines. In progress, Completed and Favorites include your other drawings too. Tap the star to keep a picture in Favorites.'],
       ['Finish a picture', 'Tap Mark finished when you like the result, even if some paper is still blank. Your first finished picture earns Disco Giraffe #0001. Reopen a saved draft with Move to in progress.'],
-      ['Make a personal avatar', 'Open Edit profile → Create avatar. Pick a face, hair, colors and accessories, then tap Save avatar. The Avatar Shop is coming soon. Your animal stays on your artist page.'],
+      ['Make a personal avatar', 'Open Edit profile → Create avatar. Pick a face, hair, colors and accessories, then tap Save avatar. The Avatar Shop is coming soon. Choose an animal emoji in Settings for your artist page. Active Explorer Basic and CS+ members get bubble lettering for their names.'],
       ['Visit your artist page', 'Tap your name to open statistics, accolades, cards and owned art. Open Personal Creations and enter your six-digit code to see your private portrait there. Tap Lock again when you’re done.'],
     ],
   },
   {
     id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
     entries: [
-      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post. You can share uploaded pages and blank-canvas drawings at any stage. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
-      ['Share your outlines', 'When posting a black-and-white coloring page you uploaded, leave the sharing switch on to offer the blank original. Turn it off to keep the original private. To change it later, open the three dots on your post and choose Color this settings.'],
-      ['Update a post', 'On your own post, tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
-      ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],
+      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Kinder and Explorer see posts from ages 0–12. Adventurer and Seeker see posts from all ages. Safari Guides see posts from other Guides. Feed admins can see and share with every group. You can share uploaded pages and blank-canvas drawings at any stage. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
+      ['Share your outlines', 'When posting a black-and-white coloring page you uploaded, leave the sharing switch on to offer the blank original. Turn it off to keep the original private. Give each version its own post title. When someone posts a remix, Home credits the original artist and names the remixer. To change sharing later, choose Color this settings on your post.'],
+      ['Your posts', 'Open Posts in Profile for private like counts and Delete post. Titles, captions and tags are final when you publish. Removing a post from Home keeps the drawing in Gallery.'],
+      ['React', 'Tap 💓 to like artwork or choose another emoji. Each tap gives a quick animation. Each artist has one reaction per post. Look in Profile → Notifications for reactions to your posts.'],
       ['Share a copy', 'Tap Share to send a copy of the artwork with your device. Choose where it goes. If your device can’t share directly, you’ll get a download. For more options, tap View artwork and choose Print, Download or Email.'],
     ],
   },

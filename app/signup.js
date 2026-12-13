@@ -1,3 +1,4 @@
+import { isAdultTier, isChildTier } from './age-tiers.js';
 import { applyUsernameColor, usernameColors } from './username-color.js';
 
 export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
@@ -152,7 +153,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   open.addEventListener('click', () => openAge(false));
   ageBack.addEventListener('click', () => onBack(fromLanding));
   edit.addEventListener('click', () => {
-    if (tier === 'kinder' || tier === 'explorer') {
+    if (isChildTier(tier)) {
       showExitChoice();
       return;
     }
@@ -192,7 +193,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
       agreementPreview.setTier(tier);
     }
     updatePreview();
-    if (tier === 'kinder' || tier === 'explorer') showExitChoice();
+    if (isChildTier(tier)) showExitChoice();
     else show(details);
   });
 
@@ -207,7 +208,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   }
   agreementLink.addEventListener('click', event => {
     event.preventDefault();
-    if (agreementPreview) agreementPreview.open(tier === 'seeker' ? 'A' : 'B');
+    if (agreementPreview) agreementPreview.open(isAdultTier(tier) ? 'A' : 'B');
     else dialog.showModal();
   });
 

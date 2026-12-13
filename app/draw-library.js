@@ -86,6 +86,65 @@ export function renderDrawPages() {
   container.parentElement.hidden = !categories.size;
 }
 
+// The shelf always loads the artist's original paper, even when a working
+// drawing on the same page is already saved in Current Projects.
+export function createMyPagesShelf({getOwner, listPages, openPage}) {
+  const list = document.getElementById('my-pages-list');
+  const status = document.getElementById('my-pages-status');
+  let revision = 0;
+
+  function pageCard(page, account) {
+    const card = element('li');
+    const button = element('button', 'project-tile');
+    const title = page.title || 'Untitled coloring page';
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', 'Color ' + title);
+    const label = element('strong', '', title);
+    label.dir = 'auto';
+    button.append(thumbnail(page.image, page.width, page.height), label);
+    button.addEventListener('click', async () => {
+      const isCurrent = () => account === getOwner() && button.isConnected && !document.getElementById('draw-panel').hidden;
+      if (!isCurrent()) return;
+      button.disabled = true;
+      try {
+        await openPage(page.id, button, isCurrent);
+      } catch {
+        if (isCurrent()) status.textContent = 'Couldn’t open this page. Try again.';
+      } finally { button.disabled = false; }
+    });
+    card.append(button);
+    return card;
+  }
+
+  async function visit() {
+    const account = getOwner();
+    const request = ++revision;
+    if (!account) {
+      list.replaceChildren();
+      status.textContent = 'Log in to save your original pages.';
+      return;
+    }
+    status.textContent = list.childElementCount ? '' : 'Opening your pages…';
+    try {
+      const pages = await listPages(account);
+      if (request !== revision || getOwner() !== account) return;
+      list.replaceChildren(...pages.map(page => pageCard(page, account)));
+      status.textContent = pages.length ? '' : 'Use Upload your page to save an original here.';
+    } catch {
+      if (request === revision && getOwner() === account) status.textContent = 'Couldn’t load your pages. Reopen Draw to try again.';
+    }
+  }
+
+  function reset() {
+    revision++;
+    list.replaceChildren();
+    status.textContent = '';
+  }
+
+  return {visit, reset};
+}
+
 export function currentProjects({ openDraft, resume, removeProject }) {
   const list = document.getElementById('current-projects-list');
   const status = document.getElementById('current-projects-status');

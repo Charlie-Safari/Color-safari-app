@@ -45,7 +45,8 @@ input::placeholder { color: #778273; opacity: 1; }
 .password-field input { padding-right: 73px; }
 .password-field button { position: absolute; right: 4px; top: 1px; border: 0; background: transparent; color: #3b6953; font-size: .875rem; padding: 0 12px; }
 .field-note { font-size: .875rem; line-height: 1.6; color: #66715e; margin: 8px 0 14px; }
-.username { font-weight: 750; overflow-wrap: anywhere; }
+.username { font-family: system-ui, sans-serif; font-weight: 600; overflow-wrap: anywhere; }
+.username.subscriber-name { font-family: ui-rounded, "Arial Rounded MT Bold", "Avenir Next", system-ui, sans-serif; font-weight: 900; letter-spacing: -.035em; }
 .username-outline {
   -webkit-text-stroke: .115em #263a31;
   paint-order: stroke fill;
@@ -243,6 +244,17 @@ dialog p { line-height: 1.65; }
 .age-group-grid button[data-age-tier=explorer] { background: #eef5de; }
 .age-group-grid button[data-age-tier=adventurer] { background: #edf4f7; }
 .age-group-grid button[data-age-tier=seeker] { background: #f6ecf4; }
+.age-group-grid button[data-age-tier=guide] {
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto;
+  grid-template-rows: 1fr 1fr;
+  align-items: end;
+  justify-content: center;
+  column-gap: 14px;
+  background: #f4eed9;
+}
+.age-group-grid button[data-age-tier=guide] .lion-pair { grid-row: span 2; width: 68px; }
+.age-group-grid button[data-age-tier=guide] strong + span { align-self: start; }
 .age-group-grid button:hover, .age-group-grid button:focus-visible { border-color: #39674e; }
 .lion-pair {
   display: block;
@@ -255,6 +267,10 @@ dialog p { line-height: 1.65; }
 .lion-pair--explorer { background-position: right top; }
 .lion-pair--adventurer { background-position: left bottom; clip-path: inset(0 4% 0 0); }
 .lion-pair--seeker { background-position: right bottom; }
+.lion-pair--guide {
+  aspect-ratio: 288 / 263;
+  background: url("assets/lion-safari-guide.png") center / contain no-repeat;
+}
 .age-group-grid .lion-pair { width: min(100%, 100px); }
 .age-group-grid strong { font: bold clamp(1.05rem, 3vw, 1.3rem)/1.2 Georgia, serif; }
 .age-group-grid button span { font: 650 1rem/1.25 system-ui,sans-serif; }
@@ -1277,7 +1293,6 @@ dialog p { line-height: 1.65; }
 }
 .art-preview-panel { display: grid; gap: 12px; min-width: 0; }
 #studio-post-actions { display: grid; gap: 10px; }
-#studio-sharing-notice { margin: 0; line-height: 1.45; }
 .is-saved-artwork #studio-post-actions:has(#studio-post-status:empty),
 .is-saved-artwork #studio-post-actions .studio-dialog-actions { display: none; }
 .art-preview-panel .studio-dialog-actions, .art-exports { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1530,12 +1545,28 @@ dialog p { line-height: 1.65; }
   @keyframes loading-type-in { from { width: 0; } to { width: 13ch; } }
 }
 
-/* Explore shows the complete set of paths, including those awaiting pages. */
-.explore-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 30px; }
+/* Keep the paired paths in reading order across phone, tablet and desktop. */
+.explore-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 18px); margin-bottom: 30px; }
 .explore-category { padding: 14px; border: 1px solid #d8dbc9; border-radius: 18px; background: #fffdf7; box-shadow: 0 4px 12px #344e3510; }
 .explore-category svg { display: block; width: min(100%, 120px); height: 78px; margin: 0 auto 10px; }
-.explore-category h2 { margin: 0; color: #28503c; font: 700 1.1rem/1.2 Georgia, serif; }
+.explore-category h2 { margin: 0; color: #28503c; font: 700 clamp(1.1rem, 2.4vw, 1.4rem)/1.2 Georgia, serif; }
 .explore-category p { margin: 8px 0 0; color: #65715d; font-size: .88rem; }
+.explore-category .category-status { color: #54624d; font-size: .78rem; }
+.explore-category[data-category=retro] details { margin-top: .6em; color: #534031; font-size: .88rem; }
+.explore-category[data-category=retro] summary { cursor: pointer; font-weight: 700; }
+.explore-category[data-category=retro] dl { margin: .65em 0 0; }
+.explore-category[data-category=retro] dt { margin-top: .5em; font-weight: 700; }
+.explore-category[data-category=retro] dd { margin: 0; }
+.explore-categories[data-tier=guide] [data-category=retro] {
+  border-color: #b78856;
+  background: linear-gradient(135deg, #fff4cc, #ffead8 70%, #f6d2bc);
+  box-shadow: inset 0 0 0 3px #fff8, 0 3px #d7bd97;
+}
+@media (min-width: 680px) {
+  section.explore-category { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-content: center; column-gap: 14px; min-height: 116px; }
+  section.explore-category > svg { grid-row: 1 / span 4; align-self: center; width: 100%; margin: 0; }
+  section.explore-category > :not(svg) { grid-column: 2; }
+}
 #explore-create, #explore-photo {
   display: grid;
   justify-items: center;
@@ -1563,7 +1594,6 @@ dialog p { line-height: 1.65; }
 #explore-create:hover { border-color: #713aab; background-color: #ecddff; }
 #explore-create:active { transform: translateY(2px); }
 @media (max-width: 350px) {
-  .explore-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .explore-category { padding: 10px; overflow-wrap: anywhere; }
 }
 .puzzle-entry { position: relative; border-color: #a0bb90; background: linear-gradient(150deg, #fffdf7 42%, #e7f5dc); }

@@ -1,3 +1,4 @@
+import { isTeenOrAdultTier } from '../app/age-tiers.js';
 import { createClient } from '@supabase/supabase-js';
 
 // Verify the account with Auth. Protected app metadata takes precedence.
@@ -28,7 +29,7 @@ export function makeTracerStatus(env = process.env, clientFactory = createClient
       const { data, error } = await client.auth.getUser(token);
       const user = data?.user;
       return reply(res, !error && uuid.test(user?.id ?? '') && user.is_anonymous !== true &&
-        ['adventurer', 'seeker'].includes(user.app_metadata?.signup_age_tier ?? user.user_metadata?.signup_age_tier));
+        isTeenOrAdultTier(user.app_metadata?.signup_age_tier ?? user.user_metadata?.signup_age_tier));
     } catch {
       return reply(res, false);
     }

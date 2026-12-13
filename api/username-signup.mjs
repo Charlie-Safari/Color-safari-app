@@ -1,8 +1,8 @@
 import { readBody, requestBucket } from '../server/account-request.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { normalizeUsername, usernameEmail } from '../app/username-identity.js';
+import { isChildTier, isTeenOrAdultTier } from '../app/age-tiers.js';
 
-const tiers = new Set(['kinder', 'explorer', 'adventurer', 'seeker']);
 const fields = new Set(['username', 'password', 'color', 'tier', 'exitCode']);
 
 function reply(res, status, code) {
@@ -35,12 +35,13 @@ export default async function usernameSignup(req, res) {
   if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
     return reply(res, 400, 'weak_password');
   }
-  if (typeof input.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.color) || !tiers.has(input.tier)) {
+  if (typeof input.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.color) ||
+      !(isChildTier(input.tier) || isTeenOrAdultTier(input.tier))) {
     return reply(res, 400, 'invalid_request');
   }
 
   const wantsExitCode = Object.hasOwn(input, 'exitCode');
-  if (wantsExitCode && (!['kinder', 'explorer'].includes(input.tier) ||
+  if (wantsExitCode && (!isChildTier(input.tier) ||
       typeof input.exitCode !== 'string' || input.exitCode.length !== 3 || /[^0-9]/.test(input.exitCode))) {
     return reply(res, 400, 'invalid_request');
   }

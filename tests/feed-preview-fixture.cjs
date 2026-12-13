@@ -24,7 +24,8 @@ module.exports = async function checkFeedPreview(page, origin) {
       postCaption: 'Gerry the Giraffe', postTags: ['animals'], authorName: 'Harmony 111',
       authorColor: '#165637', coverage: 99, kind: 'post', revision: 1, allowTemplate: true };
     const posts = [
-      { ...common, id: 'shared' }, { ...common, id: 'private', allowTemplate: false },
+      { ...common, id: 'shared', originalTitle: 'Gerry Giraffe Sunset', originalOwner: 'supabase:harmony',
+        originalAuthorName: 'Harmony 111', isRemix: false }, { ...common, id: 'private', allowTemplate: false },
       { ...common, id: 'blank', bookId: 'blank-canvas', allowTemplate: false },
       { ...common, id: 'official', bookId: 'jungle-safari', allowTemplate: false },
       { ...common, id: 'own', owner: 'supabase:reader' },
@@ -40,15 +41,20 @@ module.exports = async function checkFeedPreview(page, origin) {
         getArtistProfile: async () => null,
         async saveColorThis(owner, item) {
           if (owner !== 'supabase:reader' || item.id !== 'shared') throw Error('Wrong source');
-          window.savedSources = [{ id: 'source', title: item.postCaption, image }];
+          window.savedSources = [{ id: 'source', title: item.originalTitle, image }];
         },
         listColorThis: async () => window.savedSources,
-        async saveArtworks(owner, items) {
+        async saveArtworks(owner, items, share) {
           if (window.failDraft && items.some(item => item.kind === 'draft')) {
             window.failDraft = false;
             throw new Error('Test offline save');
           }
-          window.published.push(...items.filter(item => item.kind === 'post'));
+          for (const item of items.filter(item => item.kind === 'post')) {
+            window.published.push(item);
+            posts.unshift({ ...common, art: item.art, id: item.id, owner, authorName: 'Reader', postCaption: item.title,
+              originalTitle: 'Gerry Giraffe Sunset', originalOwner: 'supabase:harmony', originalAuthorName: 'Harmony 111',
+              isRemix: true, allowTemplate: share === true });
+          }
           return items.map(item => ({ ...item, revision: 1 }));
         },
         getOwnPostSource: async (owner, id) => {
@@ -57,7 +63,8 @@ module.exports = async function checkFeedPreview(page, origin) {
         },
         getUploadedPage: async (owner, bookId, options) => {
           window.openedSources.push([bookId, options.fromColorThis]);
-          return { image, width: 100, height: 100, colorable_template: true };
+          return { image, width: 100, height: 100, colorable_template: true, original_title: 'Gerry Giraffe Sunset',
+            original_owner_id: 'harmony', original_author_name: 'Harmony 111', is_remix: options.fromColorThis === true };
         },
       },
     });
@@ -84,7 +91,7 @@ module.exports = async function checkFeedPreview(page, origin) {
     await page.locator('#studio-post-close').click();
   }
   await page.locator('button[data-destination="draw"]').click();
-  await page.locator('#color-this-pages').getByRole('button', { name: 'Color Gerry the Giraffe' }).click();
+  await page.locator('#color-this-pages').getByRole('button', { name: 'Color Gerry Giraffe Sunset' }).click();
   const drawing = page.locator('#studio-canvas');
   await drawing.waitFor();
   async function checkOriginal() {
@@ -102,6 +109,11 @@ module.exports = async function checkFeedPreview(page, origin) {
   await drawing.click({ position: { x: 8, y: 8 } });
   await page.locator('#studio-share').click();
   assert.doesNotMatch(await frame.innerText(), /\d+%/);
+  assert.match(await frame.locator('#art-original-credit').innerText(), /Gerry Giraffe Sunset by Harmony 111/);
+  await page.locator('#studio-post-send').click();
+  await frame.getByText('Give your version a title before posting.').waitFor();
+  assert.equal(await page.evaluate(() => window.published.length), 0);
+  await frame.getByRole('textbox', {name:'Version title'}).fill('DISCO GERRY');
   await page.evaluate(() => { window.failDraft = true; });
   await page.locator('#studio-post-send').click();
   await frame.getByText('Your progress couldn’t be saved. Try again.').waitFor();
@@ -110,6 +122,18 @@ module.exports = async function checkFeedPreview(page, origin) {
   await page.waitForFunction(() => window.published.length === 1);
   assert.equal(await page.evaluate(() => window.published[0].coverage == null), true);
   await frame.waitFor({ state: 'hidden' });
+  const remix = card(await page.evaluate(() => window.published[0].id));
+  await remix.waitFor();
+  assert.match(await remix.innerText(), /Gerry Giraffe Sunset by Harmony 111/);
+  assert.match(await remix.innerText(), /Remixed by Reader/);
+  assert.match(await remix.innerText(), /DISCO GERRY/);
+  assert.match(await remix.getByRole('link', {name:'Harmony 111'}).getAttribute('href'), /#artist\/harmony$/);
+  assert.match(await remix.getByRole('link', {name:'Reader'}).getAttribute('href'), /#artist\/reader$/);
+  assert.equal(await remix.getByRole('button', {name:'🎨 Color this', exact:true}).isVisible(), true);
+  await remix.getByRole('button', {name:'View artwork'}).click();
+  assert.match(await frame.locator('#art-original-credit').innerText(), /Remixed by Reader/);
+  assert.equal(await frame.getByRole('textbox', {name:'Version title'}).inputValue(), 'DISCO GERRY');
+  await page.locator('#studio-post-close').click();
   await card('own').getByRole('button', { name: 'View artwork' }).click();
   await color.click();
   await drawing.waitFor();

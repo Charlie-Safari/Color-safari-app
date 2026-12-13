@@ -22,6 +22,7 @@ function prepareOffers() {
       if (offer.royalCoins) benefits.push(offer.royalCoins + ' Royal Coin a month. Royal Coins roll over.');
       if (offer.betterWheelOdds) benefits.push('Better wheel odds! More chances to win 3–5 tokens, up to 20 a month.');
       if (offer.goldStar) benefits.push('Gold star next to your name');
+      benefits.push('Bubble lettering for your username');
       const upcoming = benefits.length;
       const daily = (count, kind) => count + ' ' + kind + '-to-page creation' + (count === 1 ? '' : 's') + ' a day';
       benefits.push(daily(offer.dailyPhotos, 'photo'), daily(offer.dailyText, 'text') + ' (' + offer.dailyTotal + ' total)');
@@ -139,6 +140,9 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
 
   function render(status, unavailable = false) {
     plan = status?.plan;
+    for (const id of ['account-name', 'showcase-name']) {
+      get(id).classList.toggle('subscriber-name', plan === 'explorer' || plan === 'cs-plus');
+    }
     unlocks.sync(status);
     const text = status ? tokenLabel(status.balance_quarters / 4) : unavailable ? '🪙 Unavailable' : '🪙 —';
     balance.textContent = get('exchange-balance').textContent = text;

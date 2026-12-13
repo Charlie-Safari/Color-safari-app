@@ -7,6 +7,7 @@ insert into auth.users(id,email) values
   (current_setting('test.reader')::uuid,'reader@example.invalid'),
   (current_setting('test.other')::uuid,'other@example.invalid');
 
+update auth.users set raw_app_meta_data='{"signup_age_tier":"seeker"}' where id in (current_setting('test.artist')::uuid,current_setting('test.reader')::uuid,current_setting('test.other')::uuid);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.artist'),true);
 do $$
@@ -65,7 +66,7 @@ begin
   new_draft := new_draft || jsonb_build_object('id',draft_id,'bookId','uploaded-'||saved);
   perform public.safari_save_artworks_v3(reader,jsonb_build_array(new_draft));
   perform public.safari_publish_artwork(reader,(new_draft - 'drawing') || jsonb_build_object('id',copied_post,'kind','post'),true);
-  assert not (select template_eligible from public.safari_home_feed(reader) where id=copied_post), 'a copy was reshared';
+  assert (select template_eligible and is_remix from public.safari_home_feed(reader) where id=copied_post), 'remix did not link to the shared original';
   perform public.safari_remove_color_this(reader,saved);
   perform public.safari_remove_color_this(reader,saved);
   assert not exists(select from public.safari_color_this_library);

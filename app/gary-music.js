@@ -1,12 +1,15 @@
 // A self-contained, deterministic five-second arcade groove. Playback can
 // be refused by the browser until an artist interacts with the page.
 export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalThis.webkitAudioContext, onPlaying = () => {}) {
-  let context;
+  let context, gestures;
 
   function stop() {
+    gestures?.abort();
+    gestures = undefined;
     const previous = context;
     context = undefined;
     if (previous && previous.state !== 'closed') {
+      previous.onstatechange = null;
       try { previous.close().catch(() => {}); } catch { /* Sound is optional. */ }
     }
   }
@@ -62,7 +65,17 @@ export function createGaryMusic(AudioEngine = globalThis.AudioContext || globalT
       }
       // resume() may stay pending while autoplay is blocked; we never wait
       // for it, and stop() closes the context when the loading screen ends.
-      if (audio.state === 'suspended') void audio.resume().catch(() => {});
+      if (audio.state !== 'running') {
+        const resume = () => {
+          if (context === audio && audio.state !== 'running') void audio.resume().catch(() => {});
+        };
+        // A first visit can begin before any user gesture. Retry inside the
+        // gesture while this loader is visible, then discard listeners on exit.
+        gestures = new AbortController();
+        const options = { signal: gestures.signal, capture: true };
+        for (const event of ['click', 'keydown']) document.addEventListener(event, resume, options);
+        resume();
+      }
       return audio.state === 'running';
     } catch {
       stop();
@@ -91,10 +104,14 @@ export function createLoadingSound(engine) {
   }
   function bind(button, state) {
     function update(value) {
+      button.setAttribute('aria-checked', String(value));
+      state.textContent = value ? 'On' : 'Off';
+      if (enabled === value) return;
       enabled = value;
-      button.setAttribute('aria-checked', String(enabled));
-      state.textContent = enabled ? 'On' : 'Off';
-      if (!enabled && owner) stop(owner);
+      if (owner) {
+        if (enabled) music.start();
+        else music.stop();
+      }
     }
     button.addEventListener('click', () => {
       update(!enabled);

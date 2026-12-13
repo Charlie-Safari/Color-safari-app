@@ -1,7 +1,7 @@
 // The wheel displays a server-awarded prize. The odds table describes the
 // probabilities for each plan, independently of the size of each panel.
 const colors = ['#ff8072', '#ffd055', '#74e1aa', '#76cafa', '#d59bff'];
-const fiveWidth = 24;
+const fiveWidth = 18;
 const rampTime = 450;
 const cruiseSpeed = .56; // Degrees per millisecond.
 const restAngle = -fiveWidth / 2;
@@ -11,37 +11,37 @@ const resetDate = new Intl.DateTimeFormat('en-US', {
 });
 
 // Angles increase clockwise from the stationary pointer at twelve o’clock.
-function wedge(prize, count) {
-  const wide = count === 5 ? (360 - fiveWidth) / 4 : 360 / count;
+function wedge(prize) {
+  const wide = (360 - fiveWidth) / 4;
   const width = prize === 5 ? fiveWidth : wide;
-  const center = count === 1 || prize === 5 ? 0
-    : (count === 5 ? fiveWidth / 2 : 0) + (prize - .5) * wide;
+  const center = prize === 5 ? 0 : fiveWidth / 2 + (prize - .5) * wide;
   return { width, center };
 }
 
-function sector(prize, count) {
-  const { width, center } = wedge(prize, count);
+function sector(prize) {
+  const { width, center } = wedge(prize);
   const half = width * Math.PI / 360;
   const x = 98 * Math.sin(half);
   const y = -98 * Math.cos(half);
-  const shape = count === 1 ? '<circle r="98"/>'
-    : `<path d="M0 0 L${-x} ${y} A98 98 0 0 1 ${x} ${y} Z"/>`;
   return `<g transform="rotate(${center})" fill="${colors[prize - 1]}" stroke-width="1.8">
-    ${shape}
-    <text text-anchor="middle" y="${prize === 5 ? -62 : -53}" font-size="${prize === 5 ? 24 : 38}"
+    <path d="M0 0 L${-x} ${y} A98 98 0 0 1 ${x} ${y} Z"/>
+    <text text-anchor="middle" y="${prize === 5 ? -68 : -53}" font-size="${prize === 5 ? 19 : 38}"
       fill="#fffdf4" stroke="#22493e" stroke-width="5" paint-order="stroke">${prize}</text>
   </g>`;
 }
 
 function illustration() {
+  const svg = '<svg viewBox="-120 -120 240 240" fill="none" stroke="#204838" stroke-width="3" stroke-linejoin="round">';
   return `<div class="weekly-art" aria-hidden="true">
-    <svg viewBox="-120 -120 240 240" fill="none" stroke="#204838" stroke-width="3" stroke-linejoin="round">
+    ${svg}
       <circle r="110" cy="4" fill="#b27529"/>
       <circle r="110" fill="#ffce4e"/>
       <circle r="106" stroke="#fff1a6" stroke-width="3"/>
       <circle r="99" fill="#fff4bf"/>
-      <g id="weekly-wheel-disc"></g>
       ${Array.from({ length: 20 }, (_, i) => `<circle transform="rotate(${i * 18})" cy="-104.5" r="3.3" fill="#fff8d6" stroke="#a36129" stroke-width="1.5"/>`).join('')}
+    </svg>
+    <div class="weekly-rotor">${svg}<g id="weekly-wheel-disc">${colors.map((_, i) => sector(i + 1)).join('')}</g></svg></div>
+    ${svg}
       <circle r="28" cy="3" fill="#9c571a"/>
       <circle r="28" fill="#ffe56d"/>
       <circle r="22" fill="#ffbf36" stroke="#da7b15" stroke-width="1.7"/>
@@ -99,38 +99,30 @@ export function createWeeklyWheel({ spin, refresh }) {
         <button id="weekly-spin-collect" type="button" autofocus>Collect</button>
       </div>
     </dialog>`;
-  const disc = get('weekly-wheel-disc');
+  const rotor = host.querySelector('.weekly-rotor');
   const button = get('weekly-spin');
   const status = get('weekly-spin-status');
   const offer = get('weekly-spin-offer');
   const dialog = get('weekly-spin-result');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let current, frame, timer, count;
+  let current, frame, timer;
   let turn = 0;
   let spinning = false;
 
-  // Rotate in SVG coordinates around the same (0, 0) as the paw and rim.
-  // CSS transform origins can shift with the SVG viewBox on mobile browsers.
+  // The rotor is a square HTML layer. Its pivot is independent of the painted
+  // SVG bounds, and the hub, rim and pointer stay on stationary layers.
   function rotate(degrees) {
-    disc.setAttribute('transform', `rotate(${degrees % 360} 0 0)`);
-  }
-
-  function setPrizes(account) {
-    const next = Math.max(account?.spin_limit ?? 5, account?.spin_reward ?? 0);
-    if (count === next) return;
-    count = next;
-    disc.innerHTML = Array.from({ length: count }, (_, i) => sector(i + 1, count)).join('');
+    rotor.style.transform = `rotate(${degrees % 360}deg)`;
   }
 
   function angle(prize) {
-    return prize ? -wedge(prize, count).center : restAngle;
+    return prize ? -wedge(prize).center : restAngle;
   }
 
   function render(account) {
     if (spinning) return;
     current = account;
     clearTimeout(timer);
-    setPrizes(account);
     rotate(angle(account?.spin_reward));
     const reward = account?.spin_reward;
     const max = account?.spin_limit ?? 5;
@@ -197,7 +189,6 @@ export function createWeeklyWheel({ spin, refresh }) {
       const prize = response.spin_reward;
       if (!Number.isInteger(prize) || prize < 1 || prize > 5) throw new Error('Missing spin result');
       result = response;
-      setPrizes(result);
       // Restart the frame loop if the motion preference changed during the request.
       cancelAnimationFrame(frame);
       if (reduced.matches) finish();

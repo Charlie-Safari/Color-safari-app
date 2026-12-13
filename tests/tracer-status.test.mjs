@@ -15,7 +15,8 @@ async function run({env=base,user=adult,method='GET',auth='Bearer valid-token',h
 }
 test('allows authenticated accounts with declared age bands of 13+ and prioritizes protected bands', async()=>{
   assert.equal((await run()).open,true);
-  assert.equal((await run({user:{...adult,app_metadata:{signup_age_tier:'adventurer'}}})).open,true);
+  for(const tier of ['adventurer','seeker','guide'])
+    assert.equal((await run({user:{...adult,app_metadata:{signup_age_tier:tier}}})).open,true);
   for(const tier of ['kinder','explorer'])
     assert.equal((await run({user:{...adult,app_metadata:{signup_age_tier:tier},user_metadata:{signup_age_tier:'seeker'}}})).open,false);
   assert.equal((await run({user:{...adult,app_metadata:{},user_metadata:{signup_age_tier:'adventurer'}}})).open,true);

@@ -8,11 +8,11 @@ Confirmed December 3, 2026: **browser-first, with native mobile considered later
 
 ## Current small step - first-visit experience
 
-- Review the logo entrance, four lion age-group buttons, username and password form, and five-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username artists can generate a one-time recovery code in Profile settings. Existing email accounts can request a reset link. Password changes and confirmed account deletion require the current password. Help is available, with Contact marked Coming soon.
+- Review the logo entrance, five lion age-group buttons, username and password form, and five-second giraffe transition into signed-in Home. Usernames and saved artwork belong to the server account. Existing Supabase email sign-in is available under **Use email instead**. Username artists can generate a one-time recovery code in Profile settings. Existing email accounts can request a reset link. Password changes and confirmed account deletion require the current password. Help is available, with Contact marked Coming soon.
 
 ## Artist progress and help — December 9, 2026
 
-The app now includes the Disco Giraffe age check, a private avatar maker, a private posting check for official pages, Home reactions and image sharing, and a How To button beside Profile settings with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Artists at all account tiers can post custom artwork at any stage. The final posting review checks official pages for at least 90% coloring. Verify that a second signed-in artist sees the published image, caption and tags, that drafts stay private, and that feed removal preserves the library copy. Current Projects supports confirmed draft deletion. Explore displays every planned category with Coming soon for empty categories. Further moderation tools are planned.
+The app now includes the Disco Giraffe age check, a private avatar maker, a private posting check for official pages, Home reactions and image sharing, and a How To button beside Profile settings with ten topics. Validate the changes on physical devices after publishing. The first version starts at Level 1 and awards prestige when the artist reaches Level 100, restarting at Level 1. Review the provisional scoring in `app/levels.js` before adding more ways to earn points. Avatar Shop remains a preview. Artists at all account tiers can post custom artwork at any stage. The final posting review checks official pages for at least 90% coloring. Verify that a second signed-in artist sees the published image, caption and tags, that drafts stay private, and that feed removal preserves the library copy. Current Projects supports confirmed draft deletion. Explore orders categories by age tier and marks empty categories Coming soon. Further moderation tools are planned.
 
 ## Weekly promotions
 
@@ -26,7 +26,7 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 
 ## Drawing and discovery
 
-- Draw opens with the three most recent unfinished projects, then Blank Canvas, immediately available pages grouped by category and User Creations. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two coloring pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
+- Draw opens with the three most recent unfinished projects, then Blank Canvas and Upload your page. Color This holds shared outlines and My Pages keeps each titled original. Available to Draw Now groups catalog pages by category. Named diner samples have their own Create previews shelf. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two coloring pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
 - Explore features **Afghan Women** under **Awareness and Support**. Upcoming categories have illustrated cards, including Mental Health, Fantasy, Under the Sea and Color Your Memories. Page rentals and donations are deferred.
 - Read has Favorites, Trending and Owned shelves for continuing stories. Scheduled covers appear first under Favorites. Trending supports date, owner count, difficulty and genre. The catalog is empty. Connect publication schedules, artist favorites, access records and the reader before releasing episodes.
 - Profile and Home post names now open the artist page with expandable statistics, accolades, a trading card carousel, book and page counts and a locked Personal Creations section. Account-specific codes are active in Supabase. The setting can be paused without deleting codes. Code resets, cross-account views and real book purchases remain future work.
@@ -40,17 +40,17 @@ Version 0.5 is available for local review only. Use `npm run review:agreements` 
 
 ## Signup and opening experience
 
-- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), and Seeker (18+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
+- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), Seeker (18–34), and Safari Guide (35+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
 - Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
 - Show The disco giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
-- New accounts start on the shared Home feed with five bottom destinations. Create opens from the first square of Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → User Creations with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
+- New accounts start on the shared Home feed with five bottom destinations. Create and Photo Studio appear together in Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → Create previews with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
 
 Later work includes favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
 
 ## Phase 1 — product outline and independent project
 
 - Confirm the first release and target device/stylus platforms.
-- Review the four account tiers and age entry. Sketch library, book viewer, studio, print flow, and owner publishing dashboard in separate small steps.
+- Review the five account tiers and age entry. Sketch library, book viewer, studio, print flow, and owner publishing dashboard in separate small steps.
 - Choose the architecture and then scaffold the app.
 - Establish a separate GitHub repository and an appropriate web deployment project. Preserve the existing website.
 - Plan development and production configuration, account ownership, and secret handling.

@@ -2,6 +2,7 @@ const get = id => document.getElementById(id);
 const messages = {
   already_claimed: 'You’ve already claimed this code.',
   invalid: 'Check the code and try again.',
+  ineligible: 'This welcome code is for new accounts.',
   expired: 'All the rewards for this code have been claimed.',
   rate_limited: 'Too many attempts. Wait a little before trying again.',
 };
@@ -86,6 +87,9 @@ export function createWildCard({ cloud, getOwner, navigate, refresh }) {
       } else {
         status.textContent = messages[result.status] ?? 'Couldn’t check this code. Try again.';
         if (result.status === 'already_claimed') void refresh();
+      }
+      if (code.toLowerCase() === 'safari' && ['claimed', 'already_claimed'].includes(result.status)) {
+        document.dispatchEvent(new CustomEvent('safari-welcome-claimed', { detail: { owner } }));
       }
     } catch {
       if (!current()) return;

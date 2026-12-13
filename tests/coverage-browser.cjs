@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const checkFeedPreview = require('./feed-preview-fixture.cjs');
+const checkCommunityProfile = require('./community-profile-fixture.cjs');
+const checkUploadGallery = require('./upload-gallery-fixture.cjs');
 const root = path.join(__dirname, '../app');
 const origin = 'https://color-safari.test';
 const mime = {'.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.gif':'image/gif', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json'};
@@ -150,11 +152,10 @@ window.preview = createBookPreview({
     const preview = page.locator('#studio-post-dialog');
     const send = page.locator('#studio-post-send');
     const save = page.locator('#studio-save-draft');
-    const notice = page.locator('#studio-sharing-notice');
     const back = page.locator('#studio-post-close');
     await page.locator('#studio-share').click();
-    await notice.waitFor();
-    assert.match(await notice.innerText(), /Everyone signed in/);
+    await preview.waitFor();
+    assert.equal(await preview.locator('#studio-sharing-notice').count(), 0);
     assert.doesNotMatch(await page.locator('#studio-post-caption').innerText(), /% colored/);
     assert.ok(await send.isVisible());
     assert.ok(await send.isEnabled());
@@ -173,7 +174,6 @@ window.preview = createBookPreview({
     await page.locator('[data-studio-mode=draw]').click();
     await page.locator('#studio-canvas').click();
     await page.locator('#studio-share').click();
-    assert.equal(await notice.isVisible(), false);
     assert.equal(await send.isVisible(), false);
     assert.equal(await send.isDisabled(), true);
     await send.dispatchEvent('click');
@@ -232,7 +232,7 @@ window.preview = createBookPreview({
     await page.evaluate(()=>{ window.preview.close(); window.preview.openDraft(window.saved[0]); });
     assert.equal(await meter.isVisible(), false);
     await page.locator('#studio-share').click();
-    await notice.waitFor();
+    await send.waitFor();
     await send.click();
     await page.waitForFunction(()=>window.saved.some(item=>item.kind==='post'));
     assert.equal(await page.evaluate(()=>window.saved.at(-1).coverage == null),true);
@@ -276,8 +276,10 @@ window.preview = createBookPreview({
       }
     }
     await checkFeedPreview(page, origin);
+    await checkUploadGallery(page, origin);
+    await checkCommunityProfile(page, origin);
     assert.deepEqual(errors, []);
-    console.log('PASS framed feed previews, Draw library originals, coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
+    console.log('PASS private Posts and Notifications, reactions, subscriber names, animal avatars, upload naming, Gallery filters, framed feed previews, Draw library originals, coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
   } finally {
     await browser.close();
   }

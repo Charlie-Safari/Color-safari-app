@@ -1,3 +1,4 @@
+import { artistCredit } from './artwork-credit.js';
 import { artworkLabel as pageLabel, collections, defaultBookId } from './coloring-pages.js';
 
 const bookIdOf = item => item.bookId ?? defaultBookId;
@@ -5,6 +6,8 @@ const pageKey = item => collections[bookIdOf(item)]?.kind === 'canvas'
   ? 'original:' + item.id : bookIdOf(item) + ':' + item.page;
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const emptyMessages = {
+  'my-pages': 'Your colored versions of your own uploaded pages appear here.',
+  'color-this': 'Finish or post a page you saved from another artist to see it here.',
   'in-progress': 'Your unfinished pictures will appear here.',
   completed: 'Pictures you mark finished will appear here.',
   favorites: 'Star a picture to save it here.',
@@ -18,13 +21,13 @@ function element(tag, text, className) {
 }
 
 function artworkHeading(item) {
-  return element('h3', item.title || pageLabel(item));
+  return element('h3', item.title || item.originalTitle || pageLabel(item));
 }
 
 function artworkImage(item, className) {
   const image = element('img', '', className);
   image.src = item.art;
-  image.alt = item.title || pageLabel(item);
+  image.alt = item.title || item.originalTitle || pageLabel(item);
   image.loading = 'lazy';
   return image;
 }
@@ -36,7 +39,7 @@ function actionButton(text, action, className = 'secondary') {
   return button;
 }
 
-// A removed post remains a viewable, full-resolution picture in My artwork.
+// A removed post remains a viewable, full-resolution picture in Gallery.
 export function isHomePost(item) {
   return item.kind === 'post' && !item.removedAt;
 }
@@ -121,6 +124,14 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     star.setAttribute('aria-pressed', String(Boolean(item.favorite)));
     actions.append(finish, star);
     article.append(artworkImage(item), artworkHeading(item));
+    if (item.isRemix || (item.originalTitle && item.title && item.title !== item.originalTitle)) {
+      const credit = item.originalTitle || 'Original coloring page';
+      const byline = element('p', 'Original: ' + credit, 'artist-art-source');
+      if (item.isRemix && item.originalAuthorName) {
+        byline.append(' by ', artistCredit(item.originalAuthorName, item.originalOwner, item.originalAuthorColor, null, item.originalAuthorSubscriber));
+      }
+      article.append(byline);
+    }
     if (item.tags?.length) article.append(element('p', item.tags.map(tag => '#' + tag).join('  ')));
     article.append(
       element('small', isHomePost(item) ? 'Posted to Home' : 'Saved to your account', 'artist-art-source'), actions);
@@ -131,6 +142,8 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.artFilter === filter));
     if (!available) return;
     const matches = artwork.filter(item => {
+      if (filter === 'my-pages') return Boolean(item.originalOwner) && !item.isRemix;
+      if (filter === 'color-this') return item.isRemix && (Boolean(item.finishedAt) || item.kind === 'post');
       if (filter === 'favorites') return item.favorite;
       if (filter === 'completed') return item.finishedAt;
       return !item.finishedAt;
@@ -178,7 +191,7 @@ export function createProfileGallery({ openDraft, previewSaved, goDraw, onChange
     const status = get('card-status');
     if (unavailable) status.textContent = 'Your collection couldn’t load. Reopen Profile to try again.';
     else if (earned) status.textContent = 'Earned for your first finished drawing. Tap the card to see it full size.';
-    else status.textContent = 'Mark your first drawing finished in My artwork to earn this card.';
+    else status.textContent = 'Mark your first drawing finished in Gallery to earn this card.';
   }
 
   function render(items, exploredBooks = [], earnedCards) {

@@ -13,12 +13,25 @@
   box-shadow: inset 0 3px #f8ffedbb, 0 3px #9ccfb6;
 }
 .weekly-art {
+  position: relative;
   width: min(100%, 228px);
+  /* Center both layers on the same physical pivot at fractional grid widths. */
+  width: round(down, min(100%, 228px), 2px);
+  aspect-ratio: 1;
   /* Keep the axle fixed when the adjacent offer or status wraps. */
   place-self: start center;
-  filter: drop-shadow(0 5px 2px #21583730);
+  /* The rotating square's transparent corners mustn't grow the scroll area. */
+  overflow: hidden;
 }
-.weekly-art svg { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
+.weekly-art svg, .weekly-rotor {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.weekly-art > svg:first-child { filter: drop-shadow(0 4px 2px #21583730); }
+.weekly-rotor { transform-origin: 50% 50%; }
 #weekly-wheel-disc {
   font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
   font-weight: 900;

@@ -101,18 +101,19 @@ begin
     exception when invalid_parameter_value then null; end;
   end loop;
 
-  perform public.safari_manage_post(artist,post,1,'{"caption":"Blue skies"}');
   begin
-    perform public.safari_manage_post(artist,post,1,'{"remove":true}');
+    perform public.safari_manage_post(artist,post,1,'{"caption":"Blue skies"}');
+    raise exception 'Published caption changed.';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.safari_manage_post(artist,post,1,'{"tags":["Cool","Summer days"]}');
+    raise exception 'Published tags changed.';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.safari_manage_post(artist,post,2,'{"remove":true}');
     raise exception 'Stale revision accepted.';
   exception when serialization_failure then null; end;
-  perform public.safari_manage_post(artist,post,2,'{"tags":["Cool","Summer days"]}');
-  assert (select post_caption = 'Blue skies' and post_tags = array['Cool','Summer days'] and revision = 3
-    and title = 'Clouds' and tags = array['Sky'] from public.safari_artworks where id = post);
-  perform public.safari_manage_post(artist,post,3,'{"caption":""}');
-  perform public.safari_manage_post(artist,post,4,'{"tags":[]}');
-  assert (select post_caption = '' and post_tags = '{}' from public.safari_artworks where id = post);
-  perform public.safari_manage_post(artist,post,5,'{"remove":true}');
+  perform public.safari_manage_post(artist,post,1,'{"remove":true}');
   begin
     perform public.safari_react(post,'angel');
     raise exception 'Reaction on a removed post.';
@@ -124,7 +125,7 @@ begin
   -- Retry after a lost publish response cannot put a deleted post back on Home.
   perform public.safari_save_artworks_v3(artist,jsonb_build_array(item));
   select * into strict current_item from public.safari_artworks where id = post;
-  assert current_item.post_removed_at is not null and current_item.revision = 6;
+  assert current_item.post_removed_at is not null and current_item.revision = 2;
   assert (to_jsonb(current_item) - 'revision' - 'post_removed_at') = (to_jsonb(initial) - 'revision' - 'post_removed_at');
   assert (select coverage is null and revision = 1 and post_removed_at is null and art = picture
     from public.safari_artworks where id = draft);

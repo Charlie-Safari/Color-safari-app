@@ -175,7 +175,7 @@ export function setupCreatePreview(panel, cloud, navigate) {
       reset();
       if (tier !== 'kinder' && tier !== 'explorer') owner = account;
       get('creation-note').textContent = owner
-        ? 'Private to you in Draw → User Creations.'
+        ? 'Private to you in Draw → Create previews.'
         : 'Preview only. This page disappears when you leave or reload.';
     },
   };
