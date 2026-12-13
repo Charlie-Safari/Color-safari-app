@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { normalizeUsername, usernameEmail } from '../app/username-identity.js';
 
 const tiers = new Set(['kinder', 'explorer', 'adventurer', 'seeker']);
-const fields = new Set(['username', 'password', 'color', 'tier']);
+const fields = new Set(['username', 'password', 'color', 'tier', 'exitCode']);
 
 function reply(res, status, code) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -39,6 +39,12 @@ export default async function usernameSignup(req, res) {
     return reply(res, 400, 'invalid_request');
   }
 
+  const wantsExitCode = Object.hasOwn(input, 'exitCode');
+  if (wantsExitCode && (!['kinder', 'explorer'].includes(input.tier) ||
+      typeof input.exitCode !== 'string' || input.exitCode.length !== 3 || /[^0-9]/.test(input.exitCode))) {
+    return reply(res, 400, 'invalid_request');
+  }
+
   try {
     const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
     const secret = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -53,11 +59,20 @@ export default async function usernameSignup(req, res) {
     if (quota.error || typeof quota.data !== 'boolean') return reply(res, 503, 'unavailable');
     if (!quota.data) return reply(res, 429, 'rate_limit');
     const alias = await usernameEmail(display);
+    const metadata = { safari_username_alias: alias, signup_age_tier: input.tier };
+    if (wantsExitCode) {
+      const prep = await admin.rpc('safari_prepare_exit_code', { p_alias: alias, p_code: input.exitCode });
+      if (prep.error || typeof prep.data !== 'string' ||
+          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(prep.data)) {
+        return reply(res, 503, 'unavailable');
+      }
+      metadata.safari_exit_setup = prep.data;
+    }
     const { data, error } = await admin.auth.admin.createUser({
       email: alias,
       password: input.password,
       email_confirm: true,
-      app_metadata: { safari_username_alias: alias, signup_age_tier: input.tier },
+      app_metadata: metadata,
       user_metadata: { username: display, username_color: input.color.toLowerCase(), signup_age_tier: input.tier },
     });
     if (error?.code === 'email_exists' || error?.code === 'user_already_exists') return reply(res, 409, 'username_taken');

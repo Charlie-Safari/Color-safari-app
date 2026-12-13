@@ -24,7 +24,7 @@ export function artistLevel(activity) {
 }
 
 export function appendCoverage(target, item) {
-  if (!Number.isInteger(item.coverage)) return;
+  if (item.kind === 'post' || item.bookId === 'blank-canvas' || item.bookId?.startsWith('uploaded-') || !Number.isInteger(item.coverage)) return;
   const label = document.createElement('span');
   label.className = 'saved-coverage';
   label.textContent = item.coverage + '% colored';

@@ -1,3 +1,4 @@
+import { isColoringLineArt } from './line-art.js';
 import { coloringPageNumber } from './book-numbering.js';
 import { createArtDetails } from './art-details.js';
 import { connectArtworkExports, printLocalTrace, downloadLocalTrace } from './artwork-export.js';
@@ -87,7 +88,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   get('studio-mini-menu').prepend(miniMeter);
 
   function updateCoverage() {
-    const coverage = ready && engine.coverage();
+    const coverage = ready && session && session.bookId !== 'blank-canvas' && !session.bookId.startsWith('uploaded-') && engine.coverage();
     for (const indicator of [meter, miniMeter]) {
       indicator.hidden = !coverage;
       if (!coverage) continue;
@@ -468,7 +469,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const bookId = draft.bookId ?? defaultBookId;
     if (bookId.startsWith('uploaded-') && collections[bookId]?.uploadedOwner !== getOwner()) {
       const owner = getOwner(), request = uploadRequest;
-      const page = await getUploadedPage(owner, bookId);
+      const page = await getUploadedPage(owner, bookId, {projectId: draft.id});
       if (!isCurrent()) return;
       if (!owner || owner !== getOwner() || request !== uploadRequest) throw new Error('Account changed.');
       registerUploadedPage(bookId, page, owner);
@@ -496,7 +497,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function setComposerBusy(busy) {
-    for (const button of [postClose, postEdit, draftSave, get('art-title-input'), get('art-tags-open')]) button.disabled = busy;
+    for (const button of [postClose, postEdit, draftSave, get('art-title-input'), get('art-tags-open'), get('post-allow-template')]) button.disabled = busy;
     get('art-tags').inert = busy;
   }
 
@@ -509,6 +510,9 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   function showArtwork(item, saved) {
     composer = { ...item, saved };
+    const shared = get('post-template-option');
+    shared.hidden = saved || !collections[item.bookId]?.colorableTemplate;
+    get('post-allow-template').checked = true;
     if (!saved) postDialog.append(autosaveStatus);
     const source = collections[item.bookId ?? defaultBookId]?.pages[item.page];
     if (source?.width && source.height) postDialog.style.setProperty('--artwork-ratio', String(source.width / source.height));
@@ -516,10 +520,6 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     postArt.src = item.art;
     const label = item.bookId === 'uploaded-page' ? 'Uploaded coloring page' : artworkLabel(item);
     postCaption.textContent = saved && item.title ? item.title + ' · ' + label : label;
-    if (Number.isInteger(item.coverage)) {
-      const percent = !saved && !item.coverage && engine.coverage().started ? '<1' : item.coverage;
-      postCaption.append(' · ' + percent + '% colored');
-    }
     postArt.alt = item.title || 'Artwork from ' + label;
     postDialog.classList.toggle('is-saved-artwork', saved);
     postClose.setAttribute('aria-label', saved ? 'Close artwork preview' : 'Back to drawing');
@@ -624,6 +624,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const owner = getOwner();
     if (!session || session.privateTrace || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
     if (kind === 'post' && (!postDialog.open || !canPost())) return;
+    if (kind === 'post' && session.bookId !== 'blank-canvas' && !session.bookId.startsWith('uploaded-') && (!Number.isInteger(composer.coverage) || composer.coverage < 90)) {
+      feedback.textContent = 'Must complete at least 90% to post on feed.';
+      return;
+    }
     const active = session;
     if (kind === 'post' && active.pendingUpload) {
       // The initial private upload may have failed. Save its source before publishing a snapshot.
@@ -670,6 +674,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
           item.drawing = { ink: drawing.ink, fills: drawing.fills };
         } else {
           item.id = composer.postId;
+          if (active.privateUpload) item.sourceDraftId = active.draftIds.get(page)?.id;
         }
         items.push(item);
       }
@@ -680,7 +685,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       const pendingUpload = active.pendingUpload;
       const saved = pendingUpload
         ? await saveUploadedPage(owner, pendingUpload, items[0])
-        : await saveArtworks(owner, items);
+        : await saveArtworks(owner, items, kind === 'post' && !get('post-template-option').hidden && get('post-allow-template').checked);
       if (active !== session || owner !== getOwner()) return;
       if (pendingUpload) active.pendingUpload = undefined;
       succeeded = true;
@@ -822,12 +827,13 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   get('book-offer-close').addEventListener('click', () => offer.close());
 
-  function registerUploadedPage(bookId, {image, width, height}, owner) {
+  function registerUploadedPage(bookId, {image, width, height, colorable_template, color_this_title, color_this_post}, owner) {
     if (typeof image !== 'string' || !image.startsWith('data:image/png;base64,') ||
         !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 1400 || height > 1400) throw new Error('Invalid page.');
-    collections[bookId] = { kind: 'standalone', title: 'My uploaded coloring page', uploadedOwner: owner, lockedPreview: false,
+    const title = color_this_title || (color_this_post ? 'Saved coloring page' : 'My uploaded coloring page');
+    collections[bookId] = { kind: 'standalone', title, uploadedOwner: owner, colorableTemplate: colorable_template === true, lockedPreview: false,
       pages: [{ image, fillBoundary: image, width, height, alwaysFree: true,
-        title: 'My uploaded coloring page', description: 'Your private uploaded coloring page', private_only: true }] };
+        title, description: title, private_only: true }] };
   }
 
   async function openUploaded({file, isCurrent = () => true} = {}) {
@@ -836,7 +842,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       throw new Error('Choose a PNG, JPEG or WebP image under 10 MB.');
     if (writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
     const bitmap = await createImageBitmap(file);
-    let image, width, height;
+    let image, width, height, colorableTemplate;
     try {
       if (bitmap.width * bitmap.height > 40000000) throw new Error('Image dimensions are too large.');
       const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -845,6 +851,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       const page = document.createElement('canvas'); page.width = width; page.height = height;
       const context = page.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, width, height);
       context.drawImage(bitmap, 0, 0, width, height);
+      colorableTemplate = isColoringLineArt(context.getImageData(0, 0, width, height));
       image = page.toDataURL('image/png');
       page.width = page.height = 0;
       if (image.length > 8 * 1024 * 1024) throw new Error('This image is too large.');
@@ -853,8 +860,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     if (owner !== getOwner() || request !== uploadRequest || writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
     const id = crypto.randomUUID(), bookId = 'uploaded-' + id;
     if (session) resetSession();
-    registerUploadedPage(bookId, {image, width, height}, owner);
-    session = { bookId, page: 0, privateUpload: true, privateTrace: !owner, pendingUpload: owner ? {id, image, width, height} : undefined,
+    registerUploadedPage(bookId, {image, width, height, colorable_template: colorableTemplate}, owner);
+    session = { bookId, page: 0, privateUpload: true, privateTrace: !owner, pendingUpload: owner ? {id, image, width, height, colorableTemplate} : undefined,
       draftIds: new Map(), details: new Map(), savedDetails: new Map(), changed: new Map() };
     const active = session;
     try {
@@ -878,6 +885,17 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   return {
     openUploaded,
     clearPrivateUploads,
+    async openLibraryPage(bookId, {fromColorThis = false, isCurrent = () => true} = {}) {
+      const owner = getOwner();
+      if (!owner) throw new Error('Log in to open this page.');
+      const page = await getUploadedPage(owner, bookId, {fromColorThis});
+      if (!isCurrent()) return;
+      if (owner !== getOwner()) throw new Error('Account changed.');
+      if (writing || autosaving || session?.changed.size) throw new Error('Save or close your current drawing first.');
+      if (session) resetSession();
+      registerUploadedPage(bookId, page, owner);
+      openPage(0, undefined, bookId);
+    },
     openTrace({ image, width, height, release } = {}) {
       // Only a local, already-traced PNG can enter this private session.
       if (writing || autosaving || (session && session.changed.size) || typeof image !== 'string' ||

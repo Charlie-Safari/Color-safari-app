@@ -1,3 +1,4 @@
+import { createColorThisShelf } from './color-this-shelf.js';
 import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
 import { artistLevel } from './levels.js';
@@ -141,9 +142,9 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     neon: exchange.neon,
     getOwner: () => owner,
     onGuestSave,
-    saveArtworks: (account, items) => cloud.saveArtworks(account, items),
+    saveArtworks: (account, items, allowTemplate) => cloud.saveArtworks(account, items, allowTemplate),
     saveUploadedPage: (account, page, draft) => cloud.saveUploadedPage(account, page, draft),
-    getUploadedPage: (account, bookId) => cloud.getUploadedPage(account, bookId),
+    getUploadedPage: (account, bookId, options) => cloud.getUploadedPage(account, bookId, options),
     async onBookOpened(bookId) {
       const account = owner;
       if (!account || openedBooks.has(bookId)) return;
@@ -253,15 +254,92 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     }
   }
 
+  const colorThis = createColorThisShelf({
+    getOwner: () => owner,
+    listPages: account => cloud.listColorThis(account),
+    removePage: (account, id) => cloud.removeColorThis(account, id),
+    async openPage(id, opener) {
+      const request = ++draftRequest;
+      const account = owner;
+      pageOpener = opener;
+      await bookPreview.openLibraryPage('uploaded-' + id, {
+        fromColorThis: true, isCurrent: () => request === draftRequest && owner === account && !drawPanel.hidden,
+      });
+    },
+  });
+
   const home = createHomeFeed({
     cloud, getOwner: () => owner, authorUrl: artistUrl, openArtwork: bookPreview.openPublished,
     refreshProgress, goHome: () => showPanel('home', true),
+    async colorTemplate(item) {
+      const account = owner;
+      await cloud.saveColorThis(account, item);
+      if (owner === account) colorThis.added();
+    },
+  });
+
+  const uploadedSelection = new Set();
+  async function refreshUploadedLibrary(account, revision) {
+    const host = document.getElementById('uploaded-library');
+    const status = document.getElementById('uploaded-library-status');
+    const pages = await cloud.listUploadedPages(account);
+    if (account !== owner || revision !== artworkRevision) return;
+    host.replaceChildren();
+    const available = new Set(pages.map(page => page.id));
+    for (const id of uploadedSelection) if (!available.has(id)) uploadedSelection.delete(id);
+    const update = () => { status.textContent = uploadedSelection.size + ' / 40 pages selected'; };
+    for (const [index, page] of pages.entries()) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = uploadedSelection.has(page.id);
+      input.setAttribute('aria-label', 'Select uploaded page ' + (index + 1));
+      const image = document.createElement('img');
+      image.src = page.image;
+      image.alt = '';
+      image.loading = 'lazy';
+      const text = document.createElement('span');
+      text.textContent = 'Page ' + (index + 1);
+      input.addEventListener('change', () => {
+        if (input.checked && uploadedSelection.size >= 40) {
+          input.checked = false;
+          status.textContent = 'You can select up to 40 pages.';
+          return;
+        }
+        if (input.checked) uploadedSelection.add(page.id);
+        else uploadedSelection.delete(page.id);
+        update();
+      });
+      label.append(input, image, text);
+      const color = document.createElement('button');
+      color.type = 'button';
+      color.textContent = 'Color';
+      color.addEventListener('click', async () => {
+        color.disabled = true;
+        try { await bookPreview.openLibraryPage('uploaded-' + page.id); }
+        catch (error) { status.textContent = error.message || 'Couldn’t open this page.'; }
+        finally { color.disabled = false; }
+      });
+      const card = document.createElement('div');
+      card.append(label, color);
+      host.append(card);
+    }
+    update();
+  }
+
+  document.getElementById('order-uploaded-book').addEventListener('click', () => {
+    document.getElementById('order-uploaded-status').textContent = uploadedSelection.size === 40
+      ? 'Custom book ordering is coming soon.'
+      : 'Select 40 pages to create a custom book. Ordering is coming soon.';
   });
 
   async function refreshArtwork() {
     const revision = ++artworkRevision;
     try {
       const [items, profile] = await Promise.all([cloud.listArtwork(owner), cloud.getArtistProfile(owner), refreshProgress()]);
+      void refreshUploadedLibrary(owner, revision).catch(() => {
+        if (revision === artworkRevision) document.getElementById('uploaded-library-status').textContent = 'Couldn’t load your coloring pages. Reopen Profile to try again.';
+      });
       if (revision !== artworkRevision) return;
       artist.setPreferences(profile);
       gallery.render(items, profile?.exploredBooks, profile?.earnedCards);
@@ -292,8 +370,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     pageOpener = undefined;
     draftRequest++;
     if (destination === 'read') renderStories();
-    if (destination === 'draw') void refreshProjects();
-    else projectRevision++;
+    if (destination === 'draw') {
+      void refreshProjects();
+      void colorThis.visit();
+    } else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
     const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
     for (const button of buttons) {
@@ -347,6 +427,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     projectRevision++;
     savedProjects = [];
     projects.clear();
+    colorThis.clear();
+    uploadedSelection.clear();
+    document.getElementById('uploaded-library').replaceChildren();
+    document.getElementById('uploaded-library-status').textContent = '';
     bookPreview.close();
     intro.hidden = true;
     workspace.hidden = true;

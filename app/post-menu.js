@@ -1,6 +1,7 @@
 import { artworkLabel, collections } from './coloring-pages.js';
 import { normalizeTag } from './art-details.js';
 
+const sharingAction = ['sharing', 'Color this settings', 'M4 12q8-12 16 0-8 12-16 0zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4'];
 const actions = [
   ['remove', 'Delete post', 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'],
   ['caption', 'Edit caption', 'M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z'],
@@ -19,6 +20,10 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
       <div><h2 id="post-editor-heading"></h2><small id="post-page"></small></div>
     </header>
     <p id="post-remove-note">This post, its caption and tags will disappear from Home. Your picture will stay in Profile → My artwork.</p>
+    <label id="post-sharing-field" class="post-template-option" hidden>
+      <span>Allow others to download and color the original page</span>
+      <input type="checkbox" role="switch" id="post-sharing-input">
+    </label>
     <div id="post-caption-fields">
       <textarea id="post-caption-input" aria-label="Caption" maxlength="280" rows="4" dir="auto" placeholder="Write a caption…"></textarea>
       <small id="post-counter"></small>
@@ -40,6 +45,7 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
   const caption = find('textarea');
+  const sharing = find('#post-sharing-input');
   const input = find('#post-tag-input');
   const save = find('#post-save');
   const cancel = find('#post-cancel');
@@ -71,6 +77,7 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
     if (item.owner !== getOwner() || !item.owner) return;
     const root = document.createElement('div');
     root.className = 'feed-menu';
+    const choices = item.templateEligible ? [...actions, sharingAction] : actions;
     root.innerHTML = `
       <button type="button" class="feed-menu-toggle" aria-expanded="false" aria-label="Post options">
         <svg viewBox="0 0 26 8" aria-hidden="true" width="24" height="8">
@@ -78,7 +85,7 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
         </svg>
       </button>
       <div class="feed-menu-options" hidden>
-        ${actions.map(([key, label, path]) => `<button type="button" data-post-action="${key}">
+        ${choices.map(([key, label, path]) => `<button type="button" data-post-action="${key}">
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="${path}"/></svg>${label}
         </button>`).join('')}
       </div>`;
@@ -165,10 +172,12 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
     dialog.dataset.action = action;
     find('img').src = item.art;
     find('#post-page').textContent = artworkLabel(item);
-    find('h2').textContent = action === 'remove' ? 'Delete post?' : action === 'tags' ? 'Edit tags' : 'Edit caption';
+    find('h2').textContent = action === 'remove' ? 'Delete post?' : action === 'tags' ? 'Edit tags' : action === 'sharing' ? 'Color this settings' : 'Edit caption';
     find('#post-remove-note').hidden = action !== 'remove';
     find('#post-caption-fields').hidden = action !== 'caption';
     find('#post-tag-fields').hidden = action !== 'tags';
+    find('#post-sharing-field').hidden = action !== 'sharing';
+    sharing.checked = item.allowTemplate === true;
     caption.value = item.postCaption;
     count();
     input.value = status.textContent = '';
@@ -176,11 +185,11 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
     save.textContent = action === 'remove' ? 'Delete post' : 'Save changes';
     busy(false);
     dialog.showModal();
-    (action === 'remove' ? cancel : action === 'tags' ? input : caption).focus();
+    (action === 'remove' ? cancel : action === 'tags' ? input : action === 'sharing' ? sharing : caption).focus();
   }
 
   function busy(value) {
-    save.disabled = cancel.disabled = caption.disabled = value;
+    save.disabled = cancel.disabled = caption.disabled = sharing.disabled = value;
     find('#post-tag-fields').inert = value;
   }
 
@@ -202,8 +211,13 @@ export function createPostMenu({ feed, getOwner, cloud, onSaved, onConflict }) {
     const editing = current;
     if (!editing || save.disabled || getOwner() !== editing.item.owner) return;
     const { item, action, tags } = editing;
+    if (action === 'sharing' && sharing.checked === item.allowTemplate) {
+      reset();
+      return;
+    }
     if (action === 'tags' && input.value.trim() && !addTag(input.value)) return;
-    const patch = action === 'remove' ? { remove: true } : action === 'tags' ? { tags } : { caption: caption.value.trim() };
+    const patch = action === 'remove' ? { remove: true } : action === 'tags' ? { tags } :
+      action === 'sharing' ? { allowTemplate: sharing.checked } : { caption: caption.value.trim() };
     busy(true);
     status.textContent = action === 'remove' ? 'Removing from Home…' : 'Saving…';
     try {

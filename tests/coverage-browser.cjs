@@ -152,7 +152,7 @@ window.preview = createBookPreview({
     await page.locator('#studio-share').click();
     await notice.waitFor();
     assert.match(await notice.innerText(), /Everyone signed in/);
-    assert.match(await page.locator('#studio-post-caption').innerText(), /0% colored/);
+    assert.doesNotMatch(await page.locator('#studio-post-caption').innerText(), /% colored/);
     assert.ok(await send.isVisible());
     assert.ok(await send.isEnabled());
     assert.equal(await page.evaluate(() => window.saved.length), 0);
@@ -192,17 +192,15 @@ window.preview = createBookPreview({
     await page.locator('#studio-share').click();
     assert.equal(await page.locator('#art-title-input').inputValue(), 'Rain forest');
     await send.click();
-    await preview.waitFor({state:'hidden'});
-    assert.deepEqual(await page.evaluate(() => {
-      const item = window.saved.find(row => row.kind === 'post');
-      return [item.title, item.tags, item.coverage < 100, !!item.drawing, item.art.startsWith('data:image/jpeg;')];
-    }), ['Rain forest', ['Leaves'], true, false, true]);
+    assert.match(await page.locator('#studio-post-status').innerText(), /at least 90%/i);
+    assert.equal(await page.evaluate(() => window.saved.some(item => item.kind === 'post')), false);
+    await back.click();
     await page.evaluate(() => {
       window.saved = [];
       window.preview.close();
       window.preview.openOwnedPage({bookId:'blank-canvas', index:0});
     });
-    await meter.waitFor();
+    assert.equal(await meter.isVisible(), false);
     const neonButton = page.locator('[data-studio-mode=neon]');
     const miniNeon = page.locator('[data-mini-mode=neon]');
     await neonButton.click();
@@ -221,19 +219,18 @@ window.preview = createBookPreview({
     assert.equal(await miniNeon.getAttribute('aria-pressed'), 'false');
     await page.locator('[data-studio-mode=fill]').click();
     await page.locator('#studio-canvas').click();
-    assert.equal(await meter.innerText(), '100%');
+    assert.equal(await meter.isVisible(), false);
     await page.waitForFunction(()=>window.saved.length>0);
     assert.equal(await page.evaluate(()=>window.saved[0].coverage),100);
     await page.evaluate(()=>{ window.preview.close(); window.preview.openDraft(window.saved[0]); });
-    await meter.waitFor();
-    assert.equal(await meter.innerText(), '100%');
+    assert.equal(await meter.isVisible(), false);
     await page.locator('#studio-share').click();
     await notice.waitFor();
     await send.click();
     await page.waitForFunction(()=>window.saved.some(item=>item.kind==='post'));
     assert.equal(await page.evaluate(()=>window.saved.at(-1).coverage),100);
     assert.deepEqual(errors, []);
-    console.log('PASS coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, explicit sharing at partial and full coverage.');
+    console.log('PASS coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
   } finally {
     await browser.close();
   }

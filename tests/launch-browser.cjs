@@ -37,7 +37,10 @@ function createClient() {
       const file = url.pathname.slice(1) || 'index.html';
       const target = path.resolve(root, file);
       if (url.origin !== origin || !target.startsWith(root + '/')) return route.abort();
-      if (file === 'api/username-signup') return route.fulfill({ status: 200, json: {} });
+      if (file === 'api/username-signup') {
+        const tier = route.request().postDataJSON().tier;
+        return route.fulfill({ status: tier === 'seeker' ? 200 : 409, json: {} });
+      }
       let body = await fs.readFile(target);
       if (file === 'app.js') {
         await moduleGate;
@@ -124,9 +127,36 @@ function createClient() {
       await page.click(`button[data-age-tier="${key}"]`);
       assert.equal(await page.locator('#age-check-title').innerText(), `You picked ${name} (${range}). Is that right?`);
       await page.click('#age-correct');
+      if (key === 'kinder' || key === 'explorer') {
+        assert.ok(await page.evaluate(() => Boolean(document.elementFromPoint(8, 8)?.closest('#signup-exit-step'))));
+        if (key === 'kinder') {
+          await page.click('#signup-exit-yes');
+          await page.fill('#signup-exit-code', '007');
+          await page.fill('#signup-exit-repeat', '008');
+          await page.click('#signup-exit-entry button[type=submit]');
+          assert.equal(await page.locator('#signup-exit-repeat').evaluate(input => input.validity.customError), true);
+          await page.fill('#signup-exit-repeat', '007');
+          await page.click('#signup-exit-entry button[type=submit]');
+        } else await page.click('#signup-exit-no');
+      }
       await page.locator('#signup-details-form').waitFor();
       assert.equal(await page.locator('#signup-tier-heading').innerText(), `${name} account`);
-      if (key !== 'seeker') await page.click('#signup-edit');
+      if (key === 'kinder' || key === 'explorer') {
+        await page.fill('#signup-username', 'Test artist');
+        await page.fill('#signup-password', 'example only');
+        await page.fill('#signup-password-confirm', 'example only');
+        await page.check('#signup-ok');
+        const attempted = page.waitForRequest(req => req.url() === origin + '/api/username-signup');
+        await page.click('#signup-finish');
+        const payload = (await attempted).postDataJSON();
+        assert.equal(payload.tier, key);
+        assert.equal(payload.exitCode, key === 'kinder' ? '007' : undefined);
+        await gerry.waitFor({state:'hidden'});
+      }
+      if (key !== 'seeker') {
+        await page.click('#signup-edit');
+        if (key === 'kinder' || key === 'explorer') await page.click('#signup-exit-back');
+      }
     }
     await page.fill('#signup-username', 'Test artist');
     await page.fill('#signup-password', 'example only');
@@ -135,7 +165,9 @@ function createClient() {
     const signupRequest = page.waitForRequest(request =>
       request.url() === origin + '/api/username-signup' && request.method() === 'POST');
     await page.click('#signup-finish');
-    assert.equal((await signupRequest).postDataJSON().tier, 'seeker');
+    const submitted = (await signupRequest).postDataJSON();
+    assert.equal(submitted.tier, 'seeker');
+    assert.equal(submitted.exitCode, undefined);
     await gerry.waitFor();
     await release(true);
     const start = Date.now();

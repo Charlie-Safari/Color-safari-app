@@ -4,6 +4,8 @@ import { hasLegacyAccounts, verifyLegacyAccount } from './device-accounts.js';
 import { createCloudArtwork } from './cloud-artwork.js';
 import { usernameEmail } from './username-identity.js';
 import { createLegacyTransfer, importArchive } from './legacy-transfer.js';
+import { createExitCodeControls } from './exit-code-controls.js';
+import { connectExitActions } from './exit-actions.js';
 import { createAccountSettings } from './account-settings.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
@@ -57,6 +59,18 @@ let busy = false;
 let signoutRevision = 0;
 let emailLogin = false;
 let currentUser;
+const exitControls = createExitCodeControls({
+  getUser: () => currentUser,
+  async request(userId, action, code) {
+    if (!client || currentUser?.id !== userId) throw new Error('Session changed');
+    const { data, error } = await client.rpc('safari_exit_code', {
+      p_owner: userId, p_action: action, p_code: code ?? null,
+    });
+    if (error || currentUser?.id !== userId) throw new Error('Exit code unavailable');
+    return data;
+  },
+});
+connectExitActions(exitControls);
 let legacyAvailable = false;
 let pendingGuestSave;
 let recoveryUserId;
@@ -177,6 +191,7 @@ function setLoginMode(useEmail) {
 
 function showLanding(focus = false) {
   currentUser = undefined;
+  exitControls.reset();
   account.close();
   transfer.reset();
   workspace.close();
@@ -198,6 +213,7 @@ function restartEntrance() {
 
 function showLogin(focus = false, useEmail = false) {
   currentUser = undefined;
+  exitControls.reset();
   account.close();
   transfer.reset();
   if (!guestSave.open) {
@@ -214,6 +230,7 @@ function showLogin(focus = false, useEmail = false) {
 function openWorkspace(user, options = {}) {
   transfer.reset();
   currentUser = user;
+  exitControls.setUser();
   account.setUser(user);
   agreementPreview?.setAccount();
   loginForm.reset();

@@ -31,7 +31,18 @@ function bookHeading(book) {
   }
   const details = element('div');
   details.append(title);
-  if (book.kind === 'book') details.append(element('small', '', coloringPageCount(book)));
+  if (book.kind === 'book') {
+    details.append(element('small', '', coloringPageCount(book)));
+    const availability = element('p', 'official-book-options', 'Official Color Safari · Amazon book and digital book purchase coming soon');
+    if (book.amazonUrl) {
+      const link = element('a', '', 'Find the book on Amazon');
+      link.href = book.amazonUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      availability.replaceChildren('Official Color Safari · ', link);
+    }
+    details.append(availability);
+  }
   header.append(details);
   return header;
 }

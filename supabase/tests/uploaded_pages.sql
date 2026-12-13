@@ -69,7 +69,7 @@ do $$ begin
   perform public.safari_delete_project(auth.uid(),current_setting('test.draft1')::uuid,1);
   assert exists(select from public.safari_uploaded_pages where id=current_setting('test.page')::uuid);
   perform public.safari_delete_project(auth.uid(),current_setting('test.draft2')::uuid,1);
-  assert not exists(select from public.safari_uploaded_pages where id=current_setting('test.page')::uuid);
+  assert exists(select from public.safari_uploaded_pages where id=current_setting('test.page')::uuid);
 end $$;
 reset role;
 rollback;

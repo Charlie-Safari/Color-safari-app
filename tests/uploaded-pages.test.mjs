@@ -22,15 +22,16 @@ function mock() {
 const draft = {id:page,kind:'draft',bookId:'uploaded-'+page,page:0,art:image,coverage:0,drawing:{ink:image,fills:image}};
 test('uploads source and first draft in one owner-bound request, then reopens only that owner’s source', async () => {
   const {cloud,calls} = mock(); const owner = 'supabase:' + user;
-  const result = await cloud.saveUploadedPage(owner,{id:page,image,width:100,height:200},draft);
+  const result = await cloud.saveUploadedPage(owner,{id:page,image,width:100,height:200,colorableTemplate:true},draft);
   assert.equal(calls[0][0],'safari_add_uploaded_page');
   assert.equal(calls[0][1].p_owner,user);
   assert.equal(calls[0][1].p_item.bookId,'uploaded-'+page);
   assert.equal(calls[0][1].p_item.id,page);
+  assert.equal(calls[0][1].p_item.colorableTemplate,true);
   assert.equal(result[0].revision,1);
   const reopened = await cloud.getUploadedPage(owner,'uploaded-' + page);
   assert.equal(reopened.image,image);
-  assert.deepEqual(calls[1].slice(0,4),['safari_uploaded_pages','image,width,height','owner_id',user]);
+  assert.deepEqual(calls[1].slice(0,4),['safari_uploaded_pages','image,width,height,colorable_template,color_this_post','owner_id',user]);
   await assert.rejects(() => cloud.getUploadedPage('supabase:another','uploaded-' + page));
   await assert.rejects(() => cloud.getUploadedPage(owner,'uploaded-not-a-uuid'));
 });

@@ -271,6 +271,29 @@ dialog p { line-height: 1.65; }
 }
 #auth-status:empty { display: none; }
 #auth-status.auth-error { color: #962c37; }
+#signup-exit-step {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+  background: #fbf7ed;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#signup-exit-step[open] { display: flex; }
+.signup-exit-card.paper { width: min(100%, 31rem); margin: auto; flex: none; }
+.signup-exit-card h1 { font-size: clamp(1.85rem, 5vw, 2.35rem); }
+.signup-exit-card p { line-height: 1.55; }
+.signup-exit-actions { display: grid; gap: 10px; margin-block: 24px 16px; }
+.signup-exit-help summary { padding-block: 12px; font-weight: 650; cursor: pointer; }
+.signup-exit-help p { font-size: .93rem; }
+#signup-exit-entry input { max-width: 8rem; letter-spacing: .28em; font-variant-numeric: tabular-nums; }
+#signup-exit-entry .primary { margin-top: 20px; }
+
 .signup-color-options { margin-top: 10px; }
 .signup-color-options summary { color: #315b45; font-size: .875rem; line-height: 2; cursor: pointer; }
 .signup-agreement { margin-top: 14px; padding: 9px 12px; font-size: .875rem; }

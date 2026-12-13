@@ -1,10 +1,9 @@
 import { artworkLabel } from './coloring-pages.js';
-import { appendCoverage } from './levels.js';
 import { applyUsernameColor } from './username-color.js';
 import { createPostMenu } from './post-menu.js';
 import { feedActions } from './feed-actions.js';
 
-export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome }) {
+export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome, colorTemplate }) {
   const get = id => document.getElementById(id);
   const feed = get('home-artwork');
   const heading = get('home-heading');
@@ -32,6 +31,7 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
         (feed.querySelector('.artist-link') ?? heading).focus({ preventScroll: true });
       } else {
         const updated = cardFor({ ...item, revision: item.revision + 1,
+          allowTemplate: patch.allowTemplate ?? item.allowTemplate,
           postCaption: patch.caption ?? item.postCaption, postTags: patch.tags ?? item.postTags });
         card.replaceWith(updated);
         updated.querySelector('.feed-menu-toggle').focus({ preventScroll: true });
@@ -78,7 +78,6 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
     }
     const page = document.createElement('p');
     page.textContent = artworkLabel(item);
-    appendCoverage(page, item);
     card.append(page);
     if (item.postTags.length) {
       const tags = document.createElement('p');
@@ -104,6 +103,41 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
         if (request === previewRequest && getOwner() === viewer && card.isConnected) status.textContent = 'This post couldn’t open. Refresh Home to try again.';
       } finally { preview.disabled = false; }
     });
+    if (item.allowTemplate) {
+      const color = document.createElement('button');
+      color.type = 'button';
+      color.className = 'secondary';
+      color.textContent = '🎨 Color this';
+      color.addEventListener('click', async () => {
+        color.disabled = true;
+        status.textContent = '';
+        try { await colorTemplate(item); }
+        catch {
+          if (getOwner() === viewer && card.isConnected) status.textContent = 'Couldn’t add this page. Refresh Home and try again.';
+        }
+        finally { color.disabled = false; }
+      });
+      const download = document.createElement('button');
+      download.type = 'button';
+      download.className = 'secondary';
+      download.textContent = 'Download page';
+      download.addEventListener('click', async () => {
+        download.disabled = true;
+        try {
+          const account = getOwner();
+          const template = await cloud.sharedTemplate(account, item);
+          if (getOwner() !== account || !card.isConnected) return;
+          const link = document.createElement('a');
+          link.href = template.image;
+          link.download = 'coloring-page.png';
+          link.click();
+        } catch (error) {
+          status.textContent = error.message || 'This page couldn’t download.';
+        } finally { download.disabled = false; }
+      });
+      if (item.owner !== viewer) actions.querySelector('.feed-share').before(color);
+      actions.querySelector('.feed-share').before(download);
+    }
     actions.querySelector('.feed-share').before(preview);
     card.append(actions);
     return card;

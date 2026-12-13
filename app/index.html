@@ -18,6 +18,7 @@
   <link rel="manifest" href="/manifest.webmanifest?v=3">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="exit-code.css">
   <link rel="stylesheet" href="artist-page.css">
   <link rel="stylesheet" href="create.css">
   <link rel="stylesheet" href="stories.css">
@@ -173,6 +174,34 @@
         <button type="button" id="age-change">Change it</button>
         <button type="button" class="primary" id="age-correct" autofocus>Correct</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="signup-exit-step" aria-labelledby="signup-exit-heading">
+    <div class="signup-exit-card paper">
+      <h1 id="signup-exit-heading" tabindex="-1" autofocus>Grown-ups, turn on an exit code?</h1>
+      <div id="signup-exit-choice">
+        <p>Choose a three-digit code. Color Safari will ask for it before your artist signs out, switches artists, or opens an outside link.</p>
+        <div class="signup-exit-actions">
+          <button type="button" class="primary" id="signup-exit-yes">Yes, turn on exit code</button>
+          <button type="button" class="secondary" id="signup-exit-no">No, continue</button>
+        </div>
+        <details class="signup-exit-help">
+          <summary>Keep this device in Color Safari</summary>
+          <p>The exit code covers buttons and links inside Color Safari. To keep your child from switching apps with the Home button or a swipe, open Color Safari from its Home Screen icon and use your device’s lock.</p>
+          <p><strong>iPhone or iPad</strong> — Turn on Guided Access in Settings → Accessibility and set its passcode. Open Color Safari, triple-click the side, top, or Home button, then start Guided Access.</p>
+          <p><strong>Android</strong> — In Settings, search for App pinning. Turn it on and require your device unlock to unpin. Open Color Safari, open Recents, tap the app icon and choose Pin.</p>
+          <p>Pinning a regular browser can still leave its tabs and address bar available.</p>
+        </details>
+      </div>
+      <form method="dialog" id="signup-exit-entry" hidden>
+        <label for="signup-exit-code">Three-digit exit code</label>
+        <input type="password" id="signup-exit-code" inputmode="numeric" pattern="[0-9]{3}" minlength="3" maxlength="3" autocomplete="off" placeholder="– – –" required>
+        <label for="signup-exit-repeat">Enter the code again</label>
+        <input type="password" id="signup-exit-repeat" inputmode="numeric" pattern="[0-9]{3}" minlength="3" maxlength="3" autocomplete="off" placeholder="– – –" required>
+        <button type="submit" class="primary">Continue</button>
+      </form>
+      <button type="button" class="guest-explore" id="signup-exit-back">Back</button>
     </div>
   </dialog>
 
@@ -445,6 +474,20 @@
         <section class="available-now" aria-labelledby="available-heading">
           <h2 id="available-heading">Available to Draw Now</h2>
           <div id="draw-categories"></div>
+        </section>
+        <section id="color-this-shelf" class="creation-shelf" aria-labelledby="color-this-heading">
+          <h2 id="color-this-heading" tabindex="-1">Color This</h2>
+          <p id="color-this-status" class="field-note" role="status"></p>
+          <ul id="color-this-pages" aria-label="Saved coloring pages"></ul>
+          <dialog id="color-this-confirm" class="delete-project-dialog" aria-labelledby="color-this-question" aria-describedby="color-this-target">
+            <h2 id="color-this-question">Remove this page?</h2>
+            <p id="color-this-target" dir="auto"></p>
+            <div class="delete-project-actions">
+              <button type="button" id="color-this-yes" class="secondary">Yes</button>
+              <button type="button" id="color-this-no" class="primary" autofocus>No</button>
+            </div>
+            <p id="color-this-remove-status" role="status"></p>
+          </dialog>
         </section>
         <section id="creation-shelf" class="creation-shelf" aria-labelledby="creation-shelf-heading">
           <h2 id="creation-shelf-heading" tabindex="-1">User Creations</h2>
@@ -761,6 +804,15 @@
           <div id="artist-gallery" class="artist-gallery"></div>
         </section>
 
+        <section class="artist-section" aria-labelledby="uploaded-library-heading">
+          <h2 id="uploaded-library-heading">My coloring pages</h2>
+          <p>Choose up to 40 pages for your custom book.</p>
+          <p id="uploaded-library-status" role="status"></p>
+          <div id="uploaded-library" class="uploaded-library"></div>
+          <button type="button" id="order-uploaded-book" class="secondary">Order your custom book</button>
+          <p id="order-uploaded-status" role="status">Book ordering and printing all 40 at home are coming soon.</p>
+        </section>
+
         <section class="artist-section" aria-labelledby="artist-cards-heading">
           <h2 id="artist-cards-heading">Trading Cards</h2>
           <figure class="artist-collectible">
@@ -791,6 +843,38 @@
             <div><dt>First picture completed</dt><dd id="artist-stat-first">—</dd></div>
             <div><dt>Recent coloring activity</dt><dd id="artist-stat-recent">—</dd></div>
           </dl>
+        </details>
+
+        <details class="artist-about" aria-labelledby="artist-about-title">
+          <summary id="artist-about-title">About Color Safari</summary>
+          <div class="artist-about-content">
+            <section aria-labelledby="about-story-title">
+              <h3 id="about-story-title">A place to color and create</h3>
+              <p>Color Safari is a coloring and art experience for all ages. Choose a page, try different tools, draw your own picture, or bring in a coloring page to make your own. Save your artwork and share it on the Home feed when you’re ready.</p>
+              <p>Color Safari was founded in Silicon Valley by Charlie Safari, who holds a Bachelor of Science in Psychology from Colorado State University and an Associate of Arts in Philosophy from Colorado Mountain College.</p>
+            </section>
+            <section aria-labelledby="about-artists-title">
+              <h3 id="about-artists-title">Meet the artists</h3>
+              <p>These five imagined artists are being developed for a future coloring-page generator. Each brings a different style to any subject.</p>
+              <dl class="about-artists">
+                <div><dt>Mae <span>Realistic illustration</span></dt><dd>Patient and observant, Mae draws recognizable animals, people, and places with natural proportions and thoughtful detail.</dd></div>
+                <div><dt>Jax <span>Cartoon and comic art</span></dt><dd>Energetic and playful, Jax loves big expressions, bold outlines, and scenes full of movement.</dd></div>
+                <div><dt>Lyra <span>Anime and manga</span></dt><dd>Imaginative and thoughtful, Lyra creates expressive characters, flowing shapes, and dramatic compositions.</dd></div>
+                <div><dt>Frankie <span>Vintage storybook</span></dt><dd>Curious and gentle, Frankie makes cozy worlds with rounded characters and little stories to discover.</dd></div>
+                <div><dt>Rae <span>Graffiti and street art</span></dt><dd>Inventive and expressive, Rae fills the page with bold lettering, layered symbols, and mural-inspired shapes.</dd></div>
+              </dl>
+            </section>
+            <section class="about-quick-start" aria-labelledby="about-guide-title">
+              <h3 id="about-guide-title">How to get started</h3>
+              <ol>
+                <li>Open <strong>Draw</strong> and choose a page, a blank canvas, or upload your own coloring page.</li>
+                <li>Choose a color and a brush. Use Fill to color a closed shape or Draw to make your own marks.</li>
+                <li>Sign in to save your progress and find it again in <strong>Profile → My artwork</strong>.</li>
+                <li>When you’re ready to share, choose <strong>Post to Home feed</strong>, add a title or tags, and post.</li>
+              </ol>
+              <div id="about-how-to"></div>
+            </section>
+          </div>
         </details>
 
         <dialog id="artist-settings" class="artist-settings" aria-labelledby="artist-settings-title">
@@ -848,6 +932,15 @@
             </button>
             <p class="field-note" id="loading-sound-note">Applies to loading screens in this browser.</p>
           </section>
+          <section class="artist-settings-section" id="exit-code-settings" aria-labelledby="exit-code-heading" hidden>
+            <h3 id="exit-code-heading">Grown-up controls</h3>
+            <button type="button" id="exit-code-toggle" class="secondary" role="switch" aria-label="Require exit code" aria-checked="false" aria-describedby="exit-code-note" aria-haspopup="dialog" disabled>
+              Require exit code <span id="exit-code-state" aria-hidden="true">Checking…</span>
+            </button>
+            <p class="field-note" id="exit-code-note">Ask for a three-digit code before signing out, switching artists, or opening outside links. To keep this device in one app, use Guided Access on iPhone or iPad, or app pinning with device unlock on Android.</p>
+            <p class="field-note" id="exit-code-settings-status" role="status"></p>
+            <button type="button" id="exit-code-retry" class="secondary" hidden>Check again</button>
+          </section>
           <section class="artist-settings-section">
             <h3>Account</h3>
             <p id="device-profile-note" hidden></p>
@@ -890,6 +983,7 @@
           <button type="button" class="secondary" autofocus>Back to Draw</button>
         </dialog>
 
+    <div id="color-this-toast" role="status" aria-atomic="true"></div>
     <nav class="workspace-nav" aria-label="Main navigation">
       <div class="workspace-nav-inner">
         <button type="button" class="nav-button" data-destination="home" aria-controls="home-panel" aria-current="page">
@@ -1126,6 +1220,10 @@
           <button type="button" id="art-email" class="secondary">Email</button>
         </div>
         <div id="studio-post-actions">
+          <label id="post-template-option" class="post-template-option" hidden>
+            <span>Allow others to download and color this page<br><small>Turn off to keep the blank page private</small></span>
+            <input type="checkbox" id="post-allow-template" role="switch" checked>
+          </label>
           <p id="studio-sharing-notice" hidden>Everyone signed in can see the picture above, your artist name, title and tags when you post. Keep it suitable for all ages. Leave out violence, nudity and sexual content.</p>
           <p id="studio-post-status" role="status"></p>
           <div class="studio-dialog-actions">
@@ -1159,6 +1257,25 @@
       <p>Use Royal Coins for permanent access to eligible titles.</p>
     </div>
     <button type="button" id="book-offer-close" class="primary">Close</button>
+  </dialog>
+  <dialog id="exit-code-dialog" aria-labelledby="exit-code-title" aria-describedby="exit-code-description">
+    <form id="exit-code-form" autocomplete="off">
+      <h2 id="exit-code-title" tabindex="-1"></h2>
+      <p id="exit-code-description"></p>
+      <div id="exit-code-field" hidden>
+        <label for="exit-code-input">Three-digit code</label>
+        <input id="exit-code-input" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" autocomplete="off" required disabled>
+      </div>
+      <div id="exit-code-repeat-field" hidden>
+        <label for="exit-code-repeat">Enter it again</label>
+        <input id="exit-code-repeat" type="password" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" autocomplete="off" required disabled>
+      </div>
+      <p class="field-note" id="exit-code-feedback" role="status"></p>
+      <div class="button-row">
+        <button type="button" class="secondary" id="exit-code-cancel">Cancel</button>
+        <button type="submit" class="primary" id="exit-code-submit">Continue</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="account-dialog" aria-labelledby="account-title" aria-describedby="account-description">
     <h2 id="account-title" tabindex="-1"></h2>

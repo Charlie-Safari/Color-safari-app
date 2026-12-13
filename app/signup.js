@@ -8,6 +8,12 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   const ageForm = get('signup-age-form');
   const check = get('age-check');
   const ageBack = get('age-back');
+  const exitStep = get('signup-exit-step');
+  const exitChoice = get('signup-exit-choice');
+  const exitEntry = get('signup-exit-entry');
+  const exitHeading = get('signup-exit-heading');
+  const code = get('signup-exit-code');
+  const repeat = get('signup-exit-repeat');
   const details = get('signup-details-form');
   const tierHeading = get('signup-tier-heading');
   const username = get('signup-username');
@@ -40,6 +46,62 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   let tier;
   let fromLanding;
   let pendingChoice;
+  let exitCode;
+
+  function resetExitChoice() {
+    exitCode = undefined;
+    exitEntry.reset();
+    repeat.setCustomValidity('');
+    exitChoice.querySelector('details').open = false;
+  }
+
+  function showExitChoice() {
+    resetExitChoice();
+    exitChoice.hidden = false;
+    exitEntry.hidden = true;
+    exitHeading.textContent = 'Grown-ups, turn on an exit code?';
+    if (!exitStep.open) exitStep.showModal();
+    exitHeading.focus();
+  }
+
+  function exitBack() {
+    if (!exitEntry.hidden) {
+      showExitChoice();
+      return;
+    }
+    resetExitChoice();
+    exitStep.close();
+    tier = undefined;
+    show(ageForm);
+  }
+  get('signup-exit-back').addEventListener('click', exitBack);
+  exitStep.addEventListener('cancel', event => {
+    event.preventDefault();
+    exitBack();
+  });
+  get('signup-exit-yes').addEventListener('click', () => {
+    exitChoice.hidden = true;
+    exitEntry.hidden = false;
+    exitHeading.textContent = 'Choose your exit code';
+    code.focus();
+  });
+  get('signup-exit-no').addEventListener('click', () => {
+    resetExitChoice();
+    exitStep.close();
+    show(details);
+  });
+  for (const field of [code, repeat]) {
+    field.addEventListener('input', () => repeat.setCustomValidity(''));
+  }
+  exitEntry.addEventListener('submit', event => {
+    event.preventDefault();
+    repeat.setCustomValidity(code.value === repeat.value ? '' : 'Enter the same three digits in both boxes.');
+    if (!exitEntry.reportValidity()) return;
+    exitCode = code.value;
+    exitEntry.reset();
+    exitStep.close();
+    show(details);
+  });
 
   function show(step) {
     ageForm.hidden = step !== ageForm;
@@ -63,6 +125,8 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
 
   function reset() {
     if (check.open) check.close();
+    if (exitStep.open) exitStep.close();
+    resetExitChoice();
     pendingChoice = undefined;
     tier = undefined;
     view.hidden = true;
@@ -88,6 +152,10 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   open.addEventListener('click', () => openAge(false));
   ageBack.addEventListener('click', () => onBack(fromLanding));
   edit.addEventListener('click', () => {
+    if (tier === 'kinder' || tier === 'explorer') {
+      showExitChoice();
+      return;
+    }
     tier = undefined;
     show(ageForm);
   });
@@ -96,7 +164,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
     choice.addEventListener('click', () => {
       pendingChoice = choice;
       const name = choice.querySelector('strong').textContent;
-      const range = choice.querySelector('span').textContent;
+      const range = choice.querySelector('strong + span').textContent;
       get('age-check-group').textContent = `${name} (${range})`;
       get('age-check-lions').className = 'lion-pair lion-pair--' + choice.dataset.ageTier;
       check.showModal();
@@ -124,7 +192,8 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
       agreementPreview.setTier(tier);
     }
     updatePreview();
-    show(details);
+    if (tier === 'kinder' || tier === 'explorer') showExitChoice();
+    else show(details);
   });
 
   username.addEventListener('input', () => {
@@ -153,6 +222,7 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
       password: password.value,
       color: details.elements.usernameColor.value,
       tier,
+      ...(exitCode === undefined ? {} : { exitCode }),
     };
     password.value = confirmPassword.value = '';
     showPassword(false);

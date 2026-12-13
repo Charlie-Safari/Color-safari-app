@@ -62,13 +62,14 @@ const topics = [
     id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
+      ['Color This', 'On another artist’s post, tap 🎨 Color this to save their uncolored outline here. Tap its thumbnail to start coloring. To remove it from this shelf, tap − and confirm.'],
       ['Upload your page', 'Below Blank Canvas, tap Upload your page and pick your finished line art. Draw opens it and finds the enclosed areas for Fill.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
       ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
       ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
-      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. You can post at any stage or keep the picture private by saving your progress.'],
+      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. Official pages need at least 90% colored before posting. Uploaded pages and blank-canvas drawings can be posted at any stage.'],
     ],
   },
   {
@@ -92,7 +93,8 @@ const topics = [
   {
     id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
     entries: [
-      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post, even while the coloring is in progress. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
+      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post. Official pages need at least 90% colored; uploaded pages and blank-canvas drawings can be shared at any stage. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
+      ['Share your outlines', 'When posting a black-and-white coloring page you uploaded, leave the sharing switch on to offer the blank original. Turn it off to keep the original private. To change it later, open the three dots on your post and choose Color this settings.'],
       ['Update a post', 'On your own post, tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
       ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],
       ['Share a copy', 'Tap Share to send a copy of the artwork with your device. Choose where it goes. If your device can’t share directly, you’ll get a download. For more options, tap View artwork and choose Print, Download or Email.'],
@@ -104,6 +106,8 @@ const topics = [
       ['Edit your profile', 'Open the gear on Profile to change your display name or animal, then tap Save profile. Use your original username to log in.'],
       ['Loading sound', 'Open Profile → Settings → Sounds. Loading sound starts on. Turn it off here to mute the giraffe loading screens in this browser.'],
       ['Set a private code', 'Choose Create unlock code for Personal Creations. Enter the same six digits twice. Keep the code safe. You can set it once, and five incorrect attempts pause unlocking for 15 minutes.'],
+      ['Require an exit code', 'For ages 0–12, a grown-up can turn on Require exit code here or during signup. It starts off for existing accounts. The code protects signing out and opening outside links. Enter the current three digits to turn it off and clear the code. To turn it back on, choose a code again.'],
+      ['Stay in one app', 'For device-wide protection on iPhone or iPad, open Color Safari from the Home Screen and use Guided Access. On Android, pin the installed app and require the device lock to unpin it.'],
       ['Keep access to your account', 'For username accounts, choose Create recovery code and store it privately. To use it, choose Forgot password? at login. Make a new code after using it or changing your password.'],
       ['Redeem a Wild card', 'At the bottom of Settings, enter your book’s access code and tap 🃏. Capital letters are optional. Check Profile or Exchange for your new token and Royal Coin balances.'],
       ['Leave a shared device', 'Wait for the last save to finish, then choose Sign out. When you return, log in with the same account to find your work.'],
@@ -229,6 +233,7 @@ export function createHowTo() {
   }
 
   document.querySelector('.artist-top-actions').prepend(shortcut('profile'));
+  document.getElementById('about-how-to').append(shortcut('general'));
   document.getElementById('account-panel').append(shortcut(() => {
     const details = document.querySelector('#signup-view:not([hidden]) #signup-details-form:not([hidden])');
     return details ? 'agreements' : 'general';

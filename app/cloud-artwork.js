@@ -1,3 +1,4 @@
+import { isColoringLineArt } from './line-art.js';
 import { collections } from './coloring-pages.js';
 
 const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at,title,tags,coverage';
@@ -44,6 +45,7 @@ async function pack(item) {
     title: item.title,
     tags: item.tags,
     drawing: item.kind === 'draft' ? item.drawing : undefined,
+    sourceDraftId: item.kind === 'post' ? item.sourceDraftId : undefined,
     thumbnail: await thumbnail(item.art),
   };
 }
@@ -126,22 +128,88 @@ export function createCloudArtwork(client) {
     return result;
   }
 
-  async function saveUploadedPage(owner, { id, image, width, height }, draft) {
+  async function saveUploadedPage(owner, { id, image, width, height, colorableTemplate }, draft) {
     const artist = await userId(owner);
     checkImage(image, true);
     const item = await pack(draft);
     const results = await dataOf(client.rpc('safari_add_uploaded_page', {
-      p_owner: artist, p_id: id, p_image: image, p_width: width, p_height: height, p_item: item,
+      p_owner: artist, p_id: id, p_image: image, p_width: width, p_height: height, p_item: { ...item, colorableTemplate: colorableTemplate === true },
     }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
   }
 
-  async function getUploadedPage(owner, bookId) {
+  async function getUploadedPage(owner, bookId, {projectId, fromColorThis = false} = {}) {
     const artist = await userId(owner);
     if (!/^uploaded-[0-9a-f-]{36}$/.test(bookId)) throw new Error('Invalid uploaded page.');
-    const row = await dataOf(client.from('safari_uploaded_pages').select('image,width,height')
-      .eq('owner_id', artist).eq('id', bookId.slice(9)).single());
+    const id = bookId.slice(9);
+    if (fromColorThis) {
+      const page = await dataOf(client.from('safari_color_this_library').select('image,width,height,color_this_title')
+        .eq('owner_id', artist).eq('id', id).single());
+      return { ...page, colorable_template: false };
+    }
+    const row = projectId
+      ? await dataOf(client.rpc('safari_project_original', { p_owner: artist, p_project: projectId }).single())
+      : await dataOf(client.from('safari_uploaded_pages').select('image,width,height,colorable_template,color_this_post')
+        .eq('owner_id', artist).eq('id', id).single());
+    if (row.colorable_template === null && !row.color_this_post) {
+      // Older uploads predate line-art detection. Inspect only the owner's untouched original.
+      const image = new Image();
+      image.src = row.image;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = row.width;
+      canvas.height = row.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const eligible = isColoringLineArt(context.getImageData(0, 0, row.width, row.height));
+      row.colorable_template = await accountCall(owner, 'safari_classify_uploaded_page', {
+        p_owner: artist, p_id: id, p_colorable: eligible,
+      });
+    }
     return row;
+  }
+
+  async function listUploadedPages(owner) {
+    const artist = await userId(owner);
+    return await dataOf(client.from('safari_uploaded_pages').select('id,image,width,height,created_at')
+      .eq('owner_id', artist).is('color_this_post', null).order('created_at', { ascending: false }));
+  }
+
+  async function saveColorThis(owner, item) {
+    const id = await userId(owner);
+    return dataOf(client.rpc('safari_save_color_this', {
+      p_owner: id, p_author: item.owner.slice('supabase:'.length), p_post: item.id,
+    }));
+  }
+
+  async function listColorThis(owner) {
+    const id = await userId(owner);
+    const pages = [];
+    // Seek by immutable copy ID, then show newest saves first.
+    let cursor;
+    for (;;) {
+      let query = client.from('safari_color_this_library').select('id,image,color_this_title,color_this_saved_at')
+        .eq('owner_id', id).order('id').limit(pageSize);
+      if (cursor) query = query.gt('id', cursor);
+      const batch = await dataOf(query);
+      pages.push(...batch.map(row => ({ id: row.id, image: row.image, title: row.color_this_title, savedAt: row.color_this_saved_at })));
+      if (batch.length < pageSize) break;
+      cursor = batch.at(-1).id;
+    }
+    return pages.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
+  }
+
+  async function removeColorThis(owner, pageId) {
+    const id = await userId(owner);
+    await dataOf(client.rpc('safari_remove_color_this', { p_owner: id, p_page: pageId }));
+  }
+
+  async function sharedTemplate(owner, item) {
+    const rows = await accountCall(owner, 'safari_shared_template', {
+      p_author: item.owner.slice('supabase:'.length), p_post: item.id,
+    });
+    if (!rows?.length) throw new Error('This page is no longer available to color.');
+    return rows[0];
   }
 
   async function tracerStatus(owner) {
@@ -197,11 +265,13 @@ export function createCloudArtwork(client) {
     return unpack(await dataOf(query.single()), owner);
   }
 
-  async function saveArtworks(owner, items) {
+  async function saveArtworks(owner, items, allowTemplate = false) {
     const id = await userId(owner);
     if (!items.length) throw new Error('Choose a picture to save.');
     const packed = await Promise.all(items.map(pack));
-    const results = await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
+    const results = items.length === 1 && items[0].kind === 'post'
+      ? await dataOf(client.rpc('safari_publish_artwork', { p_owner: id, p_item: packed[0], p_allow_template: allowTemplate }))
+      : await dataOf(client.rpc('safari_save_artworks_v3', { p_owner: id, p_items: packed }));
     return results.map(row => ({ ...row, updated: Number(row.updated), owner }));
   }
 
@@ -211,7 +281,7 @@ export function createCloudArtwork(client) {
       page: row.page, updated: Number(row.updated), coverage: row.coverage, revision: row.revision,
       authorName: row.author_name, authorColor: row.author_color, authorPlus: row.author_plus,
       postCaption: row.caption, postTags: row.tags, title: row.caption, tags: row.tags,
-      art: row.art ?? row.thumbnail, myReaction: row.my_reaction,
+      art: row.art ?? row.thumbnail, myReaction: row.my_reaction, allowTemplate: row.allow_template, templateEligible: row.template_eligible === true,
     };
   }
 
@@ -241,6 +311,12 @@ export function createCloudArtwork(client) {
 
   async function managePost(owner, artworkId, revision, patch) {
     const id = await userId(owner);
+    if (typeof patch.allowTemplate === 'boolean') {
+      await dataOf(client.rpc('safari_set_template_sharing', {
+        p_owner: id, p_post: artworkId, p_revision: revision, p_allow_template: patch.allowTemplate,
+      }));
+      return;
+    }
     await dataOf(client.rpc('safari_manage_post', {
       p_owner: id, p_id: artworkId, p_revision: revision, p_patch: patch,
     }));
@@ -356,5 +432,5 @@ export function createCloudArtwork(client) {
     creationCodesEnabled,
     setCreationCode: (owner, code) => creationCode(owner, 'safari_set_creation_code', code),
     unlockCreations: (owner, code) => creationCode(owner, 'safari_unlock_creations', code),
-    saveUploadedPage, getUploadedPage, tracerStatus, listCurrentProjects, listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
+    saveUploadedPage, getUploadedPage, listUploadedPages, sharedTemplate, saveColorThis, listColorThis, removeColorThis, tracerStatus, listCurrentProjects, listDinerPages, saveDinerPage, followedCollections, followCollection, listArtwork, getArtwork, getDrawing, saveArtworks, updateArtworkDetails, getArtistProfile, saveArtistProfile, recordBookOpened, importLegacy };
 }

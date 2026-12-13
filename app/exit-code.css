@@ -1,0 +1,22 @@
+#exit-code-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fffef8;
+}
+#exit-code-state {
+  min-width: 3em;
+  padding: 4px 10px;
+  border-radius: 1em;
+  background: #ebeee5;
+}
+#exit-code-toggle[aria-checked=true] #exit-code-state {
+  color: white;
+  background: #22664a;
+}
+#exit-code-dialog { width: min(420px, calc(100vw - 32px)); background: #fffdf5; }
+#exit-code-dialog h2 { margin-top: 0; }
+#exit-code-dialog input { width: 7em; font-size: 1.25rem; letter-spacing: .4em; }
+#exit-code-dialog label { display: block; margin: 12px 0 6px; }
+#exit-code-feedback:empty { display: none; }
