@@ -1,5 +1,5 @@
 import { isColoringLineArt } from './line-art.js';
-import { collections } from './coloring-pages.js';
+import { collections, defaultBookId, isOfficialPage } from './coloring-pages.js';
 
 const galleryFields = 'id,kind,book_id,page,thumbnail,updated,revision,favorite,finished_at,title,tags,coverage';
 const pageSize = 24;
@@ -38,9 +38,9 @@ async function pack(item) {
     id: item.id ?? crypto.randomUUID(),
     revision: item.revision,
     kind: item.kind,
-    bookId: item.bookId ?? 'jungle-safari',
+    bookId: item.bookId ?? defaultBookId,
     page: item.page,
-    coverage: item.coverage,
+    ...(isOfficialPage(item.bookId ?? defaultBookId, item.page) && { coverage: item.coverage }),
     art: item.art,
     title: item.title,
     tags: item.tags,
@@ -54,7 +54,7 @@ function unpack(row, owner) {
   const item = {
     id: row.id, owner, kind: row.kind, bookId: row.book_id, page: row.page,
     art: row.art ?? row.thumbnail, revision: row.revision, updated: Number(row.updated),
-    coverage: row.coverage,
+    ...(isOfficialPage(row.book_id, row.page) && { coverage: row.coverage }),
     title: row.title ?? '', tags: row.tags ?? [],
     favorite: row.favorite, finishedAt: row.finished_at == null ? null : Number(row.finished_at),
   };
@@ -175,6 +175,14 @@ export function createCloudArtwork(client) {
       .eq('owner_id', artist).is('color_this_post', null).order('created_at', { ascending: false }));
   }
 
+  async function getOwnPostSource(owner, postId) {
+    const artist = await userId(owner);
+    const row = await dataOf(client.from('safari_artworks').select('book_id')
+      .eq('owner_id', artist).eq('id', postId).eq('kind', 'post')
+      .eq('allow_template', true).is('post_removed_at', null).single());
+    return row.book_id;
+  }
+
   async function saveColorThis(owner, item) {
     const id = await userId(owner);
     return dataOf(client.rpc('safari_save_color_this', {
@@ -278,7 +286,7 @@ export function createCloudArtwork(client) {
   function feedItem(row) {
     return {
       id: row.id, kind: 'post', owner: 'supabase:' + row.owner_id, bookId: row.book_id,
-      page: row.page, updated: Number(row.updated), coverage: row.coverage, revision: row.revision,
+      page: row.page, updated: Number(row.updated), revision: row.revision,
       authorName: row.author_name, authorColor: row.author_color, authorPlus: row.author_plus,
       postCaption: row.caption, postTags: row.tags, title: row.caption, tags: row.tags,
       art: row.art ?? row.thumbnail, myReaction: row.my_reaction, allowTemplate: row.allow_template, templateEligible: row.template_eligible === true,
@@ -423,7 +431,7 @@ export function createCloudArtwork(client) {
     react: (viewer, item, reaction) => accountCall(viewer, 'safari_react_to_post', {
       p_author: item.owner.slice('supabase:'.length), p_post: item.id, p_reaction: reaction,
     }),
-    listFeed, getFeedPost,
+    listFeed, getFeedPost, getOwnPostSource,
     managePost, deleteProject, redeemWildCard,
     exchangeStatus: owner => exchangeRequest(owner, false),
     buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),

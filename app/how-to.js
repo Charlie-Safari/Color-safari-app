@@ -22,11 +22,11 @@ const topics = [
       ['Earn points', [
         [points.started, 'Save a page for the first time'],
         [points.finished, 'Mark it finished'],
-        [points.complete, 'Reach 100% coverage for the first time'],
+        [points.complete, 'Color an entire official page for the first time'],
         [points.post, 'Post to Home'],
         [points.reaction, 'React to a post'],
       ]],
-      ['Once per page', 'Saving, posting, marking finished and reaching 100% each earn points once per page. Blank Canvas counts as one page. Reactions count once per post.'],
+      ['Once per page', 'Saving, posting and marking finished each earn points once per page. Coloring an entire official page earns a separate bonus. Blank Canvas counts as one page. Reactions count once per post.'],
       ['Follows and spending', `Your first follow for each collection earns ${points.follow} points. Each regular token spent on art earns ${points.token} points. The points have no cash or purchase value.`],
       ['Use a Wild card 🃏', 'Look for an access code inside participating Color Safari coloring books purchased on Amazon. Tap 🃏 in Exchange to open Wild card in Profile settings. Enter your code, then tap 🃏 to claim your reward. Each code works once per account. Some have a limited number of uses across all artists.'],
       ['Spin for tokens', `Open Profile → Exchange. Accounts start with ${rates.signup} welcome tokens. Spin once a week for 1–5 regular tokens, up to 20 a month. Collect and × both keep the prize. The wheel resets every Monday at 00:00 UTC.`],
@@ -62,14 +62,14 @@ const topics = [
     id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
-      ['Color This', 'On another artist’s post, tap 🎨 Color this to save their uncolored outline here. Tap its thumbnail to start coloring. To remove it from this shelf, tap − and confirm.'],
+      ['Color This', 'On another artist’s shared outline, tap 🎨 Color this on the Home post or in the framed preview to save the uncolored page here. In Draw → Color This, tap the saved page to start coloring, or tap − to remove it. On your own shared post, the button opens your original.'],
       ['Upload your page', 'Below Blank Canvas, tap Upload your page and pick your finished line art. Draw opens it and finds the enclosed areas for Fill.'],
       ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
       ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
       ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
       ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
-      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. Official pages need at least 90% colored before posting. Uploaded pages and blank-canvas drawings can be posted at any stage.'],
+      ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. If an official page needs more color, the posting preview will tell you. Uploaded pages and blank-canvas drawings can be posted at any stage.'],
     ],
   },
   {
@@ -93,7 +93,7 @@ const topics = [
   {
     id: 'home', name: 'Home feed', color: '#b572bd', art: 'studio-paint.webp',
     entries: [
-      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post. Official pages need at least 90% colored; uploaded pages and blank-canvas drawings can be shared at any stage. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
+      ['Post a picture', 'Sign in, open a picture in Draw and tap Post to Home feed. Check the preview, add an optional title and tags, then choose Post to Home. Everyone signed in can see your post. You can share uploaded pages and blank-canvas drawings at any stage. Keep artwork, titles and tags suitable for all ages. Leave out violence, nudity and sexual content.'],
       ['Share your outlines', 'When posting a black-and-white coloring page you uploaded, leave the sharing switch on to offer the blank original. Turn it off to keep the original private. To change it later, open the three dots on your post and choose Color this settings.'],
       ['Update a post', 'On your own post, tap the three dots beside your name to edit a caption or tags. Tap Delete post to remove it from Home. The original picture, title and tags stay in Profile → My artwork.'],
       ['React', 'Tap 💓 to like a post or choose one of the other seven reactions. Pick another to switch, or tap the same one to remove it. Changing your mind won’t earn extra points.'],

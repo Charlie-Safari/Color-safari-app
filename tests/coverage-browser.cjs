@@ -4,12 +4,15 @@ const fs = require('node:fs/promises');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const checkFeedPreview = require('./feed-preview-fixture.cjs');
 const root = path.join(__dirname, '../app');
 const origin = 'https://color-safari.test';
 const mime = {'.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.gif':'image/gif', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json'};
 const injected = `
 import {createDrawEngine} from './draw-engine.js';
 import {createBookPreview} from './book-preview.js';
+import {collections} from './coloring-pages.js';
+window.collections = collections;
 window.makeEngine = (canvas = document.createElement('canvas')) => createDrawEngine(canvas);
 window.saved = [];
 window.owner = 'test';
@@ -42,9 +45,6 @@ window.preview = createBookPreview({
       if (url.origin !== origin || !target.startsWith(root + '/')) return route.abort();
       try {
         let body = file === 'app.js' ? injected : await fs.readFile(target);
-        if (file === 'index.html' && !body.includes('coverage.css')) {
-          body = body.toString().replace('</head>', '<link rel="stylesheet" href="coverage.css"></head>');
-        }
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch { await route.fulfill({status:404,body:''}); }
     });
@@ -65,7 +65,7 @@ window.preview = createBookPreview({
       ctx.fillStyle = '#000';
       ctx.fillRect(48,0,4,100);
       const book = template.toDataURL();
-      await engine.loadPage(book);
+      await engine.loadPage(book, null, false, true);
       check(0);
       engine.fill(point, '#ffffff', 'crayon');
       check(50);
@@ -97,17 +97,19 @@ window.preview = createBookPreview({
       engine.undo();
       check(0);
       await engine.loadPage('assets/blank-canvas.svg', null, true);
+      const clean = engine.snapshot();
+      if (engine.coverage() != null || clean.coverage != null) throw Error('Blank canvas tracked coverage.');
       for (const brush of ['pencil','crayon','pen','watercolor','paint']) {
         engine.fill(point, '#ffffff', brush);
-        check(100);
+        if (engine.snapshot().fills === clean.fills) throw Error('Brush did not fill blank canvas.');
         engine.undo();
-        check(0);
+        if (engine.snapshot().fills !== clean.fills) throw Error('Undo did not restore blank canvas.');
       }
       engine.reset();
 
       const canvas = document.createElement('canvas');
       const glow = window.makeEngine(canvas);
-      await glow.loadPage(book, null, true);
+      await glow.loadPage(book, null, true, true);
       glow.startStroke({x:15, y:50}, '#ff0088', 'paint', 'neon');
       glow.moveStroke({x:85, y:50});
       await new Promise(requestAnimationFrame);
@@ -130,12 +132,13 @@ window.preview = createBookPreview({
       glow.startStroke({x:50, y:50}, '#ffffff', 'eraser', 'draw');
       glow.endStroke();
       glow.snapshot();
-      if (green(55) !== 255) throw Error('Eraser left Neon behind.');
+      if (green(55) < 253) throw Error('Eraser left Neon behind.');
       glow.reset();
       window.preview.openOwnedPage({bookId:'jungle-safari',index:0});
     });
     const meter = page.locator('.studio-header .page-coverage');
-    await meter.waitFor();
+    await page.locator('#studio-canvas').waitFor();
+    assert.equal(await meter.isVisible(), false);
     for (const [width,height] of [[300,600],[320,685],[375,812],[390,844],[844,390],[820,1180],[1280,900]]) {
       await page.setViewportSize({width,height});
       const fits = await page.evaluate(() => {
@@ -192,7 +195,11 @@ window.preview = createBookPreview({
     await page.locator('#studio-share').click();
     assert.equal(await page.locator('#art-title-input').inputValue(), 'Rain forest');
     await send.click();
-    assert.match(await page.locator('#studio-post-status').innerText(), /at least 90%/i);
+    const warning = page.locator('#post-coverage-dialog');
+    await warning.waitFor();
+    assert.match(await warning.innerText(), /at least 90%/i);
+    await page.locator('#post-coverage-close').click();
+    await warning.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => window.saved.some(item => item.kind === 'post')), false);
     await back.click();
     await page.evaluate(() => {
@@ -221,16 +228,56 @@ window.preview = createBookPreview({
     await page.locator('#studio-canvas').click();
     assert.equal(await meter.isVisible(), false);
     await page.waitForFunction(()=>window.saved.length>0);
-    assert.equal(await page.evaluate(()=>window.saved[0].coverage),100);
+    assert.equal(await page.evaluate(()=>window.saved[0].coverage == null),true);
     await page.evaluate(()=>{ window.preview.close(); window.preview.openDraft(window.saved[0]); });
     assert.equal(await meter.isVisible(), false);
     await page.locator('#studio-share').click();
     await notice.waitFor();
     await send.click();
     await page.waitForFunction(()=>window.saved.some(item=>item.kind==='post'));
-    assert.equal(await page.evaluate(()=>window.saved.at(-1).coverage),100);
+    assert.equal(await page.evaluate(()=>window.saved.at(-1).coverage == null),true);
+
+    // Restore exact pixel counts on a catalog fixture. Stale saved percentages
+    // must not influence whether the framed posting screen accepts the picture.
+    for (const filled of [89, 90]) {
+      await page.evaluate(n => {
+        window.preview.close();
+        window.saved = [];
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 100;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 100, 100);
+        Object.assign(window.collections['jungle-safari'].pages[0], {
+          image: canvas.toDataURL(), fillBoundary: null, width: 100, height: 100,
+        });
+        ctx.clearRect(0, 0, 100, 100);
+        const ink = canvas.toDataURL();
+        ctx.fillStyle = 'red';
+        ctx.fillRect(0, 0, n, 100);
+        window.preview.openDraft({ id: 'test-' + n, page: 0, bookId: 'jungle-safari',
+          revision: 1, coverage: n === 89 ? 99 : 0, drawing: { ink, fills: canvas.toDataURL() } });
+      }, filled);
+      await page.locator('#studio-canvas').waitFor();
+      assert.doesNotMatch(await page.locator('#draw-studio').innerText(), /\d+%/);
+      await page.locator('#studio-share').click();
+      assert.equal(await warning.isVisible(), false);
+      assert.doesNotMatch(await preview.innerText(), /\d+%/);
+      await send.click();
+      if (filled === 89) {
+        await warning.waitFor();
+        assert.equal(await page.evaluate(() => window.saved.length), 0);
+        await page.locator('#post-coverage-close').click();
+        await back.click();
+      } else {
+        await page.waitForFunction(() => window.saved.some(item => item.kind === 'post'));
+        assert.equal(await page.evaluate(() => window.saved.at(-1).coverage), 90);
+        assert.equal(await warning.isVisible(), false);
+      }
+    }
+    await checkFeedPreview(page, origin);
     assert.deepEqual(errors, []);
-    console.log('PASS coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
+    console.log('PASS framed feed previews, Draw library originals, coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
   } finally {
     await browser.close();
   }

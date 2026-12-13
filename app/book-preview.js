@@ -7,7 +7,7 @@ import { createDrawEngine } from './draw-engine.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
-import { collections, defaultBookId, artworkLabel, ownedPages } from './coloring-pages.js';
+import { collections, defaultBookId, artworkLabel, isOfficialPage, ownedPages } from './coloring-pages.js';
 
 export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getOwner, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
@@ -42,7 +42,9 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const home = get('studio-home');
   const postDialog = get('studio-post-dialog');
   const postClose = get('studio-post-close');
+  const coverageDialog = get('post-coverage-dialog');
   const postArt = get('studio-post-art');
+  const colorThis = get('art-color-this');
   const postCaption = get('studio-post-caption');
   const postStatus = get('studio-post-status');
   const sharingNotice = get('studio-sharing-notice');
@@ -77,30 +79,6 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     getArtwork: () => composer && { art: composer.art, bookId: composer.bookId, page: composer.page, title: details.value().title },
     status: postStatus,
   });
-
-  const meter = document.createElement('span');
-  meter.className = 'page-coverage';
-  meter.title = 'Area colored';
-  meter.setAttribute('role', 'progressbar');
-  meter.setAttribute('aria-label', 'Area colored');
-  const miniMeter = meter.cloneNode();
-  closeStudio.before(meter);
-  get('studio-mini-menu').prepend(miniMeter);
-
-  function updateCoverage() {
-    const coverage = ready && session && session.bookId !== 'blank-canvas' && !session.bookId.startsWith('uploaded-') && engine.coverage();
-    for (const indicator of [meter, miniMeter]) {
-      indicator.hidden = !coverage;
-      if (!coverage) continue;
-      const percent = coverage.percent;
-      const text = !percent && coverage.started ? '<1%' : percent + '%';
-      if (indicator.textContent === text) continue;
-      indicator.textContent = text;
-      indicator.style.setProperty('--colored-area', text === '<1%' ? '1%' : text);
-      indicator.setAttribute('aria-valuenow', String(percent));
-      indicator.setAttribute('aria-valuetext', text + ' colored');
-    }
-  }
 
   const engine = createDrawEngine(canvas, { onChange: updateControls });
   const current = { color: '#df554a' };
@@ -179,7 +157,6 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function updateControls() {
-    updateCoverage();
     zoom.updateControls();
     for (const button of studio.querySelectorAll('[data-color-wand]')) button.disabled = writing || !ready;
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
@@ -302,7 +279,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     status.hidden = false;
     canvas.setAttribute('aria-label', page.description);
     try {
-      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas');
+      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas', isOfficialPage(session.bookId, target));
       if (request !== pageRequest || !loaded) return;
       if (draft) {
         const restored = await engine.restore(draft.drawing);
@@ -431,7 +408,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const page = changed.has(session.page) ? session.page : [...changed.keys()].at(-1);
     const image = collections[bookId].pages[page].image;
     const art = engine.preview(image);
-    if (art) return { bookId, page, coverage: engine.coverage(image).percent, id: draftIds.get(page)?.id, revision: draftIds.get(page)?.revision, title: details.get(page)?.title, art };
+    if (art) return { bookId, page, id: draftIds.get(page)?.id, revision: draftIds.get(page)?.revision, title: details.get(page)?.title, art };
   }
 
   function resume(page = session?.page) {
@@ -508,8 +485,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     showArtwork({ ...drawing, ...session.details.get(index), bookId: session.bookId, page: index, postId: crypto.randomUUID() }, false);
   }
 
-  function showArtwork(item, saved) {
-    composer = { ...item, saved };
+  function showArtwork(item, saved, recolor) {
+    composer = { ...item, saved, recolor };
+    colorThis.hidden = !recolor;
+    colorThis.disabled = false;
     const shared = get('post-template-option');
     shared.hidden = saved || !collections[item.bookId]?.colorableTemplate;
     get('post-allow-template').checked = true;
@@ -598,7 +577,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     session = undefined;
     delete collections[traceKey];
     pendingOpen = undefined;
-    for (const dialog of [exitDialog, postDialog, refreshDialog, offer, studio]) {
+    for (const dialog of [coverageDialog, exitDialog, postDialog, refreshDialog, offer, studio]) {
       if (dialog.open) dialog.close();
     }
     engine.reset();
@@ -620,20 +599,21 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   async function submit(kind, source) {
     const automatic = source === 'auto';
-    const feedback = { auto: autosaveStatus, exit: exitStatus, studio: draftStatus, composer: postStatus }[source];
+    const feedback = { auto: autosaveStatus, exit: exitStatus, studio: draftStatus, composer: postStatus, beforePost: postStatus }[source];
     const owner = getOwner();
     if (!session || session.privateTrace || writing || autosaving || (!automatic && source !== 'exit' && !ready)) return;
     if (kind === 'post' && (!postDialog.open || !canPost())) return;
-    if (kind === 'post' && session.bookId !== 'blank-canvas' && !session.bookId.startsWith('uploaded-') && (!Number.isInteger(composer.coverage) || composer.coverage < 90)) {
-      feedback.textContent = 'Must complete at least 90% to post on feed.';
-      return;
+    if (kind === 'post' && isOfficialPage(composer.bookId, composer.page)) {
+      if (!Number.isInteger(composer.coverage)) {
+        feedback.textContent = 'Reopen the drawing and try posting again.';
+        return;
+      }
+      if (composer.coverage < 90) {
+        coverageDialog.showModal();
+        return;
+      }
     }
     const active = session;
-    if (kind === 'post' && active.pendingUpload) {
-      // The initial private upload may have failed. Save its source before publishing a snapshot.
-      await submit('draft', 'composer');
-      if (session !== active || active.pendingUpload || !postDialog.open || owner !== getOwner()) return;
-    }
     if (!owner) {
       if (kind === 'draft') {
         onGuestSave(() => {
@@ -646,11 +626,23 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       }
       return;
     }
+    const needsSourceDraft = active.privateUpload && !active.draftIds.get(index)?.revision;
+    if (kind === 'post' && (active.changed.size || active.pendingUpload || needsSourceDraft)) {
+      // Publication returns to Home. Keep editable layers saved before letting another page open.
+      const preview = composer;
+      const saved = await submit('draft', 'beforePost');
+      if (!saved || session !== active || composer !== preview || !postDialog.open || owner !== getOwner()) return;
+      if (active.changed.size || active.pendingUpload) {
+        feedback.textContent = 'Your drawing changed while saving. Please try posting again.';
+        return;
+      }
+    }
     clearTimeout(autosaveTimer);
     showAutosaveStatus('');
     draftStatus.textContent = '';
     const revisions = new Map(active.changed);
-    const pages = automatic || source === 'exit' ? [...revisions.keys()] : [index];
+    const pages = automatic || source === 'exit' || source === 'beforePost' ? [...revisions.keys()] : [index];
+    if (source === 'beforePost' && !pages.includes(index) && (active.pendingUpload || needsSourceDraft)) pages.push(index);
     autosaving = automatic;
     writing = !automatic;
     updateControls();
@@ -667,7 +659,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
           active.changed.delete(page);
           continue;
         }
-        const item = { kind, bookId: active.bookId, page, art: drawing.art, coverage: drawing.coverage, ...active.details.get(page) };
+        const item = { kind, bookId: active.bookId, page, art: drawing.art, ...active.details.get(page) };
+        if (isOfficialPage(active.bookId, page)) item.coverage = drawing.coverage;
         if (kind === 'draft') {
           if (!active.draftIds.has(page)) active.draftIds.set(page, { id: crypto.randomUUID() });
           Object.assign(item, active.draftIds.get(page));
@@ -734,6 +727,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         else if (succeeded || [...active.changed].some(([page, edit]) => edit !== revisions.get(page))) scheduleAutosave();
       }
     }
+    return succeeded;
   }
 
   for (const choice of document.querySelectorAll('[data-draw-page]')) {
@@ -802,6 +796,21 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   get('trace-print').addEventListener('click', () => { void exportTrace(true); });
   get('trace-download').addEventListener('click', () => { void exportTrace(false); });
   share.addEventListener('click', openComposer);
+  colorThis.addEventListener('click', async () => {
+    const active = composer;
+    if (!active?.recolor || colorThis.disabled) return;
+    const isCurrent = () => composer === active && postDialog.open;
+    colorThis.disabled = true;
+    postStatus.textContent = '';
+    try {
+      await active.recolor(isCurrent);
+      if (isCurrent() && active.owner === getOwner()) postDialog.close();
+    } catch {
+      if (isCurrent()) postStatus.textContent = 'This coloring page couldn’t open. Refresh Home and try again.';
+    } finally {
+      if (isCurrent()) colorThis.disabled = false;
+    }
+  });
   postClose.addEventListener('click', () => postDialog.close());
   postDialog.addEventListener('cancel', event => {
     if (postClose.disabled) event.preventDefault();
@@ -918,10 +927,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     openOwnedPage: ({ bookId, index }) => openPage(index, undefined, bookId),
     openDraft,
     openSaved: item => showArtwork(item, true),
-    openPublished: item => showArtwork({
-      art: item.art, bookId: item.bookId, page: item.page, coverage: item.coverage,
+    openPublished: (item, recolor) => showArtwork({
+      art: item.art, bookId: item.bookId, page: item.page, owner: item.owner,
       title: item.postCaption, tags: item.postTags,
-    }, true),
+    }, true, recolor),
     resume,
     activeProject,
     discardProject,

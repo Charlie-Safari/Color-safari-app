@@ -22,11 +22,3 @@ export function artistLevel(activity) {
   return { points, prestige: Math.floor(promotions / cycle), level: 1 + promotions % cycle,
     progress: points % rules.perLevel, needed: rules.perLevel };
 }
-
-export function appendCoverage(target, item) {
-  if (item.kind === 'post' || item.bookId === 'blank-canvas' || item.bookId?.startsWith('uploaded-') || !Number.isInteger(item.coverage)) return;
-  const label = document.createElement('span');
-  label.className = 'saved-coverage';
-  label.textContent = item.coverage + '% colored';
-  target.append(' ', label);
-}

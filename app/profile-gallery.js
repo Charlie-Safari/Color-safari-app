@@ -1,4 +1,3 @@
-import { appendCoverage } from './levels.js';
 import { artworkLabel as pageLabel, collections, defaultBookId } from './coloring-pages.js';
 
 const bookIdOf = item => item.bookId ?? defaultBookId;
@@ -19,9 +18,7 @@ function element(tag, text, className) {
 }
 
 function artworkHeading(item) {
-  const heading = element('h3', item.title || pageLabel(item));
-  appendCoverage(heading, item);
-  return heading;
+  return element('h3', item.title || pageLabel(item));
 }
 
 function artworkImage(item, className) {

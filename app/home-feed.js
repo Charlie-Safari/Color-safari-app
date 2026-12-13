@@ -86,6 +86,9 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       card.append(tags);
     }
     const actions = feedActions({ item, cloud, getOwner, selected: item.myReaction, refresh: refreshProgress });
+    let color;
+    const currentCard = () => getOwner() === viewer && card.isConnected && !get('home-panel').hidden;
+    const recolor = isCurrent => colorTemplate(item, color, () => getOwner() === viewer && isCurrent());
     const preview = document.createElement('button');
     preview.type = 'button';
     preview.className = 'secondary';
@@ -98,22 +101,22 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
         const full = await cloud.getFeedPost(viewer, item);
         if (request !== previewRequest || getOwner() !== viewer || !card.isConnected || get('home-panel').hidden) return;
         status.textContent = '';
-        openArtwork(full);
+        openArtwork(full, color ? recolor : undefined);
       } catch {
         if (request === previewRequest && getOwner() === viewer && card.isConnected) status.textContent = 'This post couldn’t open. Refresh Home to try again.';
       } finally { preview.disabled = false; }
     });
-    if (item.allowTemplate) {
-      const color = document.createElement('button');
+    if (item.allowTemplate === true && item.bookId?.startsWith('uploaded-')) {
+      color = document.createElement('button');
       color.type = 'button';
-      color.className = 'secondary';
+      color.className = 'primary';
       color.textContent = '🎨 Color this';
       color.addEventListener('click', async () => {
         color.disabled = true;
         status.textContent = '';
-        try { await colorTemplate(item); }
+        try { await colorTemplate(item, color, currentCard); }
         catch {
-          if (getOwner() === viewer && card.isConnected) status.textContent = 'Couldn’t add this page. Refresh Home and try again.';
+          if (currentCard()) status.textContent = 'This coloring page couldn’t open. Refresh Home and try again.';
         }
         finally { color.disabled = false; }
       });
@@ -135,7 +138,7 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
           status.textContent = error.message || 'This page couldn’t download.';
         } finally { download.disabled = false; }
       });
-      if (item.owner !== viewer) actions.querySelector('.feed-share').before(color);
+      actions.querySelector('.feed-share').before(color);
       actions.querySelector('.feed-share').before(download);
     }
     actions.querySelector('.feed-share').before(preview);

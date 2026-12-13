@@ -1,5 +1,4 @@
 import { coloringPageCount, coloringPageNumber } from './book-numbering.js';
-import { appendCoverage } from './levels.js';
 import { collections, defaultBookId, ownedPages } from './coloring-pages.js';
 
 function element(tag, className, text) {
@@ -136,7 +135,6 @@ export function currentProjects({ openDraft, resume, removeProject }) {
     name.dir = 'auto';
     const info = element('small', '', active ? 'Resume' : date.format(item.updated));
     if (book?.kind === 'book') info.append(' · Page ' + coloringPageNumber(book, item.page));
-    appendCoverage(info, item);
     button.append(thumbnail(item.art || page.image, page.width, page.height), name, info);
     button.addEventListener('click', () => {
       if (active) resume(item.page, button);

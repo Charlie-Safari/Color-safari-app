@@ -33,7 +33,6 @@
 #artist-level { font-size: .92rem; color: #684387; font-weight: 800; margin: 5px 0; }
 .private-portrait { text-align: center; margin: 0; font-weight: 800; }
 .private-portrait svg { display: block; margin: auto auto 6px; width: min(100%, 200px); border-radius: 26%; }
-.saved-coverage { display: inline-block; font: 750 .84rem/1.4 system-ui,sans-serif; color: #28624f; background: #e1f1d8; padding: 2px 7px; border-radius: 12px; white-space: nowrap; }
 .feed-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .feed-actions button { margin: 0; flex: 1 1 auto; padding-inline: 9px; }
 .feed-actions small { width: 100%; color: #315442; }

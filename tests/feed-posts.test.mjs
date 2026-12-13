@@ -73,7 +73,7 @@ test('community feed uses the author of each published snapshot', async () => {
   assert.equal(item.owner, 'supabase:someone-else');
   assert.equal(item.authorName, 'Moon Fox');
   assert.equal(item.postCaption, 'Shared caption');
-  assert.equal(item.coverage, 23);
+  assert.equal(Object.hasOwn(item, 'coverage'), false);
   assert.equal(item.myReaction, 'heart');
   assert.ok(!('drawing' in item));
 });

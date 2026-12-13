@@ -5,6 +5,7 @@ export const defaultBookId = 'jungle-safari';
 
 export const collections = {
   [defaultBookId]: {
+    official: true,
     kind: 'book',
     category: 'Adventures',
     cover: jungleCover,
@@ -39,6 +40,7 @@ export const collections = {
     }],
   },
   'awareness-and-support': {
+    official: true,
     kind: 'standalone',
     exploreOnly: true,
     title: 'Awareness and Support',
@@ -67,6 +69,11 @@ export function ownedPages(book) {
     return book.kind === 'greeting-card' || page.royalCost != null || (page.tokenCost ?? 0) !== 0;
   });
   return firstLocked === -1 ? book.pages : book.pages.slice(0, firstLocked);
+}
+
+export function isOfficialPage(bookId, page) {
+  const book = collections[bookId];
+  return book?.official === true && Number.isInteger(page) && Boolean(book.pages[page]);
 }
 
 export function findOwnedPage(slug) {

@@ -271,10 +271,20 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   const home = createHomeFeed({
     cloud, getOwner: () => owner, authorUrl: artistUrl, openArtwork: bookPreview.openPublished,
     refreshProgress, goHome: () => showPanel('home', true),
-    async colorTemplate(item) {
+    async colorTemplate(item, opener, isCurrent) {
       const account = owner;
+      if (!account || !isCurrent()) return;
+      if (item.owner === account) {
+        const request = ++draftRequest;
+        const stillOpen = () => request === draftRequest && account === owner && isCurrent();
+        const bookId = await cloud.getOwnPostSource(account, item.id);
+        if (!stillOpen()) return;
+        pageOpener = opener;
+        await bookPreview.openLibraryPage(bookId, {isCurrent: stillOpen});
+        return;
+      }
       await cloud.saveColorThis(account, item);
-      if (owner === account) colorThis.added();
+      if (owner === account && isCurrent()) colorThis.added();
     },
   });
 

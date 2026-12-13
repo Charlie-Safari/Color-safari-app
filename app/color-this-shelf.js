@@ -10,6 +10,7 @@ export function createColorThisShelf({getOwner, listPages, removePage, openPage}
   const yes = get('yes');
   const no = get('no');
   const toast = get('toast');
+  const toastHome = toast.parentElement;
   let listRequest = 0;
   let target;
   let fadeTimer, clearTimer;
@@ -25,6 +26,9 @@ export function createColorThisShelf({getOwner, listPages, removePage, openPage}
     if (!getOwner()) return;
     clearTimeout(fadeTimer);
     clearTimeout(clearTimer);
+    // The browser paints a modal above even fixed-position elements on the page.
+    const preview = document.getElementById('studio-post-dialog');
+    (preview.open ? preview : toastHome).append(toast);
     toast.replaceChildren('added to Draw Library!');
     toast.classList.add('visible');
     fadeTimer = setTimeout(() => {

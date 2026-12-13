@@ -20,10 +20,11 @@ declare
   layer text := 'data:image/png;base64,iVBORw0KGgoLAYER1234567890';
   art text := 'data:image/jpeg;base64,/9j/12345678901234567890';
   item jsonb := jsonb_build_object('id',draft,'bookId','uploaded-' || upload,'page',0,'kind','draft','colorableTemplate',true,
-      'art',art,'thumbnail',art,'title','Page','tags','[]'::jsonb,'coverage',0,
+      'art',art,'thumbnail',art,'title','Page','tags','[]'::jsonb,
       'drawing',jsonb_build_object('ink',layer,'fills',layer));
 begin
   perform public.safari_add_uploaded_page(publisher,upload,source,120,120,item);
+  assert (select coverage is null from public.safari_artworks where owner_id=publisher and id=draft);
   item := item - 'drawing' || jsonb_build_object('id',post,'kind','post');
   perform public.safari_publish_artwork(publisher,item,true);
   perform public.safari_publish_artwork(publisher,item || jsonb_build_object('id',private_post),false);
@@ -33,6 +34,10 @@ begin
     raise exception 'Expected 89%% official post to be blocked.';
   exception when invalid_parameter_value then null; end;
   perform public.safari_publish_artwork(publisher,item || jsonb_build_object('id',official_post,'bookId','jungle-safari','coverage',90),false);
+  assert (select count(*)=3 and count(coverage)=0 from public.safari_artworks
+    where owner_id=publisher and id in (post,private_post,blank_post));
+  assert (select coverage=90 from public.safari_artworks where owner_id=publisher and id=official_post);
+  assert (select coverage is null from public.safari_home_feed(publisher,null,null,null,40) where id=official_post);
   perform public.safari_delete_project(publisher,draft,1);
   assert exists(select 1 from public.safari_uploaded_pages where owner_id=publisher and id=upload), 'original lost when draft deleted';
   perform set_config('request.jwt.claim.sub', viewer::text, true);

@@ -63,7 +63,7 @@ begin
   exception when no_data_found then null; end;
   for bad in select value from jsonb_array_elements('[null,false,"100",-1,99.999,101]') loop
     begin
-      perform public.safari_save_artworks_v3(artist,jsonb_build_array(item || jsonb_build_object('coverage',bad)));
+      perform public.safari_save_artworks_v3(artist,jsonb_build_array(item || jsonb_build_object('bookId','jungle-safari','coverage',bad)));
       raise exception 'Invalid coverage accepted.';
     exception when others then
       assert sqlstate = '22023' or sqlerrm = 'Invalid coverage.';
@@ -74,7 +74,7 @@ begin
   perform public.safari_save_artworks_v3(artist,jsonb_build_array(item));
   perform public.safari_update_artwork(artist,post,'{"favorite":true,"finishedAt":14}');
   select * into strict initial from public.safari_artworks where id = post;
-  assert initial.coverage = 44 and initial.post_removed_at is null and initial.post_caption is null and initial.post_tags is null;
+  assert initial.coverage is null and initial.post_removed_at is null and initial.post_caption is null and initial.post_tags is null;
   perform public.safari_react(post,'heart');
 
   perform set_config('request.jwt.claim.sub',other_artist::text,true);
@@ -126,7 +126,7 @@ begin
   select * into strict current_item from public.safari_artworks where id = post;
   assert current_item.post_removed_at is not null and current_item.revision = 6;
   assert (to_jsonb(current_item) - 'revision' - 'post_removed_at') = (to_jsonb(initial) - 'revision' - 'post_removed_at');
-  assert (select coverage = 44 and revision = 1 and post_removed_at is null and art = picture
+  assert (select coverage is null and revision = 1 and post_removed_at is null and art = picture
     from public.safari_artworks where id = draft);
   assert public.safari_artist_progress() @> '{"post":1,"reaction":1,"reactions":{}}';
 end;
