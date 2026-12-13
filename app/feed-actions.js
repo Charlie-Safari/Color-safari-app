@@ -50,7 +50,21 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'feed-share secondary';
-  share.textContent = 'Share';
+  share.textContent = '↗';
+  share.setAttribute('aria-label', 'Share');
+  share.title = 'Share';
+  const drawer = document.createElement('details');
+  drawer.className = 'feed-drawer';
+  const toggle = document.createElement('summary');
+  toggle.setAttribute('aria-label', 'Post actions');
+  const arrow = document.createElement('span');
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = 'V';
+  toggle.append(arrow);
+  const icons = document.createElement('div');
+  icons.className = 'feed-icon-row';
+  icons.append(share);
+  drawer.append(toggle, icons);
   let prepared;
   share.addEventListener('click', async () => {
     if (!current() || share.disabled) return;
@@ -62,10 +76,12 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
       // Some mobile browsers require a fresh tap after a network request.
       if (await shareArtwork(full, status) === 'retry') {
         prepared = full;
-        share.textContent = 'Share now';
+        share.setAttribute('aria-label', 'Share now');
+        share.title = 'Share now';
       } else {
         prepared = undefined;
-        share.textContent = 'Share';
+        share.setAttribute('aria-label', 'Share');
+        share.title = 'Share';
       }
     } catch {
       status.textContent = 'Couldn’t open sharing. Try View artwork to download a copy.';
@@ -73,6 +89,6 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
       share.disabled = false;
     }
   });
-  group.append(strip, share, status);
+  group.append(strip, drawer, status);
   return group;
 }

@@ -79,7 +79,9 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
     const preview = document.createElement('button');
     preview.type = 'button';
     preview.className = 'secondary';
-    preview.textContent = 'View artwork';
+    preview.textContent = '⛶';
+    preview.setAttribute('aria-label', 'View artwork');
+    preview.title = 'View artwork';
     preview.addEventListener('click', async () => {
       const request = ++previewRequest;
       preview.disabled = true;
@@ -113,7 +115,9 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       const download = document.createElement('button');
       download.type = 'button';
       download.className = 'secondary';
-      download.textContent = 'Download page';
+      download.textContent = '⤓';
+      download.setAttribute('aria-label', 'Download page');
+      download.title = 'Download page';
       download.addEventListener('click', async () => {
         download.disabled = true;
         try {
@@ -128,7 +132,7 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
           status.textContent = error.message || 'This page couldn’t download.';
         } finally { download.disabled = false; }
       });
-      actions.querySelector('.feed-share').before(color);
+      actions.querySelector('.feed-icon-row').before(color);
       actions.querySelector('.feed-share').before(download);
     }
     actions.querySelector('.feed-share').before(preview);

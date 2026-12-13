@@ -78,6 +78,10 @@ module.exports = async function checkFeedPreview(page, origin) {
     const eligible = id === 'shared';
     const post = card(id);
     await post.waitFor();
+    assert.equal(await post.locator('.feed-share').isVisible(), false);
+    await post.locator('.feed-drawer summary').click();
+    assert.equal(await post.locator('.feed-icon-row button').count(), eligible ? 3 : 2);
+    if (eligible) assert.ok(await post.locator('.feed-drawer > button.primary').isVisible());
     assert.equal(await post.getByRole('button', { name: '🎨 Color this', exact: true }).isVisible(), eligible);
     await post.getByRole('button', { name: 'View artwork' }).click();
     await frame.waitFor();
@@ -124,6 +128,7 @@ module.exports = async function checkFeedPreview(page, origin) {
   await frame.waitFor({ state: 'hidden' });
   const remix = card(await page.evaluate(() => window.published[0].id));
   await remix.waitFor();
+  await remix.locator('.feed-drawer summary').click();
   assert.match(await remix.innerText(), /Gerry Giraffe Sunset by Harmony 111/);
   assert.match(await remix.innerText(), /Remixed by Reader/);
   assert.match(await remix.innerText(), /DISCO GERRY/);
@@ -134,6 +139,7 @@ module.exports = async function checkFeedPreview(page, origin) {
   assert.match(await frame.locator('#art-original-credit').innerText(), /Remixed by Reader/);
   assert.equal(await frame.getByRole('textbox', {name:'Version title'}).inputValue(), 'DISCO GERRY');
   await page.locator('#studio-post-close').click();
+  await card('own').locator('.feed-drawer summary').click();
   await card('own').getByRole('button', { name: 'View artwork' }).click();
   await color.click();
   await drawing.waitFor();
