@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": { "api/black-light.mjs": { "includeFiles": "server/black-light/**" } },
+  "rewrites": [
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/user-agreement", "destination": "/user-agreement.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -10,7 +10,7 @@ const topics = [
     id: 'general', name: 'General', color: '#f47762', art: 'disco-detective.png',
     entries: [
       ['Make an account', 'Choose Get started. Pick your age group from the five lion buttons. The detective giraffe shows your group and age range. Choose Correct to continue or Change it to try again.'],
-      ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, check the terms and conditions box and tap Let’s go! Opening the agreement is optional.'],
+      ['Pick a name', 'Choose a username and open Username color to see how it will look. Enter your password twice, review the Privacy Policy and User Agreement, then check the box if you agree and tap Let’s go!'],
       ['Try a page first', 'Choose Explore as a guest, open Draw and pick a page. Tap Save progress to log in or create an account while your drawing stays open.'],
       ['Come back on another device', 'Wait for your picture to save. Sign in with your original username and password, then open Profile → Gallery. On a shared device, sign out in Profile settings before you leave.'],
     ],
@@ -118,8 +118,8 @@ const topics = [
   {
     id: 'agreements', name: 'User agreements', color: '#849d4b', art: 'studio-pencil.webp',
     entries: [
-      ['During signup', 'The User agreement link is optional. Check the terms and conditions box and choose Let’s go! to finish signing up. You can leave the link unopened.'],
-      ['What’s available now', 'The public agreement is being prepared. The link shows Coming soon. The checkbox lets you continue through the current signup preview.'],
+      ['During signup', 'Read the Privacy Policy and User Agreement before signing up. Choose a nickname without personal details and check the agreement box only if you agree.'],
+      ['Privacy and family help', 'Open Privacy Policy from the start screen or Profile settings. Parents can email colorsafari@protonmail.com to review, correct or remove a child’s information.'],
       ['Future purchases', 'USD checkout is coming soon. You can use your existing balance for Neon and a month of CS+. Check the cost and confirm before spending.'],
     ],
   },

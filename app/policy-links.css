@@ -1,0 +1,22 @@
+.policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 22px;
+  margin: 10px 0;
+}
+.policy-links a, .policy-note a, #signup-details-form .field-note a,
+#create-preview-note a, #account-tips a {
+  color: #125b45;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+  overflow-wrap: anywhere;
+}
+.policy-links a { display: inline-flex; align-items: center; min-height: 42px; font-size: .94rem; }
+.policy-note { color: #38544b; font-size: .9rem; line-height: 1.5; margin: 8px 0 12px; }
+#home-panel .policy-links { justify-content: flex-start; margin-top: -16px; }
+#signup-agreement-link { font-weight: 700; background: #f2f8ed; border-style: solid; }
+#signup-agreement-link span { font-weight: 500; color: #40584d; }
+#studio-post-actions .policy-note { text-align: left; margin: 6px 0; font-size: .83rem; }
+#account-tips a { overflow-wrap: anywhere; }
