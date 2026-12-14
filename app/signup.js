@@ -206,10 +206,10 @@ export function createSignup({ onSubmit, onBack, onOpen, agreementPreview }) {
   for (const field of [password, confirmPassword]) {
     field.addEventListener('input', () => confirmPassword.setCustomValidity(''));
   }
-  agreementLink.addEventListener('click', event => {
+  // Only the private local review build replaces the public document.
+  if (agreementPreview) agreementLink.addEventListener('click', event => {
     event.preventDefault();
-    if (agreementPreview) agreementPreview.open(isAdultTier(tier) ? 'A' : 'B');
-    else dialog.showModal();
+    agreementPreview.open(isAdultTier(tier) ? 'A' : 'B');
   });
 
   details.addEventListener('submit', event => {

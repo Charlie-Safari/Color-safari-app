@@ -12,6 +12,7 @@ const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
 const types = { '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const appFiles = new Set([
+  'privacy.html', 'user-agreement.html', 'legal.css', 'policy-links.css',
   ...blackLightPages.map(page => page.thumbnail),
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
@@ -52,7 +53,8 @@ http.createServer(async (req, res) => {
   if (pathname.startsWith('/legal-review/')) return serveReview(req, res, pathname);
   if (pathname === '/lab') { res.writeHead(302, { Location: '/lab/' }).end(); return; }
   const isLab = pathname.startsWith('/lab/');
-  const file = isLab ? pathname.slice(5) || 'index.html' : pathname.slice(1) || 'index.html';
+  const policy = pathname === '/privacy' || pathname === '/user-agreement';
+  const file = policy ? pathname.slice(1) + '.html' : isLab ? pathname.slice(5) || 'index.html' : pathname.slice(1) || 'index.html';
   if (!(isLab ? labFiles : appFiles).has(file)) { res.writeHead(404).end('Not found'); return; }
   try {
     let data = !isLab && file === 'app.js' ? appBundle : await readFile(new URL(file, isLab ? labRoot : appRoot));
