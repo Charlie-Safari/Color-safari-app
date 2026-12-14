@@ -85,7 +85,7 @@ function guardWhiteLines(barrier, width, radius, queue) {
   }
 }
 
-function indexRegions({ data, width, height }, boundary, useInkAlpha = false, blackLight = false, inverted = false) {
+function indexRegions({ data, width, height }, boundary, useInkAlpha = false, blackLight = false, colorLines = false) {
   const count = width * height;
   const labels = new Int32Array(count);
   // Higher priority keeps original ink protected where an authored cut overlaps it.
@@ -102,7 +102,7 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false, bl
     const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
     // Use the original linework, never the artist's previous colors. Thinning
     // or bridging it here would break thin strokes or join separate outlines.
-    if (inverted) {
+    if (colorLines) {
       if (255 - luma >= inkThreshold) labels[i] = -1;
       continue;
     }
@@ -110,9 +110,9 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false, bl
     else if (boundary && boundary.data[pixel] < 128) barrier[i] = cut;
   }
   const queue = new Int32Array(count);
-  const guardLines = blackLight && !inverted;
+  const guardLines = blackLight && !colorLines;
   if (guardLines) guardWhiteLines(barrier, width, 4, queue);
-  for (let i = 0; !inverted && i < count; i++) {
+  for (let i = 0; !colorLines && i < count; i++) {
     const x = i % width;
     // A one-pixel break between two ink pixels still belongs to the outline.
     const across = x > 0 && x < width - 1 ? Math.min(barrier[i - 1], barrier[i + 1]) : 0;
@@ -164,7 +164,7 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false, bl
   return { labels, regions };
 }
 
-function createPage(image, boundaryImage, freehand, trackCoverage, blackLight, inverted = false) {
+function createPage(image, boundaryImage, freehand, trackCoverage, blackLight, colorLines = blackLight) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   const fills = createLayer(width, height);
@@ -178,7 +178,7 @@ function createPage(image, boundaryImage, freehand, trackCoverage, blackLight, i
     fills.context.clearRect(0, 0, width, height);
   }
   const page = {
-    image, width, height, fills, freehand, blackLight, inverted, hasBoundary: Boolean(boundaryImage),
+    image, width, height, fills, freehand, blackLight, colorLines, hasBoundary: Boolean(boundaryImage),
     fillStyles: new Map(),
     ink: createLayer(width, height),
     undo: null,
@@ -186,8 +186,8 @@ function createPage(image, boundaryImage, freehand, trackCoverage, blackLight, i
   if (!freehand) {
     fills.context.drawImage(image, 0, 0);
     const original = fills.context.getImageData(0, 0, width, height);
-    Object.assign(page, indexRegions(original, boundary, false, blackLight, inverted));
-    if (inverted) {
+    Object.assign(page, indexRegions(original, boundary, false, blackLight, colorLines));
+    if (colorLines) {
       page.lineMask = createLayer(width, height);
       for (let i = 0; i < page.labels.length; i++) {
         // Keep soft antialiased edges but discard near-black scan noise.
@@ -216,7 +216,9 @@ function regionAtTap(page, point, radius) {
   const y = Math.floor(point.y);
   if (x < 0 || x >= page.width || y < 0 || y >= page.height) return 0;
   const exact = page.labels[y * page.width + x];
-  if (exact > 0 || !radius) return exact;
+  // Black Light has two exclusive targets. A tap on the protected side must
+  // never jump across the edge and fill a neighboring line or space.
+  if (exact > 0 || !radius || page.blackLight) return exact;
 
   // A finger can cover a thin printed outline. Select the closest fillable
   // pixel within a small on-screen tolerance; keep the printed ink intact.
@@ -365,9 +367,9 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (stroke) applyStroke(output);
     }
     output.globalCompositeOperation = 'destination-over';
-    output.fillStyle = target.blackLight && !target.inverted ? '#000' : '#fff';
+    output.fillStyle = target.blackLight && !target.colorLines ? '#000' : '#fff';
     output.fillRect(0, 0, target.width, target.height);
-    if (target.inverted) {
+    if (target.colorLines) {
       // Mask the entire live composition, including eraser previews and glow.
       output.globalCompositeOperation = 'destination-in';
       output.drawImage(target.lineMask.canvas, 0, 0);
@@ -464,7 +466,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   function strokeLayer() {
-    if (!stroke.pattern && stroke.brush !== neon && !page.inverted) return scratch.canvas;
+    if (!stroke.pattern && stroke.brush !== neon && !page.blackLight) return scratch.canvas;
     if (!texturedInk || texturedInk.canvas.width !== page.width || texturedInk.canvas.height !== page.height) {
       texturedInk = createLayer(page.width, page.height);
     }
@@ -496,8 +498,10 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
           context.fillRect(left, top, width, height);
         }
       }
-      if (page.inverted) {
-        context.globalCompositeOperation = 'destination-in';
+      if (page.blackLight) {
+        // Clip the saved strokes as well as the live preview. Both sides use
+        // the same original mask, with opposite allowed pixels.
+        context.globalCompositeOperation = page.colorLines ? 'destination-in' : 'destination-out';
         context.drawImage(page.lineMask.canvas, left, top, width, height, left, top, width, height);
       }
       context.restore();
@@ -536,7 +540,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       page.coverage?.update('ink', page.ink.context.getImageData(left, top, width, height), left, top);
       invalidateInkRegions(page);
       scratch.context.clearRect(left, top, width, height);
-      if (stroke.pattern || stroke.brush === neon || page.inverted) texturedInk.context.clearRect(left, top, width, height);
+      if (stroke.pattern || stroke.brush === neon || page.blackLight) texturedInk.context.clearRect(left, top, width, height);
       if (stroke.hasInterior) innerMask.context.clearRect(left, top, width, height);
     }
     stroke = undefined;
@@ -548,7 +552,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   // the second side only when requested. The draft and page URL stay the same.
   function otherSide(target) {
     if (!target.alternate) {
-      target.alternate = createPage(target.image, null, false, !!target.coverage, true, !target.inverted);
+      target.alternate = createPage(target.image, null, false, !!target.coverage, true, !target.colorLines);
+      target.alternate.lineMask = target.lineMask;
       target.alternate.alternate = target;
       target.alternate.url = target.url;
     }
@@ -564,20 +569,19 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   function drawingLayers(target) {
-    // Drafts have two private PNGs. Keep single-sided originals unchanged.
-    // For two-sided pages put the visible image first in each PNG, with the
-    // other side below it (Inverted) or to its right (regular). Only the
-    // visible side is ever rendered into the gallery, exports and posts.
-    const { width, height, inverted, alternate } = target;
-    if (!alternate || (!inverted && alternate.coverage?.started === false)) {
+    // PNG dimensions identify the painted surface, independent of the switch
+    // name. Old single-size drafts paint spaces. A lines-first draft is tall
+    // even if its second half is blank. A spaces-first pair is wide.
+    const { width, height, colorLines, alternate } = target;
+    if (!colorLines && (!alternate || alternate.coverage?.started === false)) {
       return { ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL() };
     }
-    const dx = inverted ? 0 : width, dy = inverted ? height : 0;
+    const dx = colorLines ? 0 : width, dy = colorLines ? height : 0;
     const sheet = createLayer(width + dx, height + dy);
     function pack(layer) {
       sheet.context.clearRect(0, 0, width + dx, height + dy);
       sheet.context.drawImage(target[layer].canvas, 0, 0);
-      sheet.context.drawImage(alternate[layer].canvas, dx, dy);
+      if (alternate) sheet.context.drawImage(alternate[layer].canvas, dx, dy);
       return sheet.canvas.toDataURL();
     }
     const layers = { ink: pack('ink'), fills: pack('fills') };
@@ -616,7 +620,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         !((dx === 0 && dy === 0) || (dx === width && dy === 0) || (dx === 0 && dy === height))) {
       throw new Error('Unexpected Black Light draft dimensions.');
     }
-    if (page.inverted !== (dy === height)) switchSide();
+    if (page.colorLines !== (dy === height)) switchSide();
     if (page.alternate) clearPage(page.alternate);
     if (!dx && !dy) return;
     const other = otherSide(page);
@@ -654,7 +658,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       return true;
     },
 
-    get inverted() { return !!page?.inverted; },
+    get inverted() { return !!page?.blackLight && !page.colorLines; },
 
     toggleInverted() {
       if (!page?.blackLight || stroke) return false;

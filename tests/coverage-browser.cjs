@@ -13,6 +13,8 @@ const mime = {'.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/h
 const injected = `
 import {createDrawEngine} from './draw-engine.js';
 import {createBookPreview} from './book-preview.js';
+import {createHowTo} from './how-to.js';
+createHowTo();
 import {collections} from './coloring-pages.js';
 window.collections = collections;
 window.makeEngine = (canvas = document.createElement('canvas')) => createDrawEngine(canvas);
@@ -151,13 +153,13 @@ window.preview = createBookPreview({
         .map(v=>v<=1 ? 0 : v>=254 ? 255 : v).join();
       const expect = (ok, message) => { if (!ok) throw Error(message); };
       await glow.loadPage(url,null,false,true,true);
-      glow.fill(point,'#ff0000');
-      const regular = glow.snapshot();
-      expect(pixel(10)==='255,0,0' && pixel(22)==='255,255,255','Normal colors changed '+pixel(10)+' / '+pixel(22));
-      expect(glow.toggleInverted() && pixel(10)==='0,0,0','Spaces must be black');
-      expect(!glow.fill(point,'#00ff00') && glow.fill(line,'#00ff00'),'Wrong inverted target');
-      const both = glow.snapshot();
-      expect(pixel(22)==='0,255,0' && pixel(75)==='255,255,255' && both.coverage===85,'Line isolation/coverage');
+      expect(!glow.inverted && !glow.fill(point,'#ff0000','pen',12),'Normal must reject black taps');
+      expect(glow.fill(line,'#00ff00'),'Normal must color white lines');
+      const linesOnly = glow.snapshot();
+      expect(pixel(10)==='0,0,0' && pixel(22)==='0,255,0' && pixel(75)==='255,255,255' &&
+        linesOnly.coverage===85,'Line isolation/coverage');
+      await glow.restore(linesOnly);
+      expect(!glow.inverted && pixel(22)==='0,255,0' && !glow.hasUnsavedDrawing(url),'Reopen lines only');
       expect(glow.fill({x:75,y:20},'#0000ff') && glow.snapshot().coverage===100,'Hairline is unfillable');
       expect(glow.undo() && glow.coverage().percent===85,'Line undo');
       for (const mode of ['draw','highlight','neon']) {
@@ -170,34 +172,66 @@ window.preview = createBookPreview({
         expect(pixel(50)==='0,0,0' && pixel(22)!=='0,255,0',mode+' leaked or missing');
         glow.undo();
       }
+      expect(glow.toggleInverted() && glow.inverted && !glow.coverage().started,'New Inverted side');
+      expect(!glow.fill(line,'#ff0000','pen',12) && glow.fill(point,'#ff0000'),'Wrong Inverted target');
+      const spacesFirst = glow.snapshot();
+      expect(pixel(10)==='255,0,0' && pixel(22)==='255,255,255','Inverted must protect white lines');
       glow.toggleInverted();
-      const regularBoth = glow.snapshot();
-      expect(pixel(10)==='255,0,0' && glow.canUndo(),'Lost previous edits');
+      const linesFirst = glow.snapshot();
+      expect(pixel(22)==='0,255,0' && pixel(10)==='0,0,0','Lost Normal drawing');
+      glow.toggleInverted();
+      expect(glow.canUndo(),'Lost Inverted undo');
+      for (const mode of ['draw','highlight','neon']) {
+        glow.startStroke({x:10,y:50},'#ff0088','pen',mode);
+        glow.moveStroke({x:90,y:50});
+        await new Promise(requestAnimationFrame);
+        expect(pixel(22)==='255,255,255' && pixel(50)!=='0,0,0',mode+' Inverted preview');
+        glow.endStroke();
+        glow.snapshot();
+        expect(pixel(22)==='255,255,255' && pixel(50)!=='0,0,0',mode+' Inverted stroke');
+        glow.undo();
+      }
       glow.reset();
       await glow.loadPage(url,null,false,true,true);
-      await glow.restore(both);
-      expect(glow.inverted && pixel(22)==='0,255,0' && !glow.hasUnsavedDrawing(url),'Reopen Inverted');
+      await glow.restore(linesFirst);
+      expect(!glow.inverted && pixel(22)==='0,255,0' && !glow.hasUnsavedDrawing(url),'Reopen Normal');
       glow.clear();
       glow.toggleInverted();
       expect(pixel(10)==='255,0,0','Clearing the lines cleared the spaces');
-      await glow.restore(regularBoth);
-      expect(!glow.inverted && pixel(10)==='255,0,0','Reopen normal side');
+      await glow.restore(spacesFirst);
+      expect(glow.inverted && pixel(10)==='255,0,0' && !glow.hasUnsavedDrawing(url),'Reopen Inverted');
       glow.toggleInverted();
       expect(pixel(22)==='0,255,0','Lost second side');
-      await glow.restore(regular);
-      expect(!glow.inverted && pixel(10)==='255,0,0','Original single-sided draft');
+      // Before the switch existed, original-size layers always colored spaces.
+      ctx.clearRect(0,0,100,100);
+      const blankInk = template.toDataURL();
+      ctx.fillStyle = '#f00';
+      ctx.fillRect(0,0,20,100);
+      await glow.restore({ink:blankInk, fills:template.toDataURL()});
+      expect(glow.inverted && pixel(10)==='255,0,0' && pixel(22)==='255,255,255','Original single-sided draft');
       glow.toggleInverted();
-      expect(!glow.coverage().started && pixel(22)==='255,255,255','Stale inverted colors');
+      expect(!glow.coverage().started && pixel(22)==='255,255,255','Stale Normal colors');
       glow.reset();
       window.preview.openOwnedPage({bookId:'black-light-octopus-reef',index:0});
     });
     const inverted = page.getByRole('switch',{name:'Inverted'});
     await inverted.waitFor();
+    const hint = page.locator('#studio-inverted-hint');
+    assert.equal(await inverted.getAttribute('aria-checked'),'false');
+    assert.equal(await hint.innerText(),'Color white lines');
+    await page.locator('#studio-refresh').click();
+    assert.match(await page.locator('#studio-refresh-note').innerText(), /white lines/);
+    await page.locator('#studio-keep-color').click();
     await inverted.click();
     assert.equal(await inverted.getAttribute('aria-checked'),'true');
+    await page.locator('#studio-refresh').click();
+    assert.match(await page.locator('#studio-refresh-note').innerText(), /black areas/);
+    await page.locator('#studio-keep-color').click();
     await page.locator('#studio-fullscreen').click();
     await page.locator('#studio-mini-toggle').click();
+    assert.equal(await hint.innerText(),'Color black areas');
     await inverted.click();
+    assert.equal(await hint.innerText(),'Color white lines');
     assert.equal(await inverted.getAttribute('aria-checked'),'false');
     await page.locator('#studio-fullscreen-exit').click();
     await page.evaluate(() => {
@@ -215,7 +249,48 @@ window.preview = createBookPreview({
         return boxes[0].right <= boxes[1].left && boxes[1].right <= boxes[2].left && boxes[2].right <= innerWidth;
       });
       assert.ok(fits, 'Header overlaps at ' + width);
+      const withinScreen = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const bar = rect('.studio-view-actions');
+        const canvas = rect('.studio-sheet');
+        const post = rect('#studio-share');
+        return bar.left >= 0 && bar.right <= innerWidth && canvas.bottom <= bar.top &&
+          post.bottom <= innerHeight && post.right <= innerWidth;
+      });
+      assert.ok(withinScreen, 'Page controls or save actions clipped at ' + width);
     }
+    // Zoom and tool layout should never change what gets saved or posted.
+    const fit = page.locator('#studio-zoom-fit');
+    await page.locator('.studio-view-actions [data-page-zoom=in]').click();
+    assert.notEqual(await fit.innerText(), '100%');
+    await fit.click();
+    assert.equal(await fit.innerText(), '100%');
+    const palette = page.getByRole('combobox', { name: 'Choose a palette' });
+    assert.equal(await palette.locator('option').count(), 7);
+    for (const id of ['basic', 'colors33', 'keyboard88', 'pastel', 'slab', 'code', 'color-grid']) {
+      await palette.selectOption(id);
+      assert.equal(await page.locator('[data-palette-panel="' + id + '"]').isVisible(), true);
+    }
+    await page.setViewportSize({width:390, height:844});
+    await page.locator('[data-panel-choice=brushes]').click();
+    assert.ok(await page.locator('.studio-brushes').isVisible());
+    assert.ok(await palette.isHidden());
+    await page.locator('#studio-tools-toggle').click();
+    assert.ok(await page.locator('#studio-tool-drawer').isHidden());
+    assert.ok(await page.locator('#studio-save-direct').isVisible());
+    await page.locator('[data-panel-choice=guides]').click();
+    const numbers = page.locator('#studio-guides [data-guide-toggle=numbers]');
+    await numbers.click();
+    assert.ok(await page.locator('#studio-guides .guide-key').isVisible());
+    await numbers.click();
+    await page.locator('[data-panel-choice=palette]').click();
+    await page.setViewportSize({width:1280,height:900});
+    const reference = page.locator('#studio-guides [data-guide-toggle=reference]');
+    await reference.click();
+    await page.locator('.guide-reference').evaluate(el => el.decode());
+    assert.ok(await page.locator('.guide-reference').isVisible());
+    await reference.click();
+    assert.ok(await page.locator('#studio-canvas').isVisible());
     const preview = page.locator('#studio-post-dialog');
     const send = page.locator('#studio-post-send');
     const save = page.locator('#studio-save-draft');
@@ -326,7 +401,8 @@ window.preview = createBookPreview({
           revision: 1, coverage: n === 89 ? 99 : 0, drawing: { ink, fills: canvas.toDataURL() } });
       }, filled);
       await page.locator('#studio-canvas').waitFor();
-      assert.doesNotMatch(await page.locator('#draw-studio').innerText(), /\d+%/);
+      // Zoom is the only percentage shown while coloring. Coverage is private.
+      assert.doesNotMatch((await page.locator('#draw-studio').innerText()).replace(await fit.innerText(), ''), /\d+%/);
       await page.locator('#studio-share').click();
       assert.equal(await warning.isVisible(), false);
       assert.doesNotMatch(await preview.innerText(), /\d+%/);
@@ -346,7 +422,7 @@ window.preview = createBookPreview({
     await checkUploadGallery(page, origin);
     await checkCommunityProfile(page, origin);
     assert.deepEqual(errors, []);
-    console.log('PASS private Posts and Notifications, reactions, subscriber names, animal avatars, upload naming, Gallery filters, framed feed previews, Draw library originals, coverage, all materials, undo, eraser, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
+    console.log('PASS private Posts and Notifications, reactions, subscriber names, animal avatars, upload naming, Gallery filters, framed feed previews, Draw library originals, coverage, all materials, undo, eraser, studio zoom, tool panels, palettes, guides, seven header sizes, blank canvas, autosave, guest draft, official posting threshold and blank canvas sharing.');
   } finally {
     await browser.close();
   }

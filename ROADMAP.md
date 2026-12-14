@@ -35,16 +35,21 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 
 Collection follows and artist progress are active in the Color Safari production database. Check the account recovery migration, email reset delivery and redirects separately before relying on recovery.
 
-## Agreement review — December 9, 2026
+## Privacy and agreement launch checklist — December 13, 2026
 
-Version 0.5 is available for local review only. Use `npm run review:agreements` to read the adult, family and purchase drafts and open the supporting documents. Public signup remains unchanged. The draft reader collects no assent. Final text, the missing notices, the consent flow and any release require separate decisions.
+The [Privacy Policy](https://www.colorsafari.app/privacy) and [User Agreement](https://www.colorsafari.app/user-agreement) are public on colorsafari.app and colorsafari.shop. Color Safari LLC receives requests at colorsafari@protonmail.com. The private December 9 review packet is still available locally via `npm run review:agreements`.
+
+- [ ] Address under-13 access now. The public app recommends guest coloring but still allows child accounts, uploads and posting. Restrict non-exempt collection until direct parent notice and verifiable consent work, including any separate permission required for sharing.
+- [ ] Replace “Undisclosed, contact for details” with the approved business mailing address and phone number in both documents on both sites. Recheck the public family notice and every data-entry link.
+- [ ] Test parent verification, access, correction, withdrawal and deletion. Establish and check retention limits, including inactive accounts, uploads, support messages, logs and backups.
+- [ ] Record the agreement version and time of acceptance separately from parental permission. Review actual data practices and notices before expanding access or enabling checkout.
 
 ## Signup and opening experience
 
-- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), Seeker (18–34), and Safari Guide (35+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the user agreement marked Coming soon.
+- Review signup for Kinder (0–6), Explorer (7–12), Adventurer (13–17), Seeker (18–34), and Safari Guide (35+). Each tier continues to Home with “Your safari adventure awaits” after creating a server account. Keep the private review packet separate from the published notices.
 - Build the consent prompt where later features request under-18 personal information. Review registration limits and username recovery before public launch. Configure custom SMTP before public email signup.
 - Show The disco giraffe from first paint through session verification. A restored session opens Home directly or follows a saved page link. Preserve the pencil/logo intro after fresh email sign-in and the five-second welcome after signup.
-- New accounts start on the shared Home feed with five bottom destinations. Create and Photo Studio appear together in Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → Create previews with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. Public signup has separate work for the user agreement and the child-account model.
+- New accounts start on the shared Home feed with five bottom destinations. Create and Photo Studio appear together in Explore. The preview plays the disco giraffe and shows a fixed retro diner page. Titles save privately under Draw → Create previews with the diner_pages migration. Guest, Kinder and Explorer previews stay in memory for the visit. Tags, uploads, generation and coloring versions remain deferred. See the privacy and agreement checklist above for the remaining child-account and consent work.
 
 Later work includes favorite artists, consent-based email requests, full books and personalized paperback orders. The first one-book milestone remains unchanged.
 

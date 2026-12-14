@@ -1,14 +1,15 @@
 import { usernameColors } from './username-color.js';
 import { createMixingSlab } from './mixing-slab.js';
+import { connectSpectrum } from './spectrum.js';
 
 const paletteTypes = [
-  ['color-grid', 'Color grid', '▦'],
-  ['basic', 'Basic', '🎨'],
-  ['colors33', '33 colors', '🖍️'],
-  ['keyboard88', '88 Color keyboard', '🎹'],
-  ['pastel', 'Pastel shades', ''],
-  ['slab', 'Slab', '🪨'],
-  ['code', 'Code', '#️⃣'],
+  ['color-grid', 'Color grid'],
+  ['basic', 'Basic paints'],
+  ['colors33', '33 colors'],
+  ['keyboard88', '88-key piano'],
+  ['pastel', 'Oil pastels'],
+  ['slab', 'Mixing slab'],
+  ['code', 'Hex color'],
 ];
 
 const basicColors = [
@@ -159,18 +160,31 @@ function buildPiano(panel) {
 
 export function createStudioPalettes(root, { onColor }) {
   root.innerHTML = `
-    <div class="palette-shortcuts" role="group" aria-label="Palette types"></div>
+    <div class="studio-palette-heading">
+      <h3>Palette</h3>
+      <label class="studio-palette-choice">
+        <select aria-label="Choose a palette"></select><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+    </div>
+    <div class="studio-color-controls">
+      <button type="button" class="studio-color-edit" title="Edit hex color">
+        <span class="studio-current-color" data-current-color aria-hidden="true"></span>
+        <span class="studio-color-value"><b></b><span></span></span>
+      </button>
+      <button type="button" class="studio-wand" data-color-wand aria-label="Pick a color from the page" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5l5 5M11 4l9 9M4 20l1-4L14 7l3 3-9 9-4 1ZM15 6l3-3a2.1 2.1 0 0 1 3 3l-3 3"/></svg><span>Pick color</span>
+      </button>
+    </div>
     <div class="palette-panels"></div>`;
-  const shortcuts = root.querySelector('.palette-shortcuts');
+  const selector = root.querySelector('select');
+  const edit = root.querySelector('.studio-color-edit');
+  const colorName = edit.querySelector('b');
+  const hexValue = edit.querySelector('.studio-color-value > span');
   const panels = root.querySelector('.palette-panels');
   const views = new Map();
-  for (const [id, name, emoji] of paletteTypes) {
-    const shortcut = button(name, 'palette-shortcut');
-    shortcut.dataset.paletteType = id;
-    if (id === 'pastel') shortcut.innerHTML = '<span class="pastels-icon" aria-hidden="true"><i></i><i></i><i></i></span>';
-    else shortcut.textContent = emoji;
-    shortcut.addEventListener('click', () => show(id));
-    shortcuts.append(shortcut);
+  selector.addEventListener('change', () => show(selector.value));
+  for (const [id, name] of paletteTypes) {
+    selector.add(new Option(name, id));
     const panel = document.createElement('div');
     panel.dataset.palettePanel = id;
     panel.setAttribute('role', 'group');
@@ -182,6 +196,11 @@ export function createStudioPalettes(root, { onColor }) {
   const gridColors = ['Light ', '', 'Dark '].flatMap((shade, row) =>
     usernameColors.map(([name, ...colors]) => [shade ? shade + name.toLowerCase() : name, colors[row]]));
   swatchGroup(views.get('color-grid'), gridColors, 'palette-color-grid', 'Color grid');
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.setAttribute('aria-label', 'Color spectrum');
+  views.get('color-grid').append(slider);
+  const syncSpectrum = connectSpectrum(slider, choose);
   swatchGroup(views.get('basic'), basicColors, 'studio-palette-board', 'Paint colors');
   swatchGroup(views.get('colors33'), spectrum33, 'palette-spectrum33', '33 color swatches');
   buildPiano(views.get('keyboard88'));
@@ -190,10 +209,7 @@ export function createStudioPalettes(root, { onColor }) {
   const code = views.get('code');
   code.innerHTML = `
     <form class="palette-code-form" novalidate>
-      <div class="palette-code-heading">
-        <label for="studio-hex-color">Hex color</label>
-        <span class="palette-current" aria-label="Current color"><i aria-hidden="true"></i><output></output></span>
-      </div>
+      <label for="studio-hex-color">Hex color</label>
       <div class="palette-code-entry">
         <input id="studio-hex-color" name="hex" type="text" placeholder="#12BFA0" maxlength="12"
           autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="studio-hex-status">
@@ -201,9 +217,12 @@ export function createStudioPalettes(root, { onColor }) {
       </div>
       <p id="studio-hex-status" role="status"></p>
     </form>`;
-  const colorChip = code.querySelector('.palette-current');
-  const output = colorChip.querySelector('output');
   const input = code.querySelector('input');
+  edit.addEventListener('click', () => {
+    show('code');
+    input.focus();
+    input.select();
+  });
   const status = code.querySelector('[role="status"]');
   code.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
@@ -236,13 +255,16 @@ export function createStudioPalettes(root, { onColor }) {
   function show(id) {
     root.dataset.activePalette = id;
     for (const [type, panel] of views) panel.hidden = type !== id;
-    for (const node of shortcuts.children) node.setAttribute('aria-pressed', String(node.dataset.paletteType === id));
+    selector.value = id;
   }
   function setColor(hex) {
     const normalized = normalizeHex(hex);
     if (!normalized) return;
-    output.value = normalized.toUpperCase();
-    colorChip.style.setProperty('--paint', normalized);
+    const label = swatchesByColor.get(normalized)?.[0]?.title;
+    colorName.textContent = label?.split(',')[0] || 'Custom color';
+    hexValue.textContent = normalized.toUpperCase();
+    edit.setAttribute('aria-label', 'Edit color, ' + colorName.textContent + ' ' + hexValue.textContent);
+    syncSpectrum(normalized);
     input.value = normalized;
     input.removeAttribute('aria-invalid');
     status.textContent = '';

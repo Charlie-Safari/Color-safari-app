@@ -36,7 +36,7 @@ const topics = [
       ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month, one text-to-page and one photo-to-page creation per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. Extra generations will cost ${rates.extraCreation} tokens each. Greeting cards will cost ${rates.greetingCard} tokens each. These creative benefits and USD checkout are coming soon.`],
       ['Shop for supplies', 'In Exchange, tap a palette, brush or medium marked Coming soon. You can preview it for free and unlock it with coins once it launches.'],
       ['Black Light', 'From age 13, open Explore → Black Light. Rent a page for one month for 1 token or own it for life for 1 Royal Coin. Both include coloring and PDF downloads. Find active rentals and purchases in Draw. Purchases also appear in Owned Pages. Rentals never renew automatically. Keep any PDFs you download. Neon is optional and sold separately in Exchange.'],
-      ['Inverted', 'On a Black Light page, switch Inverted on to color the white lines while the paper stays black. Fill colors a whole connected line. Use Draw to color smaller sections. Switch off to color the black spaces again. Each version keeps its own colors. Saving keeps both versions, and posting shows the one you see.'],
+      ['Inverted', 'Black Light pages start in Normal mode. Color the white lines while the black areas stay black. Fill colors a whole connected line. Use Draw for smaller sections. Switch Inverted on to color the black areas while the lines stay white. Each version keeps its own colors. Saving keeps both versions, and posting shows the one you see.'],
     ],
   },
   {
@@ -66,10 +66,11 @@ const topics = [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
       ['Color This', 'On another artist’s shared outline, tap 🎨 Color this on the Home post or in the framed preview to save the uncolored page here. In Draw → Color This, tap the saved page to start coloring, or tap − to remove it. On your own shared post, the button opens your original.'],
       ['Upload your page', 'Below Blank Canvas, tap Upload your page. Preview the outline, give it a permanent title, and tap Save to My Pages to start coloring. My Pages keeps the untouched outline so you can start a fresh version anytime.'],
-      ['Try a new texture', 'On a small screen, open Tools. Use Palette for your color and Brushes for your medium. Tap a closed shape in Fill, trace a line in Draw or layer a lighter color with Highlight.'],
+      ['Pick a color', 'Open the palette menu to choose a color grid, paints, piano keys, pastels, mixing slab or hex code. Tap the current color to edit its code. To match part of your picture, choose the eyedropper and tap the page.'],
+      ['Try a new texture', 'Choose a brush, then a coloring mode. Fill colors a closed shape, Draw follows your stroke and Highlight adds a lighter layer. On a phone, switch between Palette and Brushes. Tap the down arrow to make more room for your picture.'],
       ['Draw with Neon', 'Choose a color, select Neon beside Highlight, then draw a glowing line. In full screen, open the small tools menu and tap the lightning bolt.'],
-      ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. With a mouse, use + or − to zoom and hold Space while dragging to move. In full screen, use the up arrow to change tools.'],
-      ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. Reference and Color by number are optional guides on supported pages.'],
+      ['Get a closer look', 'Pinch with two fingers to zoom and slide them together to move the page. Use + or − below the page to zoom. Tap the percentage to fit the whole page again. With a mouse, hold Space and drag to move. In full screen, use the up arrow to change tools.'],
+      ['Aim for 100%', 'Color every open space. To keep an area white, select white and color it in. Untouched paper stays uncounted. On pages with Guides, turn on Reference to see a finished example or Color by number to follow a color key.'],
       ['Fix a mark', 'The curved arrow undoes one edit. Choose Eraser and Draw to erase a stroke, or Highlight to soften it. Clean page asks before clearing the whole picture.'],
       ['Save or share', 'Choose Save progress and wait for confirmation. To add a title or tags, choose Post to Home feed. You can print, download or email a copy from the preview. If an official page needs more color, the posting preview will tell you. Uploaded pages and blank-canvas drawings can be posted at any stage.'],
     ],
@@ -241,7 +242,10 @@ export function createHowTo() {
     return details ? 'agreements' : 'general';
   }));
   document.getElementById('artist-settings').append(shortcut('settings'));
-  document.querySelector('.studio-zoom-buttons').before(shortcut('draw'));
+  const drawHelp = shortcut('draw');
+  drawHelp.setAttribute('aria-label', 'How To');
+  drawHelp.title = 'How To';
+  document.querySelector('.studio-header-actions').prepend(drawHelp);
 
   return { reset() { if (guide.open) guide.close(); } };
 }

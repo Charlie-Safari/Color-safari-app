@@ -19,6 +19,7 @@ export function createPageZoom(viewport, { canZoom, cancelInput }) {
   const studio = viewport.closest('dialog');
   const page = viewport.querySelector('.guide-canvas-wrap');
   const buttons = studio.querySelectorAll('[data-page-zoom]');
+  const fit = studio.querySelector('#studio-zoom-fit');
   const touches = new Map();
   const maxScale = 6;
   let scale = 1;
@@ -33,6 +34,12 @@ export function createPageZoom(viewport, { canZoom, cancelInput }) {
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
   function updateControls() {
+    const percentage = Math.round(scale * 100) + '%';
+    if (fit.textContent !== percentage) {
+      fit.textContent = percentage;
+      fit.setAttribute('aria-label', 'Zoom ' + percentage + '. Fit page');
+    }
+    fit.disabled = !canZoom() || scale === 1;
     for (const button of buttons) {
       const atLimit = button.dataset.pageZoom === 'in' ? scale >= maxScale : scale <= 1;
       button.disabled = !canZoom() || atLimit;
@@ -54,6 +61,10 @@ export function createPageZoom(viewport, { canZoom, cancelInput }) {
   function zoomAt(factor, cx, cy) {
     place(scale * factor, (cx - x) / scale, (cy - y) / scale, cx, cy);
   }
+
+  fit.addEventListener('click', () => {
+    if (canZoom() && !touches.size && pen === undefined && !drag) place(1, 0, 0, 0, 0);
+  });
 
   for (const button of buttons) {
     button.addEventListener('click', () => {

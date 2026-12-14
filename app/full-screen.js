@@ -24,6 +24,7 @@ function connectTools(studio, option, onTool) {
       mini.append(image);
     } else {
       mini.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">' + modeIcons[value] + '</svg>';
+      button.prepend(mini.firstElementChild.cloneNode(true));
     }
     group.append(mini);
     return { button, mini, value };

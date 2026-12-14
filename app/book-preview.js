@@ -145,6 +145,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     for (const button of studio.querySelectorAll('[data-color-wand]')) {
       button.setAttribute('aria-pressed', String(active));
       button.title = active ? 'Cancel color picker' : 'Pick a color from the page';
+      const label = button.querySelector('span');
+      if (label) label.textContent = active ? 'Cancel pick' : 'Pick color';
       button.setAttribute('aria-label', button.title);
     }
   }
@@ -164,7 +166,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     inverted.disabled = share.disabled;
     if (inverted.getAttribute('aria-checked') !== String(engine.inverted)) {
       inverted.setAttribute('aria-checked', String(engine.inverted));
-      invertedHint.textContent = engine.inverted ? 'Color white lines' : 'Color black areas';
+      invertedHint.textContent = engine.inverted ? 'Color black areas' : 'Color white lines';
     }
     directSave.disabled = share.disabled || autosaving;
     share.hidden = Boolean(session?.privateTrace);
@@ -235,22 +237,28 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function showTitle(title) {
-    if (heading.getAttribute('aria-label') === title) return;
-    // Use the same illustrated lettering as the original book heading.
-    heading.setAttribute('aria-label', title);
-    heading.replaceChildren();
-    for (const word of title.split(' ')) {
-      const span = document.createElement('span');
-      span.setAttribute('aria-hidden', 'true');
-      for (const letter of word) {
-        const glyph = document.createElement('i');
-        glyph.textContent = letter;
-        span.append(glyph);
-      }
-      if (heading.childNodes.length) heading.append(' ');
-      heading.append(span);
-    }
+    heading.textContent = heading.title = title;
   }
+
+  const toolPanels = tools.querySelectorAll('[data-panel-choice]');
+  function showToolPanel(name, expanded = true) {
+    tools.dataset.panel = name;
+    for (const tab of toolPanels) {
+      tab.setAttribute('aria-pressed', String(expanded && tab.dataset.panelChoice === name));
+    }
+    toolsToggle.setAttribute('aria-expanded', String(expanded));
+    toolsToggle.setAttribute('aria-label', expanded ? 'Hide tools' : 'Show tools');
+    get('studio-tool-drawer').scrollTop = 0;
+  }
+  for (const tab of toolPanels) {
+    tab.addEventListener('click', () => showToolPanel(tab.dataset.panelChoice));
+  }
+
+  // The short landscape rail has tabs, but no separate collapse button.
+  const landscapeTools = matchMedia('(min-width: 546px) and (max-height: 600px) and (orientation: landscape)');
+  landscapeTools.addEventListener('change', event => {
+    if (event.matches && studio.open) showToolPanel(tools.dataset.panel);
+  });
 
   async function showPage(target, draft) {
     setColorPicking(false);
@@ -262,8 +270,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const page = book.rental ? book.pages[index] : ownedPages(book)[index];
     if (page) session.page = index;
     showTitle(book.kind === 'book' ? book.title : book.pages[0].title);
-    paper.classList.toggle('black-light-paper', Boolean(book.rental));
-    studio.querySelector('.studio-pages').hidden = Boolean(book.rental);
+    studio.querySelector('.studio-pages').hidden = book.kind === 'canvas' || Boolean(book.rental);
     inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';
     ready = false;
@@ -273,6 +280,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     tools.hidden = !page;
     locked.hidden = Boolean(page);
     guides.setPage(null);
+    if (tools.dataset.panel === 'guides') showToolPanel('palette');
     canvas.hidden = true;
     if (retry) retry.hidden = true;
     updateControls();
@@ -787,13 +795,11 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   exitSave.addEventListener('click', () => { void submit('draft', 'exit'); });
   exitWipe.addEventListener('click', finishSession);
   toolsToggle.addEventListener('click', () => {
-    toolsToggle.setAttribute('aria-expanded', String(toolsToggle.getAttribute('aria-expanded') !== 'true'));
+    showToolPanel(tools.dataset.panel, toolsToggle.getAttribute('aria-expanded') !== 'true');
   });
   studio.addEventListener('close', () => {
     setColorPicking(false);
-    toolsToggle.setAttribute('aria-expanded', 'true');
-    get('studio-palette-section').open = true;
-    get('studio-brush-section').open = true;
+    showToolPanel('palette');
   });
   directSave.addEventListener('click', () => { void submit('draft', 'studio'); });
   previous.addEventListener('click', () => { if (index > 0) void showPage(index - 1); });
@@ -813,7 +819,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const defaultWashNote = washNote.textContent;
   refresh.addEventListener('click', () => {
     washNote.textContent = inverted.hidden ? defaultWashNote :
-      'This clears only the ' + (engine.inverted ? 'white lines' : 'black areas') + '. Your other version stays safe.';
+      'This clears only the ' + (engine.inverted ? 'black areas' : 'white lines') + '. Your other version stays safe.';
     refreshDialog.showModal();
   });
   get('studio-keep-color').addEventListener('click', () => refreshDialog.close());

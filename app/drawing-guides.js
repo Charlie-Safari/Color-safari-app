@@ -11,6 +11,7 @@ function makeButton(text, className) {
 
 export function createDrawingGuides(studio, { onColor, finishStroke }) {
   const rail = studio.querySelector('#studio-guides');
+  const guideTab = studio.querySelector('[data-panel-choice="guides"]');
   const mini = studio.querySelector('#studio-mini-guides');
   const canvas = studio.querySelector('#studio-canvas');
   const wrap = canvas.parentElement;
@@ -264,7 +265,7 @@ export function createDrawingGuides(studio, { onColor, finishStroke }) {
   }
 
   function updateControls() {
-    rail.hidden = mini.hidden = !page;
+    rail.hidden = mini.hidden = guideTab.hidden = !page;
     for (const toggle of controls) {
       const checked = toggle.dataset.guideToggle === 'reference' ? useReference : useNumbers;
       toggle.setAttribute('aria-checked', String(checked));

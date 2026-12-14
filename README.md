@@ -12,14 +12,16 @@ Development proceeds in small steps. See `AGENTS.md`, `PROJECT_BRIEF.md`, and `R
 
 `npm run check` checks JavaScript syntax. `npm run build` writes the static app to `dist/`. Vercel serves the built app and the signup and account functions in `api/`. Browser sign-in and signup require localhost or HTTPS.
 
-## Local agreement review
+## Public notices and local agreement review
+
+The app and book site publish the [Privacy Policy](https://www.colorsafari.app/privacy) and [User Agreement](https://www.colorsafari.app/user-agreement). Keep the app’s `app/privacy.html`, `app/user-agreement.html` and `app/legal.css` in sync with the corresponding files in the book site root. See the launch checklist in `ROADMAP.md`.
 
 Run `npm run review:agreements` on this Mac and open [the review page](http://127.0.0.1:5185/legal-review/). The review server binds only to this computer and disables account APIs. The page has the three December 9 draft agreements, individual downloads, and private links to the source packet, research memorandum and implementation matrix. [Preview the signup screens](http://127.0.0.1:5185/) to see how age selects A or B.
 
 - A is the grown-ups’ agreement. B includes the parent terms and a shortcut to the kid-sized summary. C covers membership and purchases. The example checkboxes in the text cannot record consent.
 - In normal development, localhost also shows the drafts when the review files are present. Signed-in artists can open the reader from Profile settings. Adult accounts can preview C from the purchase placeholder. The regular development server still uses its configured account backend.
-- The versioned text and PDFs live only in `legal-review/v0.5/` on LaCie. Git and Vercel ignore that folder. The public build contains no draft documents and retains the original signup placeholder. A fresh clone needs the private review folder copied separately to preview the drafts.
-- Publication, a Privacy Notice, Direct Notice to Parents, verified parental permission, acceptance records and checkout remain separate work. The review page is not a compliance sign-off.
+- The versioned text and PDFs live only in `legal-review/v0.5/` on LaCie. Git and Vercel ignore that folder. The public signup link opens the published agreement in a new tab. A fresh clone needs the private review folder copied separately to preview the drafts.
+- Direct notice to parents, verified parental permission, versioned acceptance records and checkout remain separate work. The review page is not a compliance sign-off.
 
 ## Cross-device accounts and saves
 
@@ -37,7 +39,7 @@ For older browser-only username accounts, open the original browser and site and
 
 Supabase manages passwords and remembers the session in each browser. Sign out in Profile settings when using a shared device.
 
-The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), Seeker (18–34), and Safari Guide (35+). Signup collects only the tier. Existing Seeker accounts keep their recorded tier because their original choice was 18+. The **User agreement** link shows **Coming soon** and the checkbox acknowledges that screen.
+The tiers are Kinder (0–6), Explorer (7–12), Adventurer (13–17), Seeker (18–34), and Safari Guide (35+). Signup collects only the tier. Existing Seeker accounts keep their recorded tier because their original choice was 18+. Signup links to the **Privacy Policy** and **User Agreement**. The agreement checkbox does not verify a parent or record a versioned acceptance.
 
 Existing Color Safari Supabase users can select **Use email instead**. A verified email login plays the skippable pencil intro, and a restored session opens Home directly. Apple and Google remain preview options.
 
@@ -48,7 +50,7 @@ Apply `202612090001_account_recovery.sql` and then `202612090002_collection_foll
 - **Username accounts** can use **Profile → Settings → Create recovery code** while signed in. Keep the code and original username somewhere private. The server stores only a digest. Use **Forgot password?** with that username and code. Password changes invalidate the code, and creating a new code replaces the previous one. A failed reset can reserve the code for up to two minutes. Without a previously created code there is no self-service reset for a forgotten username-account password.
 - **Existing email accounts** can choose **Use email instead → Forgot password?**. Open the link in the same browser that requested it. Check that Supabase Auth allows the app’s exact origin with a trailing slash as a redirect and verify email delivery on the intended domain before launch.
 - **Change password**, **Create recovery code** and **Delete account** all require a signed-in account and the current password. Deletion also requires explicit confirmation. Deleting the Auth user removes their online artwork, preferences, trading cards, recovery code and collection follows. Copies exported or kept in an earlier browser archive remain on that device.
-- **Help & contact** includes drawing, saving and account tips. Contact is marked **Coming soon**.
+- **Help & contact** includes drawing, saving and account tips. Contact directs support and privacy requests to colorsafari@protonmail.com.
 
 Implement age-appropriate consent before features collect personal information from children.
 
@@ -90,13 +92,17 @@ In `app/book-numbering.js`, `numberBookPages` keeps sheets in print order. Mark 
 
 ## Drawing studio
 
-The studio logo returns to Home. Select a project in Draw to resume it. Palette opens on the spectrum slider. Its icons also offer Basic, 33 colors, the 88-key color piano, Pastel shades as unwrapped oil pastel sticks, the mixing Slab, and Code. Code displays the current hex value and color chip. Palette and Brushes each fold closed. The Undo arrow sits above Palette and Clean page sits below Brushes. Basic includes black and white. Select Pencil, Paint, Water Color, Pen, or Crayon, and switch between Fill, Draw, and Highlight. **Neon** draws a glowing line in the selected color in both regular and full-screen views. Unlock it from the studio or **Exchange → Brush packs**. In Fill mode, Eraser clears the tapped region’s fill. In Draw mode, it clears the color under your fingertip. In Highlight mode, each pass lifts 45% of the remaining opacity from the fill and freehand layers. **Clean page** clears the color from the current page after confirmation.
+The studio logo returns to Home. Select a project in Draw to resume it. On a phone, tap **Palette**, **Brushes** or **Guides** (where available) to switch tools. In portrait, tap the down arrow to hide them and any tab to reopen them. **Save progress** and **Post to Home feed** stay available while tools scroll.
 
-Pencil builds fine, crossed hatch marks. Paint leaves broad washes and visible bristles, Water Color builds translucent washes, Pen lays down even ink, and Crayon leaves patches of exposed paper between wax marks. Each medium carries its texture into Fill, Draw, and Highlight.
+**Palette** starts with a color grid and spectrum slider. The menu also offers Basic paints (including black and white), 33 colors, the 88-key piano, Oil pastels, Mixing slab and Hex color. Tap the current color to edit its hex code or use **Pick color** to sample the artwork.
 
-The full-screen button above the artwork’s top-right corner expands the current coloring page. The spectrum slider changes the drawing color. Open the circular-arrow menu and choose **Palettes** for all seven palettes, including the mixing slab and hex entry. Your selected palette, color, and mixed pigments carry between views.
+Under **Brushes**, select Pencil, Paint, Watercolor, Pen, or Crayon, and switch between Fill, Draw, and Highlight. **Neon** draws a glowing line in the selected color in both regular and full-screen views. Unlock it from the studio or **Exchange → Brush packs**. In Fill mode, Eraser clears the tapped region’s fill. In Draw mode, it clears the color under your fingertip. In Highlight mode, each pass lifts 45% of the remaining opacity from the fill and freehand layers. **Clean page** clears the color from the current page after confirmation.
 
-On either Jungle Safari page, switch **Reference** on to see the full-color example directly on the page. Switch it off to resume your own coloring. **Color by number** shows matching numbers on the page and the palette. Select a numbered color to paint with the current medium. For a small shape, use **Pick number** and tap it to select its suggested color before painting. Both guides start off and can be switched independently. They stay out of saved and posted artwork.
+Pencil builds fine, crossed hatch marks. Paint leaves broad washes and visible bristles, Watercolor builds translucent washes, Pen lays down even ink, and Crayon leaves patches of exposed paper between wax marks. Each medium carries its texture into Fill, Draw, and Highlight.
+
+The toolbar below the artwork holds Undo, zoom, Full screen and Clean page. Tap the zoom percentage to fit the whole page. In full screen, use the spectrum slider to change color. Open the tools menu with the up arrow and choose **Palettes** for all seven palettes, including the mixing slab and hex entry. Your selected palette, color, and mixed pigments carry between views.
+
+In **Guides** on either Jungle Safari sample page, switch **Reference** on to see the full-color example directly on the page. Switch it off to resume your own coloring. **Color by number** shows matching numbers on the page and the palette. Select a numbered color to paint with the current medium. For a small shape, use **Pick number** and tap it to select its suggested color before painting. Both guides start off and can be switched independently. They stay out of saved and posted artwork.
 
 Use the page arrows to move between the two editable pages. The next page opens a blurred placeholder with **Unlock full book** and **Back to page 2**. Unlock shows **Coming soon**. Keep unpublished and paid source files outside the public build.
 
@@ -195,9 +201,9 @@ The first wallet read or entry in a new UTC month records a single expiration de
 
 Explore → Black Light lists ten independent pages for Adventurer, Seeker and Safari Guide. Psychedelic Octopus Reef appears first. Rent any page for one regular token for one month from redemption, with no automatic renewal, or buy it for life for one Royal Coin. Buying during a rental leaves the original token charge intact. Draw lists both kinds of access. Owned Pages includes lifetime purchases. Reopening a draft and downloading the original PDF require active access. Saved art and downloaded files are retained. Neon is optional and sold separately.
 
-The Black Light studio starts with Inverted off. Turn it on in the header or full-screen tools to color the white linework on black paper. Fill follows connected lines. Draw, Highlight and Neon paint smaller sections. Undo, wash and coverage apply to the visible version. A draft keeps both versions and reopens the last saved view. The gallery, posts and artwork exports show that view. The original PDF stays unchanged.
+New Black Light pages open in **Normal** mode with Inverted off. Color the white lines while the black areas stay black. Turn on **Inverted** in the header or full-screen tools to color the black areas while the white lines stay white. Fill follows connected lines. Draw, Highlight and Neon paint smaller sections. Undo, wash and coverage apply to the visible version. A draft keeps both versions and reopens the last saved view. The gallery, posts and artwork exports show that view. The original PDF stays unchanged.
 
-The two existing draft PNGs each store one layer. A single normal version uses the original dimensions. When both versions are stored, the selected version is at the origin, with the alternate version to the right for a regular view or underneath for an inverted view. The studio reads both at the original page dimensions. No schema change is needed.
+The two existing draft PNGs each store one layer. The dimensions identify the visible artwork so older drawings reopen on the same surface. Original-size drafts color black spaces (now Inverted). Wide drafts store the spaces on the left and the lines on the right. Tall drafts store the lines on top (now Normal) and the spaces below, even if blank. The studio reads both at the original page dimensions. No schema change is needed.
 
 On a fresh database, apply `supabase/migrations/202612130001_black_light.sql` after the December 12 migrations, then `202612130002_black_light_ownership.sql`. Apply only the second migration if rentals are already installed. Lifetime receipts use the PostgreSQL timestamp `infinity`. A unique index limits purchases to one per artist and page. Test `supabase/tests/black_light.sql` only on a disposable database. Deploy the API, server files, Vercel configuration and app together. Only the small WebP previews go in the static site. Keep the repository and `server/black-light/` originals private. The function uses the project's existing Supabase URL and publishable key, passing the signed-in artist's authorization to the RPCs. Check an eligible test account, insufficient balance, duplicate requests and expired access before public launch.
 

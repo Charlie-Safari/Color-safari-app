@@ -39,12 +39,6 @@
   bottom: 0;
   box-shadow: 0 2px 5px #26473920;
 }
-.studio-view-actions .how-to-link {
-  min-height: 38px;
-  border-radius: 12px;
-  padding: 5px 10px;
-  font-size: .82rem;
-}
 
 html:has(#how-to[open]) { overflow: hidden; }
 #how-to {
