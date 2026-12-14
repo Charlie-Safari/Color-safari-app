@@ -103,7 +103,7 @@ export function createCloudArtwork(client) {
       method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token },
     });
     if (!response.ok) throw new Error('Black Light unavailable.', { cause: response.status });
-    if (action === 'unlock') return response.json();
+    if (action === 'unlock' || action === 'own') return response.json();
     const blob = await response.blob();
     if (action === 'pdf') return blob;
     return new Promise((resolve, reject) => {

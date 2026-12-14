@@ -21,7 +21,12 @@ export const blackLightPages = [
   { id: 'prism-overdrive', title: 'Prism Overdrive', level: 'Most Difficult', width: 1103, height: 1426,
     description: 'A ribbon racetrack winds through stars, crystals and a hexagonal portal.' },
 ].map(page => ({
-  ...page, slug: 'black-light-' + page.id, tokenCost: 1, blackLight: true,
+  ...page, slug: 'black-light-' + page.id, tokenCost: 1, royalCost: 1, blackLight: true,
   thumbnail: 'assets/black-light/' + page.id + '.webp',
   tags: ['Black Light', page.title, 'Psychedelic', page.level],
 }));
+
+// PostgreSQL serializes a non-expiring timestamp as the string "infinity".
+export const ownedForLife = expiry => expiry === 'infinity';
+export const hasBlackLightAccess = expiry => ownedForLife(expiry) ||
+  (typeof expiry === 'string' && Date.parse(expiry) > Date.now());

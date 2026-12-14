@@ -1,4 +1,4 @@
-import { blackLightPages } from './black-light-pages.mjs';
+import { blackLightPages, hasBlackLightAccess, ownedForLife } from './black-light-pages.mjs';
 
 const get = id => document.getElementById(id);
 
@@ -11,6 +11,7 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   const shelf = get('black-light-shelf');
   const catalog = get('black-light-pages');
   const notice = get('black-light-notice');
+  const library = get('showcase-pages-list');
   let revision = 0, access = {}, selected, available = false, eligible = false;
 
   function button(label, action) {
@@ -43,10 +44,18 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
     } finally { control.disabled = false; }
   }
 
-  function ask(page) {
-    selected = page;
+  function ask(page, action) {
+    selected = { page, action };
+    const own = action === 'own';
+    const renting = hasBlackLightAccess(access[page.id]);
     get('black-light-choice').textContent = page.title;
     get('black-light-preview').src = page.thumbnail;
+    get('black-light-terms').textContent = own
+      ? 'Spend 1 Royal Coin to own this page for life on this account? Color and download it anytime.' +
+        (renting ? ' Your rental token won’t be refunded.' : '') + ' Neon is sold separately.'
+      : 'Spend 1 token to rent this page for one month from today? It won’t renew automatically. Neon is sold separately.';
+    approve.textContent = own ? 'Spend 1 Royal Coin' : 'Spend 1 token';
+    approve.classList.toggle('royal', own);
     message.textContent = '';
     cancel.disabled = approve.disabled = false;
     confirm.showModal();
@@ -54,23 +63,28 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
 
   approve.addEventListener('click', async () => {
     if (!selected || approve.disabled) return;
-    const owner = getOwner(), request = revision, page = selected;
+    const owner = getOwner(), request = revision, { page, action } = selected;
     cancel.disabled = approve.disabled = true;
     message.textContent = 'Checking your wallet…';
     try {
-      const result = await cloud.blackLightFile(owner, page.id, 'unlock');
+      const result = await cloud.blackLightFile(owner, page.id, action);
       if (request !== revision || owner !== getOwner()) return;
       if (result.status === 'insufficient') {
-        message.textContent = 'You need 1 token. Visit Profile → Exchange to check your balance.';
+        message.textContent = 'You need ' + (action === 'own' ? '1 Royal Coin' : '1 token') +
+          '. Visit Profile → Exchange to check your balance.';
         return;
       }
-      if (!['active', 'unlocked'].includes(result.status) || !Number.isFinite(Date.parse(result.ends_at))) {
+      const lifetime = ownedForLife(result.ends_at);
+      const valid = action === 'own' ? lifetime && ['purchased', 'owned'].includes(result.status)
+        : result.status === 'active' || (result.status === 'unlocked' && !lifetime);
+      if (!valid || !hasBlackLightAccess(result.ends_at)) {
         throw new Error('Invalid unlock response.');
       }
       access[page.id] = result.ends_at;
       confirm.close();
       render();
-      notice.textContent = page.title + (result.status === 'active' ? ' was already unlocked.' : ' is unlocked for one month.');
+      notice.textContent = page.title + (lifetime ? ' is yours for life.' :
+        result.status === 'active' ? ' was already unlocked.' : ' is unlocked for one month.');
       void exchange.refresh();
       catalog.querySelector('[data-page="' + page.id + '"] button')?.focus();
     } catch {
@@ -84,10 +98,25 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   cancel.addEventListener('click', () => confirm.close());
   get('black-light-close').addEventListener('click', () => dialog.close());
 
+  function clearLibrary() {
+    library.querySelectorAll('[data-black-light]').forEach(tile => tile.remove());
+    get('showcase-pages-count').textContent = library.childElementCount;
+  }
+
+  function pageTile(page, image, label) {
+    const tile = button(label, () => draw(page, tile));
+    const thumbnail = image.cloneNode();
+    thumbnail.alt = '';
+    tile.prepend(thumbnail);
+    tile.setAttribute('aria-haspopup', 'dialog');
+    return tile;
+  }
+
   function render() {
-    const rented = shelf.querySelector('.draw-pages');
+    const tiles = shelf.querySelector('.draw-pages');
     catalog.replaceChildren();
-    rented.replaceChildren();
+    tiles.replaceChildren();
+    clearLibrary();
     let lastLevel;
     for (const page of blackLightPages) {
       if (lastLevel !== page.level) {
@@ -105,23 +134,36 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
       name.textContent = page.title;
       card.append(image, name);
       const end = access[page.id];
-      if (end && Date.parse(end) > Date.now()) {
+      const owned = ownedForLife(end);
+      if (hasBlackLightAccess(end)) {
         const until = document.createElement('small');
-        until.textContent = 'Until ' + new Date(end).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'});
-        const tile = button(page.title, () => draw(page, tile));
-        tile.prepend(image.cloneNode());
-        rented.append(tile);
+        until.textContent = owned ? 'Owned for life' :
+          'Until ' + new Date(end).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'});
+        tiles.append(pageTile(page, image, page.title + (owned ? ' · Owned for life' : ' · Rented')));
+        if (owned) {
+          const tile = pageTile(page, image, page.title);
+          tile.dataset.blackLight = page.id;
+          library.append(tile);
+        }
         card.append(until, button('Color', () => draw(page, get('black-light-open'))),
           button('Download PDF', event => download(page, event.currentTarget)));
       } else {
-        const buy = button('Unlock · 1 token', () => ask(page));
+        const rent = button('Rent · 1 token', () => ask(page, 'unlock'));
+        rent.disabled = !available;
+        rent.setAttribute('aria-label', 'Rent ' + page.title + ' for one month for 1 token');
+        card.append(rent);
+      }
+      if (!owned) {
+        const buy = button('Own · 1 Royal Coin', () => ask(page, 'own'));
+        buy.className = 'royal';
         buy.disabled = !available;
-        buy.setAttribute('aria-label', 'Unlock ' + page.title + ' for 1 token for one month');
+        buy.setAttribute('aria-label', 'Own ' + page.title + ' for life for 1 Royal Coin');
         card.append(buy);
       }
       catalog.append(card);
     }
-    shelf.hidden = !rented.childElementCount;
+    get('showcase-pages-count').textContent = library.childElementCount;
+    shelf.hidden = !tiles.childElementCount;
   }
 
   async function refresh() {
@@ -159,7 +201,7 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
         confirm.close();
         dialog.close();
       }
-      if (destination === 'draw' && eligible) void refresh();
+      if ((destination === 'draw' || destination === 'artist') && eligible) void refresh();
     },
     reset() {
       ++revision;
@@ -169,6 +211,7 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
       confirm.close();
       dialog.close();
       shelf.hidden = true;
+      clearLibrary();
       shelf.querySelector('.draw-pages').replaceChildren();
       catalog.replaceChildren();
     },

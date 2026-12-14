@@ -144,7 +144,7 @@ function categoryCard(id, puzzlePreview, openBlackLight) {
     button.addEventListener('click', openBlackLight);
     heading.replaceChildren(button);
     const summary = document.createElement('p');
-    summary.textContent = '10 pages · 1 token each for a month';
+    summary.textContent = '10 pages · Each costs 1 token for a month or 1 Royal Coin for life.';
     card.append(summary);
     return card;
   }

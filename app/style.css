@@ -1639,6 +1639,8 @@ dialog p { line-height: 1.65; }
 .night-gallery button:focus-visible { outline-color: #ffea9a; }
 .night-gallery button:hover { background: #ffd3f7; color: #161227; }
 #black-light-close, #black-light-cancel, #black-light-pages button + button { background: #382752; color: white; }
+#black-light-pages button.royal, #black-light-approve.royal { background: #ffe391; color: #281438; }
+#black-light-pages button.royal:hover, #black-light-approve.royal:hover { background: #fff1c4; }
 #black-light-close { width: 44px; font-size: 1.55rem; padding: 0; }
 #black-light-pages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 #black-light-pages h3 { grid-column: 1/-1; margin: 10px 0 0; color: #ffc1ef; font-size: 1.4rem; }
