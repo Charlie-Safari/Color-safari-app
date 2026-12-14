@@ -36,6 +36,7 @@ const topics = [
       ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month, one text-to-page and one photo-to-page creation per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. Extra generations will cost ${rates.extraCreation} tokens each. Greeting cards will cost ${rates.greetingCard} tokens each. These creative benefits and USD checkout are coming soon.`],
       ['Shop for supplies', 'In Exchange, tap a palette, brush or medium marked Coming soon. You can preview it for free and unlock it with coins once it launches.'],
       ['Black Light', 'From age 13, open Explore → Black Light. Rent a page for one month for 1 token or own it for life for 1 Royal Coin. Both include coloring and PDF downloads. Find active rentals and purchases in Draw. Purchases also appear in Owned Pages. Rentals never renew automatically. Keep any PDFs you download. Neon is optional and sold separately in Exchange.'],
+      ['Inverted', 'On a Black Light page, switch Inverted on to color the white lines while the paper stays black. Fill colors a whole connected line. Use Draw to color smaller sections. Switch off to color the black spaces again. Each version keeps its own colors. Saving keeps both versions, and posting shows the one you see.'],
     ],
   },
   {

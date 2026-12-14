@@ -9,7 +9,7 @@ const checkCommunityProfile = require('./community-profile-fixture.cjs');
 const checkUploadGallery = require('./upload-gallery-fixture.cjs');
 const root = path.join(__dirname, '../app');
 const origin = 'https://color-safari.test';
-const mime = {'.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.gif':'image/gif', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json'};
+const mime = {'.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.css':'text/css', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.gif':'image/gif', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json'};
 const injected = `
 import {createDrawEngine} from './draw-engine.js';
 import {createBookPreview} from './book-preview.js';
@@ -26,6 +26,7 @@ window.neon = {
 };
 window.preview = createBookPreview({
   neon: window.neon,
+  getRentalImage: async () => window.testBlackLight,
   getOwner: () => window.owner,
   onGuestSave(resume) { window.finishLogin = resume; },
   onArtworkSaved() {}, onBookOpened() {}, onHome() {}, onFinish() {},
@@ -136,15 +137,81 @@ window.preview = createBookPreview({
       glow.snapshot();
       if (green(55) < 253) throw Error('Eraser left Neon behind.');
       glow.reset();
+      // Two white paths on black, including a one-pixel line. Test both
+      // layouts of a two-sided draft and the original one-sided format.
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0,0,100,100);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(20,0,6,100);
+      ctx.fillRect(75,0,1,100);
+      const url = window.testBlackLight = template.toDataURL();
+      const line = {x:22,y:50};
+      // Canvas readback can round a channel by one.
+      const pixel = (x,y=50) => [...ctxGlow.getImageData(x,y,1,1).data].slice(0,3)
+        .map(v=>v<=1 ? 0 : v>=254 ? 255 : v).join();
+      const expect = (ok, message) => { if (!ok) throw Error(message); };
+      await glow.loadPage(url,null,false,true,true);
+      glow.fill(point,'#ff0000');
+      const regular = glow.snapshot();
+      expect(pixel(10)==='255,0,0' && pixel(22)==='255,255,255','Normal colors changed '+pixel(10)+' / '+pixel(22));
+      expect(glow.toggleInverted() && pixel(10)==='0,0,0','Spaces must be black');
+      expect(!glow.fill(point,'#00ff00') && glow.fill(line,'#00ff00'),'Wrong inverted target');
+      const both = glow.snapshot();
+      expect(pixel(22)==='0,255,0' && pixel(75)==='255,255,255' && both.coverage===85,'Line isolation/coverage');
+      expect(glow.fill({x:75,y:20},'#0000ff') && glow.snapshot().coverage===100,'Hairline is unfillable');
+      expect(glow.undo() && glow.coverage().percent===85,'Line undo');
+      for (const mode of ['draw','highlight','neon']) {
+        glow.startStroke({x:10,y:50},'#ff0088','pen',mode);
+        glow.moveStroke({x:90,y:50});
+        await new Promise(requestAnimationFrame);
+        expect(pixel(50)==='0,0,0' && pixel(22)!=='0,255,0',mode+' preview leaked or missing');
+        glow.endStroke();
+        glow.snapshot();
+        expect(pixel(50)==='0,0,0' && pixel(22)!=='0,255,0',mode+' leaked or missing');
+        glow.undo();
+      }
+      glow.toggleInverted();
+      const regularBoth = glow.snapshot();
+      expect(pixel(10)==='255,0,0' && glow.canUndo(),'Lost previous edits');
+      glow.reset();
+      await glow.loadPage(url,null,false,true,true);
+      await glow.restore(both);
+      expect(glow.inverted && pixel(22)==='0,255,0' && !glow.hasUnsavedDrawing(url),'Reopen Inverted');
+      glow.clear();
+      glow.toggleInverted();
+      expect(pixel(10)==='255,0,0','Clearing the lines cleared the spaces');
+      await glow.restore(regularBoth);
+      expect(!glow.inverted && pixel(10)==='255,0,0','Reopen normal side');
+      glow.toggleInverted();
+      expect(pixel(22)==='0,255,0','Lost second side');
+      await glow.restore(regular);
+      expect(!glow.inverted && pixel(10)==='255,0,0','Original single-sided draft');
+      glow.toggleInverted();
+      expect(!glow.coverage().started && pixel(22)==='255,255,255','Stale inverted colors');
+      glow.reset();
+      window.preview.openOwnedPage({bookId:'black-light-octopus-reef',index:0});
+    });
+    const inverted = page.getByRole('switch',{name:'Inverted'});
+    await inverted.waitFor();
+    await inverted.click();
+    assert.equal(await inverted.getAttribute('aria-checked'),'true');
+    await page.locator('#studio-fullscreen').click();
+    await page.locator('#studio-mini-toggle').click();
+    await inverted.click();
+    assert.equal(await inverted.getAttribute('aria-checked'),'false');
+    await page.locator('#studio-fullscreen-exit').click();
+    await page.evaluate(() => {
+      window.preview.close();
       window.preview.openOwnedPage({bookId:'jungle-safari',index:0});
     });
+    assert.equal(await inverted.count(),0);
     const meter = page.locator('.studio-header .page-coverage');
     await page.locator('#studio-canvas').waitFor();
     assert.equal(await meter.isVisible(), false);
     for (const [width,height] of [[300,600],[320,685],[375,812],[390,844],[844,390],[820,1180],[1280,900]]) {
       await page.setViewportSize({width,height});
       const fits = await page.evaluate(() => {
-        const boxes = [...document.querySelectorAll('.studio-header > *')].map(el=>el.getBoundingClientRect());
+        const boxes = [...document.querySelectorAll('.studio-header > *:not([hidden])')].map(el=>el.getBoundingClientRect());
         return boxes[0].right <= boxes[1].left && boxes[1].right <= boxes[2].left && boxes[2].right <= innerWidth;
       });
       assert.ok(fits, 'Header overlaps at ' + width);

@@ -52,6 +52,8 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
   const spectrumInput = controls.querySelector('#studio-spectrum');
   const toggle = controls.querySelector('#studio-mini-toggle');
   const menu = controls.querySelector('#studio-mini-menu');
+  const inverted = studio.querySelector('#studio-inverted');
+  const headerActions = studio.querySelector('.studio-header-actions');
   const palettes = studio.querySelector('#studio-palettes');
   const paletteHome = palettes.parentElement;
   const paletteDrawer = menu.querySelector('#studio-mini-palettes');
@@ -75,6 +77,7 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
     finishStroke();
     active = false;
     showMenu(false);
+    headerActions.before(inverted);
     paletteHome.prepend(palettes);
     studio.classList.remove('is-immersive');
     controls.hidden = true;
@@ -88,6 +91,7 @@ export function createFullScreenStudio(studio, { onColor, onTool, finishStroke }
     active = true;
     // Move the existing controls so the selected palette, hex input and mixed pigments travel together.
     paletteSlot.append(palettes);
+    menu.prepend(inverted);
     studio.classList.add('is-immersive');
     controls.hidden = false;
     spectrumInput.focus({ preventScroll: true });

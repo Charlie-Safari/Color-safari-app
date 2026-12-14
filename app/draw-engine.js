@@ -85,7 +85,7 @@ function guardWhiteLines(barrier, width, radius, queue) {
   }
 }
 
-function indexRegions({ data, width, height }, boundary, useInkAlpha = false, blackLight = false) {
+function indexRegions({ data, width, height }, boundary, useInkAlpha = false, blackLight = false, inverted = false) {
   const count = width * height;
   const labels = new Int32Array(count);
   // Higher priority keeps original ink protected where an authored cut overlaps it.
@@ -100,12 +100,19 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false, bl
       continue;
     }
     const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
+    // Use the original linework, never the artist's previous colors. Thinning
+    // or bridging it here would break thin strokes or join separate outlines.
+    if (inverted) {
+      if (255 - luma >= inkThreshold) labels[i] = -1;
+      continue;
+    }
     if ((blackLight ? 255 - luma : luma) < inkThreshold) barrier[i] = ink;
     else if (boundary && boundary.data[pixel] < 128) barrier[i] = cut;
   }
   const queue = new Int32Array(count);
-  if (blackLight) guardWhiteLines(barrier, width, 4, queue);
-  for (let i = 0; i < count; i++) {
+  const guardLines = blackLight && !inverted;
+  if (guardLines) guardWhiteLines(barrier, width, 4, queue);
+  for (let i = 0; !inverted && i < count; i++) {
     const x = i % width;
     // A one-pixel break between two ink pixels still belongs to the outline.
     const across = x > 0 && x < width - 1 ? Math.min(barrier[i - 1], barrier[i + 1]) : 0;
@@ -148,16 +155,16 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false, bl
     regions.push({ left, top, right, bottom });
   }
   for (let i = 0; i < count; i++) if (labels[i] === 0) labelRegion(i, 0);
-  if (boundary || blackLight) coverBoundaryPixels(labels, regions, width, queue);
+  if (boundary || guardLines) coverBoundaryPixels(labels, regions, width, queue);
   // A tiny closed star or leaf can lie entirely inside the guard band.
   // Keep those isolated shapes colorable and include them in coverage.
-  if (blackLight) {
+  if (guardLines) {
     for (let i = 0; i < count; i++) if (labels[i] === -2) labelRegion(i, -2);
   }
   return { labels, regions };
 }
 
-function createPage(image, boundaryImage, freehand, trackCoverage, blackLight) {
+function createPage(image, boundaryImage, freehand, trackCoverage, blackLight, inverted = false) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   const fills = createLayer(width, height);
@@ -171,14 +178,25 @@ function createPage(image, boundaryImage, freehand, trackCoverage, blackLight) {
     fills.context.clearRect(0, 0, width, height);
   }
   const page = {
-    image, width, height, fills, freehand, blackLight, hasBoundary: Boolean(boundaryImage),
+    image, width, height, fills, freehand, blackLight, inverted, hasBoundary: Boolean(boundaryImage),
     fillStyles: new Map(),
     ink: createLayer(width, height),
     undo: null,
   };
   if (!freehand) {
     fills.context.drawImage(image, 0, 0);
-    Object.assign(page, indexRegions(fills.context.getImageData(0, 0, width, height), boundary, false, blackLight));
+    const original = fills.context.getImageData(0, 0, width, height);
+    Object.assign(page, indexRegions(original, boundary, false, blackLight, inverted));
+    if (inverted) {
+      page.lineMask = createLayer(width, height);
+      for (let i = 0; i < page.labels.length; i++) {
+        // Keep soft antialiased edges but discard near-black scan noise.
+        const p = i * 4;
+        const light = (original.data[p] + 2 * original.data[p + 1] + original.data[p + 2]) / 4;
+        original.data[p + 3] = light < 8 ? 0 : light > 247 ? 255 : light;
+      }
+      page.lineMask.context.putImageData(original, 0, 0);
+    }
     fills.context.clearRect(0, 0, width, height);
   }
   if (trackCoverage) page.coverage = createCoverage(width, height, page.labels);
@@ -347,10 +365,16 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (stroke) applyStroke(output);
     }
     output.globalCompositeOperation = 'destination-over';
-    output.fillStyle = target.blackLight ? '#000' : '#fff';
+    output.fillStyle = target.blackLight && !target.inverted ? '#000' : '#fff';
     output.fillRect(0, 0, target.width, target.height);
-    if (!target.freehand) {
-      // Screen keeps the white lines on black paper above the artist's color.
+    if (target.inverted) {
+      // Mask the entire live composition, including eraser previews and glow.
+      output.globalCompositeOperation = 'destination-in';
+      output.drawImage(target.lineMask.canvas, 0, 0);
+      output.globalCompositeOperation = 'destination-over';
+      output.fillStyle = '#000';
+      output.fillRect(0, 0, target.width, target.height);
+    } else if (!target.freehand) {
       output.globalCompositeOperation = target.blackLight ? 'screen' : 'multiply';
       output.drawImage(target.image, 0, 0);
     }
@@ -440,7 +464,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   function strokeLayer() {
-    if (!stroke.pattern && stroke.brush !== neon) return scratch.canvas;
+    if (!stroke.pattern && stroke.brush !== neon && !page.inverted) return scratch.canvas;
     if (!texturedInk || texturedInk.canvas.width !== page.width || texturedInk.canvas.height !== page.height) {
       texturedInk = createLayer(page.width, page.height);
     }
@@ -466,9 +490,15 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
           context.drawImage(innerMask.canvas, left, top, width, height, left, top, width, height);
           context.globalAlpha = 1;
         }
-        context.globalCompositeOperation = 'source-in';
-        context.fillStyle = stroke.pattern;
-        context.fillRect(left, top, width, height);
+        if (stroke.pattern) {
+          context.globalCompositeOperation = 'source-in';
+          context.fillStyle = stroke.pattern;
+          context.fillRect(left, top, width, height);
+        }
+      }
+      if (page.inverted) {
+        context.globalCompositeOperation = 'destination-in';
+        context.drawImage(page.lineMask.canvas, left, top, width, height, left, top, width, height);
       }
       context.restore();
       stroke.dirty = emptyBounds();
@@ -506,7 +536,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       page.coverage?.update('ink', page.ink.context.getImageData(left, top, width, height), left, top);
       invalidateInkRegions(page);
       scratch.context.clearRect(left, top, width, height);
-      if (stroke.pattern || stroke.brush === neon) texturedInk.context.clearRect(left, top, width, height);
+      if (stroke.pattern || stroke.brush === neon || page.inverted) texturedInk.context.clearRect(left, top, width, height);
       if (stroke.hasInterior) innerMask.context.clearRect(left, top, width, height);
     }
     stroke = undefined;
@@ -514,8 +544,45 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     onChange();
   }
 
+  // Each side owns its region map, undo, coverage and editable layers. Create
+  // the second side only when requested. The draft and page URL stay the same.
+  function otherSide(target) {
+    if (!target.alternate) {
+      target.alternate = createPage(target.image, null, false, !!target.coverage, true, !target.inverted);
+      target.alternate.alternate = target;
+      target.alternate.url = target.url;
+    }
+    return target.alternate;
+  }
+
+  function switchSide() {
+    const previous = page;
+    page = otherSide(previous);
+    page.savedLayers = previous.savedLayers;
+    previous.savedLayers = undefined;
+    pages.set(page.url, page);
+  }
+
   function drawingLayers(target) {
-    return { ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL() };
+    // Drafts have two private PNGs. Keep single-sided originals unchanged.
+    // For two-sided pages put the visible image first in each PNG, with the
+    // other side below it (Inverted) or to its right (regular). Only the
+    // visible side is ever rendered into the gallery, exports and posts.
+    const { width, height, inverted, alternate } = target;
+    if (!alternate || (!inverted && alternate.coverage?.started === false)) {
+      return { ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL() };
+    }
+    const dx = inverted ? 0 : width, dy = inverted ? height : 0;
+    const sheet = createLayer(width + dx, height + dy);
+    function pack(layer) {
+      sheet.context.clearRect(0, 0, width + dx, height + dy);
+      sheet.context.drawImage(target[layer].canvas, 0, 0);
+      sheet.context.drawImage(alternate[layer].canvas, dx, dy);
+      return sheet.canvas.toDataURL();
+    }
+    const layers = { ink: pack('ink'), fills: pack('fills') };
+    sheet.canvas.width = 1;
+    return layers;
   }
 
   function hasPigment(layer) {
@@ -527,13 +594,35 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     return false;
   }
 
-  function clearPage() {
-    page.coverage?.clear();
-    invalidateInkRegions(page);
-    page.fillStyles.clear();
-    page.fills.context.clearRect(0, 0, page.width, page.height);
-    page.ink.context.clearRect(0, 0, page.width, page.height);
-    page.undo = null;
+  function clearPage(target = page) {
+    target.coverage?.clear();
+    invalidateInkRegions(target);
+    target.fillStyles.clear();
+    target.fills.context.clearRect(0, 0, target.width, target.height);
+    target.ink.context.clearRect(0, 0, target.width, target.height);
+    target.undo = null;
+  }
+
+  function measureLayers(target) {
+    for (const layer of ['ink', 'fills']) {
+      target.coverage?.update(layer, target[layer].context.getImageData(0, 0, target.width, target.height));
+    }
+  }
+
+  function restoreSides(ink, fills) {
+    const { width, height } = page;
+    const dx = ink.naturalWidth - width, dy = ink.naturalHeight - height;
+    if (!fills || ink.naturalWidth !== fills.naturalWidth || ink.naturalHeight !== fills.naturalHeight ||
+        !((dx === 0 && dy === 0) || (dx === width && dy === 0) || (dx === 0 && dy === height))) {
+      throw new Error('Unexpected Black Light draft dimensions.');
+    }
+    if (page.inverted !== (dy === height)) switchSide();
+    if (page.alternate) clearPage(page.alternate);
+    if (!dx && !dy) return;
+    const other = otherSide(page);
+    other.ink.context.drawImage(ink, -dx, -dy);
+    other.fills.context.drawImage(fills, -dx, -dy);
+    measureLayers(other);
   }
 
   return {
@@ -550,6 +639,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
           ]);
           if (revision !== loadRevision) return false;
           draft = createPage(image, boundary, freehand, trackCoverage, blackLight);
+          draft.url = url;
           pages.set(url, draft);
         } catch (error) {
           if (revision !== loadRevision) return false;
@@ -559,6 +649,16 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       page = draft;
       canvas.width = scratch.canvas.width = draft.width;
       canvas.height = scratch.canvas.height = draft.height;
+      render();
+      onChange();
+      return true;
+    },
+
+    get inverted() { return !!page?.inverted; },
+
+    toggleInverted() {
+      if (!page?.blackLight || stroke) return false;
+      switchSide();
       render();
       onChange();
       return true;
@@ -671,7 +771,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     hasUnsavedDrawing(url, snapshot) {
       const target = pages.get(url);
       if (!target) return true;
-      if (!target.savedLayers) return hasPigment(target.ink) || hasPigment(target.fills);
+      if (!target.savedLayers) return hasPigment(target.ink) || hasPigment(target.fills) ||
+        Boolean(target.alternate && (hasPigment(target.alternate.ink) || hasPigment(target.alternate.fills)));
       const layers = snapshot ?? drawingLayers(target);
       return layers.ink !== target.savedLayers.ink || layers.fills !== target.savedLayers.fills;
     },
@@ -711,6 +812,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         typeof snapshot.fills === 'string' ? loadImage(snapshot.fills) : null,
       ]);
       if (page !== target || revision !== loadRevision) return false;
+      if (page.blackLight) restoreSides(ink, fills);
       clearPage();
       page.ink.context.drawImage(ink, 0, 0);
       if (fills) {
@@ -732,10 +834,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         }
       }
       // Normalize restored layers in this browser, including legacy region-based fills.
-      for (const layer of ['ink', 'fills']) {
-        target.coverage?.update(layer, target[layer].context.getImageData(0, 0, target.width, target.height));
-      }
-      target.savedLayers = drawingLayers(target);
+      measureLayers(page);
+      page.savedLayers = drawingLayers(page);
       render();
       onChange();
       return true;

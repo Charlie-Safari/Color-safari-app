@@ -25,6 +25,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const pageNumber = get('studio-page-number');
   const previous = get('studio-previous');
   const next = get('studio-next');
+  const inverted = get('studio-inverted');
+  const invertedHint = get('studio-inverted-hint');
   const undo = get('studio-undo');
   const fullScreenUndo = get('studio-fullscreen-undo');
   const refresh = get('studio-refresh');
@@ -159,6 +161,11 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     zoom.updateControls();
     for (const button of studio.querySelectorAll('[data-color-wand]')) button.disabled = writing || !ready;
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
+    inverted.disabled = share.disabled;
+    if (inverted.getAttribute('aria-checked') !== String(engine.inverted)) {
+      inverted.setAttribute('aria-checked', String(engine.inverted));
+      invertedHint.textContent = engine.inverted ? 'Color white lines' : 'Color black areas';
+    }
     directSave.disabled = share.disabled || autosaving;
     share.hidden = Boolean(session?.privateTrace);
     directSave.hidden = Boolean(session?.privateTrace);
@@ -257,6 +264,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     showTitle(book.kind === 'book' ? book.title : book.pages[0].title);
     paper.classList.toggle('black-light-paper', Boolean(book.rental));
     studio.querySelector('.studio-pages').hidden = Boolean(book.rental);
+    inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';
     ready = false;
     previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas' || Boolean(book.rental);
@@ -795,7 +803,19 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
   undo.addEventListener('click', undoLastEdit);
   fullScreenUndo.addEventListener('click', undoLastEdit);
-  refresh.addEventListener('click', () => refreshDialog.showModal());
+  inverted.addEventListener('click', () => {
+    if (inverted.hidden || inverted.disabled) return;
+    setColorPicking(false);
+    guides.cancelPick();
+    if (engine.toggleInverted()) markChanged();
+  });
+  const washNote = get('studio-refresh-note');
+  const defaultWashNote = washNote.textContent;
+  refresh.addEventListener('click', () => {
+    washNote.textContent = inverted.hidden ? defaultWashNote :
+      'This clears only the ' + (engine.inverted ? 'white lines' : 'black areas') + '. Your other version stays safe.';
+    refreshDialog.showModal();
+  });
   get('studio-keep-color').addEventListener('click', () => refreshDialog.close());
   get('studio-clear-color').addEventListener('click', () => {
     if (ready) {
