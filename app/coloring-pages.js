@@ -1,9 +1,14 @@
 import { coloringPageNumber, numberBookPages } from './book-numbering.js';
+import { blackLightPages } from './black-light-pages.mjs';
 
 const jungleCover = 'assets/jungle-cover.jpg';
 export const defaultBookId = 'jungle-safari';
 
 export const collections = {
+  ...Object.fromEntries(blackLightPages.map(page => [page.slug, {
+    kind: 'standalone', title: 'Black Light', official: true, rental: true,
+    exploreOnly: true, pages: [page],
+  }])),
   [defaultBookId]: {
     official: true,
     kind: 'book',

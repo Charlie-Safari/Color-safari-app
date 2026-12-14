@@ -7,6 +7,7 @@ import { artistLevel } from './levels.js';
 import { createHomeFeed } from './home-feed.js';
 import { createExchange } from './exchange.js';
 import { setupExploreCategories } from './explore-categories.js';
+import { setupBlackLight } from './black-light.js';
 import { setupCreatePreview } from './create-preview.js';
 import { createUploadPage } from './upload-page.js';
 import { collections } from './coloring-pages.js';
@@ -146,7 +147,15 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   });
   // The studio binds all page buttons once, including the owned pages in Draw.
   renderDrawPages();
-  const explore = setupExploreCategories();
+  const blackLight = setupBlackLight({
+    cloud, getOwner: () => owner, exchange,
+    openPage(page, opener) {
+      draftRequest++;
+      pageOpener = opener;
+      bookPreview.openOwnedPage(page);
+    },
+  });
+  const explore = setupExploreCategories(blackLight.open);
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => {
       draftRequest++;
@@ -155,6 +164,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
   }
   const bookPreview = createBookPreview({
     neon: exchange.neon,
+    getRentalImage: (account, id) => cloud.blackLightFile(account, id, 'png'),
     authorUrl: artistUrl,
     getOwner: () => owner,
     onGuestSave,
@@ -420,6 +430,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     } else home.clear();
     if (destination !== 'explore' && explore.puzzle.open) explore.puzzle.close();
     exchange.visit(destination);
+    blackLight.visit(destination);
     creations.visit(destination);
     uploads.visit(destination);
     pageOpener = undefined;
@@ -478,6 +489,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     home.clear();
     if (explore.puzzle.open) explore.puzzle.close();
     exchange.reset();
+    blackLight.reset();
     showcase.reset();
     creations.reset();
     uploads.reset();
@@ -514,6 +526,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     if (owner) accountName.href = artistUrl(owner);
     const ageTier = user?.app_metadata?.signup_age_tier ?? user?.user_metadata?.signup_age_tier;
     explore.setTier(ageTier);
+    blackLight.setTier(ageTier);
     creations.setArtist(owner, ageTier);
   }
 

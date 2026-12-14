@@ -215,7 +215,7 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
   });
 
   return {
-    star, neon,
+    star, neon, refresh,
     visit(next) {
       if (next !== destination) unlocks.close();
       if (destination === 'exchange' && next !== 'exchange') {

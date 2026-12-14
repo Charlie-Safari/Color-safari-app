@@ -119,7 +119,7 @@ function addDecades(card) {
   card.append(details);
 }
 
-function categoryCard(id, puzzlePreview) {
+function categoryCard(id, puzzlePreview, openBlackLight) {
   const [title, description] = categories[id];
   const card = document.createElement('section');
   card.className = 'explore-category';
@@ -133,6 +133,21 @@ function categoryCard(id, puzzlePreview) {
   use.setAttribute('href', 'assets/collection-trails.svg#' + id);
   art.append(use);
   card.append(art, heading);
+  if (id === 'black-light') {
+    card.classList.add('puzzle-entry', 'black-light-entry');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'black-light-open';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'black-light');
+    button.textContent = title;
+    button.addEventListener('click', openBlackLight);
+    heading.replaceChildren(button);
+    const summary = document.createElement('p');
+    summary.textContent = '10 pages · 1 token each for a month';
+    card.append(summary);
+    return card;
+  }
 
   if (description) {
     const summary = document.createElement('p');
@@ -183,7 +198,7 @@ function categoryCard(id, puzzlePreview) {
   return card;
 }
 
-export function setupExploreCategories() {
+export function setupExploreCategories(openBlackLight) {
   const grid = document.getElementById('explore-categories');
   const puzzle = document.getElementById('puzzle-preview');
   const support = document.getElementById('explore-support');
@@ -202,7 +217,7 @@ export function setupExploreCategories() {
     grid.dataset.tier = Object.hasOwn(layouts, tier) ? tier : 'kinder';
     grid.replaceChildren(...layout
       .filter(id => id !== 'awareness-and-support')
-      .map(id => launchers[id] || categoryCard(id, puzzle)));
+      .map(id => launchers[id] || categoryCard(id, puzzle, openBlackLight)));
     support.hidden = !layout.includes('awareness-and-support');
   }
   return { puzzle, setTier };

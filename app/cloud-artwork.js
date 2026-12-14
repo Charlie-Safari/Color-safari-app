@@ -94,6 +94,26 @@ export function createCloudArtwork(client) {
     return id;
   }
 
+  async function blackLightFile(owner, id, action) {
+    const { data, error } = await client.auth.getSession();
+    const session = data?.session;
+    if (error || !session?.user?.id || owner !== 'supabase:' + session.user.id) throw new Error('Sign in first.');
+    const query = new URLSearchParams({ id, action, owner: session.user.id });
+    const response = await fetch('/api/black-light?' + query, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token },
+    });
+    if (!response.ok) throw new Error('Black Light unavailable.', { cause: response.status });
+    if (action === 'unlock') return response.json();
+    const blob = await response.blob();
+    if (action === 'pdf') return blob;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
   async function exchangeRequest(owner, spin) {
     await userId(owner);
     // No owner, date, plan or prize is accepted from the browser.
@@ -494,6 +514,8 @@ export function createCloudArtwork(client) {
     readNotifications: (owner, through) => accountCall(owner, 'safari_read_notifications', { p_through_id: through }),
     listFeed, getFeedPost, getOwnPostSource,
     managePost, deleteProject, redeemWildCard,
+    blackLightFile,
+    blackLightAccess: async owner => dataOf(client.rpc('safari_black_light_access', { p_owner: await userId(owner) })),
     exchangeStatus: owner => exchangeRequest(owner, false),
     buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),
     redeemPlus: owner => purchase(owner, 'safari_redeem_plus'),

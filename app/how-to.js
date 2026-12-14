@@ -35,7 +35,7 @@ const topics = [
       ['One month of CS+', `Spend ${plus.royalMonthCost} Royal Coins in Monthly plans. Get ${plus.tokens} regular tokens and ${plus.royalCoins} Royal Coin right away, a gold star and better odds of spinning 3–5 tokens. Regular tokens still reset at the start of the month. CS+ lasts one month from activation and never renews automatically.`],
       ['Plan previews', `Explorer Basic will include ${basic.tokens} tokens each month, one text-to-page and one photo-to-page creation per day. CS+ will include two of each per day, extended palettes and one printable greeting card PDF each month. Extra generations will cost ${rates.extraCreation} tokens each. Greeting cards will cost ${rates.greetingCard} tokens each. These creative benefits and USD checkout are coming soon.`],
       ['Shop for supplies', 'In Exchange, tap a palette, brush or medium marked Coming soon. You can preview it for free and unlock it with coins once it launches.'],
-      ['Rent or own', 'Checkout is coming soon. Regular tokens will rent eligible pages for one month of drawing, printing and PDF downloads. Keep the PDFs you download. Royal Coins will buy lifetime access to select pages.'],
+      ['Black Light', 'From age 13, open Explore → Black Light. Each page costs 1 regular token for one month of coloring and PDF downloads. Find active pages in Draw. Keep any PDFs you download. Unlocks never renew automatically. Neon is optional and sold separately in Exchange.'],
     ],
   },
   {
@@ -55,7 +55,7 @@ const topics = [
       ['Photo Studio', 'Next to Create, choose Photo Studio. Upload finished line art for free, or copy the instructions or download the PDF. Open your chosen AI and attach your photo. Paste the instructions or attach the PDF alongside the photo, then send. Download the finished PNG and return to Already have my coloring page. Account holders can reopen the private drawing across devices. Guests can print or download it.'],
       ['Preview puzzles', 'Tap Puzzles to see the letter hunt, word searches and color mixing challenges. These puzzle books are coming soon for coins.'],
       ['Find a cause', 'From age 13, open Explore → Awareness and Support. Tap Afghan Women to start coloring. You can save this page and return to it in Profile → Gallery.'],
-      ['Read the price', 'A coin with a zero means you can start right away. All current pages stay free. Look under Draw for the first two pages of each book.'],
+      ['Read the price', 'A coin with a zero means you can start right away. Look under Draw for the first two free pages of each book. Black Light pages cost 1 token each for one month.'],
       ['Support a cause', 'Contributions are coming soon. Participating pages will name the cause and show how much of a rental goes to it. Color Safari keeps the rest.'],
     ],
   },

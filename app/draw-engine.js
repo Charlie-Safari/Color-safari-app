@@ -61,7 +61,31 @@ function coverBoundaryPixels(labels, regions, width, queue) {
   }
 }
 
-function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
+// Grow a temporary guard band around white strokes to close small breaks.
+// After indexing, return these pixels to the closest fill so the original
+// line work (including fine tapers) is untouched on screen and in print.
+function guardWhiteLines(barrier, width, radius, queue) {
+  let head = 0, tail = 0;
+  for (let i = 0; i < barrier.length; i++) if (barrier[i] === 2) queue[tail++] = i;
+  function guard(i) {
+    if (barrier[i] !== 0) return;
+    barrier[i] = 1;
+    queue[tail++] = i;
+  }
+  for (let step = 0; step < radius; step++) {
+    const end = tail;
+    while (head < end) {
+      const i = queue[head++];
+      const x = i % width;
+      if (x) guard(i - 1);
+      if (x + 1 < width) guard(i + 1);
+      guard(i - width);
+      guard(i + width);
+    }
+  }
+}
+
+function indexRegions({ data, width, height }, boundary, useInkAlpha = false, blackLight = false) {
   const count = width * height;
   const labels = new Int32Array(count);
   // Higher priority keeps original ink protected where an authored cut overlaps it.
@@ -76,9 +100,11 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
       continue;
     }
     const luma = data[pixel] * .21 + data[pixel + 1] * .72 + data[pixel + 2] * .07;
-    if (luma < inkThreshold) barrier[i] = ink;
+    if ((blackLight ? 255 - luma : luma) < inkThreshold) barrier[i] = ink;
     else if (boundary && boundary.data[pixel] < 128) barrier[i] = cut;
   }
+  const queue = new Int32Array(count);
+  if (blackLight) guardWhiteLines(barrier, width, 4, queue);
   for (let i = 0; i < count; i++) {
     const x = i % width;
     // A one-pixel break between two ink pixels still belongs to the outline.
@@ -90,9 +116,7 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
   }
 
   const regions = [null];
-  const queue = new Int32Array(count);
-  for (let start = 0; start < count; start++) {
-    if (labels[start] !== 0) continue;
+  function labelRegion(start, empty) {
     const label = regions.length;
     let tail = 1;
     labels[start] = label;
@@ -103,7 +127,7 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
     let bottom = 0;
 
     function enqueue(index) {
-      if (labels[index] !== 0) return;
+      if (labels[index] !== empty) return;
       labels[index] = label;
       queue[tail++] = index;
     }
@@ -123,11 +147,17 @@ function indexRegions({ data, width, height }, boundary, useInkAlpha = false) {
     }
     regions.push({ left, top, right, bottom });
   }
-  if (boundary) coverBoundaryPixels(labels, regions, width, queue);
+  for (let i = 0; i < count; i++) if (labels[i] === 0) labelRegion(i, 0);
+  if (boundary || blackLight) coverBoundaryPixels(labels, regions, width, queue);
+  // A tiny closed star or leaf can lie entirely inside the guard band.
+  // Keep those isolated shapes colorable and include them in coverage.
+  if (blackLight) {
+    for (let i = 0; i < count; i++) if (labels[i] === -2) labelRegion(i, -2);
+  }
   return { labels, regions };
 }
 
-function createPage(image, boundaryImage, freehand, trackCoverage) {
+function createPage(image, boundaryImage, freehand, trackCoverage, blackLight) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   const fills = createLayer(width, height);
@@ -141,14 +171,14 @@ function createPage(image, boundaryImage, freehand, trackCoverage) {
     fills.context.clearRect(0, 0, width, height);
   }
   const page = {
-    image, width, height, fills, freehand, hasBoundary: Boolean(boundaryImage),
+    image, width, height, fills, freehand, blackLight, hasBoundary: Boolean(boundaryImage),
     fillStyles: new Map(),
     ink: createLayer(width, height),
     undo: null,
   };
   if (!freehand) {
     fills.context.drawImage(image, 0, 0);
-    Object.assign(page, indexRegions(fills.context.getImageData(0, 0, width, height), boundary));
+    Object.assign(page, indexRegions(fills.context.getImageData(0, 0, width, height), boundary, false, blackLight));
     fills.context.clearRect(0, 0, width, height);
   }
   if (trackCoverage) page.coverage = createCoverage(width, height, page.labels);
@@ -317,11 +347,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (stroke) applyStroke(output);
     }
     output.globalCompositeOperation = 'destination-over';
-    output.fillStyle = '#fff';
+    output.fillStyle = target.blackLight ? '#000' : '#fff';
     output.fillRect(0, 0, target.width, target.height);
     if (!target.freehand) {
-      // White paper lets color through while dark outlines stay on top.
-      output.globalCompositeOperation = 'multiply';
+      // Screen keeps the white lines on black paper above the artist's color.
+      output.globalCompositeOperation = target.blackLight ? 'screen' : 'multiply';
       output.drawImage(target.image, 0, 0);
     }
     output.globalCompositeOperation = 'source-over';
@@ -507,7 +537,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   return {
-    async loadPage(url, boundaryUrl, freehand = false, trackCoverage = false) {
+    async loadPage(url, boundaryUrl, freehand = false, trackCoverage = false, blackLight = false) {
       const revision = ++loadRevision;
       endStroke();
       page = undefined;
@@ -519,7 +549,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
             loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null,
           ]);
           if (revision !== loadRevision) return false;
-          draft = createPage(image, boundary, freehand, trackCoverage);
+          draft = createPage(image, boundary, freehand, trackCoverage, blackLight);
           pages.set(url, draft);
         } catch (error) {
           if (revision !== loadRevision) return false;

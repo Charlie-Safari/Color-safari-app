@@ -27,7 +27,8 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 ## Drawing and discovery
 
 - Draw opens with the three most recent unfinished projects, then Blank Canvas and Upload your page. Color This holds shared outlines and My Pages keeps each titled original. Available to Draw Now groups catalog pages by category. Named diner samples have their own Create previews shelf. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two coloring pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
-- Explore features **Afghan Women** under **Awareness and Support**. Upcoming categories have illustrated cards, including Mental Health, Fantasy, Under the Sea and Color Your Memories. Page rentals and donations are deferred.
+- Explore features **Afghan Women** under **Awareness and Support**. Upcoming categories have illustrated cards, including Mental Health, Fantasy, Under the Sea and Color Your Memories. Donations are deferred.
+- Black Light (13+) has ten standalone designs in Easy, Intermediate and Most Difficult. The local app and migration implement one token per design for one month from unlock. Apply the migration and verify private image delivery, PDF downloads and wallet receipts in deployment before release.
 - Read has Favorites, Trending and Owned shelves for continuing stories. Scheduled covers appear first under Favorites. Trending supports date, owner count, difficulty and genre. The catalog is empty. Connect publication schedules, artist favorites, access records and the reader before releasing episodes.
 - Profile and Home post names now open the artist page with expandable statistics, accolades, a trading card carousel, book and page counts and a locked Personal Creations section. Account-specific codes are active in Supabase. The setting can be paused without deleting codes. Code resets, cross-account views and real book purchases remain future work.
 - Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Signed-in drafts autosave after a two-second pause. Artists mark their own pages finished. Statistics separate unique pages from books. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
@@ -96,7 +97,7 @@ Outcome: **one book someone can own, color, save, reopen, and print.** A real pa
 
 ## Phase 5 — business and commerce, alongside development
 
-Profile → Exchange keeps regular tokens and Royal Coins separate. The wheel resets Monday at 00:00 UTC. Unspent regular tokens, including the 10-token welcome credit, expire at each UTC month boundary. Royal Coins carry over. All current drawings remain free.
+Profile → Exchange keeps regular tokens and Royal Coins separate. The wheel resets Monday at 00:00 UTC. Unspent regular tokens, including the 10-token welcome credit, expire at each UTC month boundary. Royal Coins carry over. The original free drawings remain free.
 
 - Supabase production has the two wallet purchases from `202612090009_neon.sql`. Verify permanent Neon ownership (15 tokens or 1 Royal Coin) and one month of CS+ (10 Royal Coins) across devices. Check that repeat requests cannot double-charge.
 - CS+ grants 150 regular tokens and 1 Royal Coin immediately. Verify the gold star and improved wheel odds expire after one month without automatic renewal. Explorer Basic previews 20 tokens monthly. See PROJECT_BRIEF.md for daily creation allowances.

@@ -424,6 +424,24 @@
             <span>Photo Studio</span>
           </button>
         </div>
+        <dialog id="black-light" class="night-gallery" aria-labelledby="black-light-title">
+          <header>
+            <h2 id="black-light-title">Black Light</h2>
+            <button type="button" id="black-light-close" aria-label="Close Black Light">×</button>
+          </header>
+          <p>Unlock any page for <strong>1 token</strong>. Color and download it for one month. No automatic renewal.</p>
+          <p>Try Neon for a glow. Find the optional pen in Profile → Exchange → Brush packs.</p>
+          <p id="black-light-notice" role="status"></p>
+          <div id="black-light-pages"></div>
+        </dialog>
+        <dialog id="black-light-confirm" class="night-gallery" aria-labelledby="black-light-choice" aria-describedby="black-light-terms">
+          <img id="black-light-preview" alt="">
+          <h2 id="black-light-choice"></h2>
+          <p id="black-light-terms">Spend 1 token for one month from today? This unlock covers one page and won’t renew automatically. Neon is sold separately.</p>
+          <p id="black-light-result" role="status"></p>
+          <button type="button" id="black-light-cancel" autofocus>Cancel</button>
+          <button type="button" id="black-light-approve">Spend 1 token</button>
+        </dialog>
         <dialog id="puzzle-preview" aria-labelledby="puzzle-title" aria-describedby="puzzle-status puzzle-coins">
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true"><use href="assets/collection-trails.svg#puzzles"/></svg>
@@ -512,6 +530,10 @@
         <section class="available-now" aria-labelledby="available-heading">
           <h2 id="available-heading">Available to Draw Now</h2>
           <div id="draw-categories"></div>
+          <section class="draw-category" id="black-light-shelf" hidden>
+            <h3>Black Light</h3>
+            <div class="draw-pages"></div>
+          </section>
         </section>
         <section id="creation-shelf" class="creation-shelf" aria-labelledby="creation-shelf-heading">
           <h2 id="creation-shelf-heading" tabindex="-1">Create previews</h2>
@@ -694,7 +716,7 @@
         <div id="exchange-supplies"></div>
         <section aria-labelledby="exchange-packs-title">
           <h2 id="exchange-packs-title">One-time packs</h2>
-          <p class="exchange-note">USD checkout is coming soon. You can already use your balance for Neon or a month of CS+.</p>
+          <p class="exchange-note">USD checkout is coming soon. Use your balance for Neon, Black Light pages (13+) or a month of CS+.</p>
           <div class="exchange-packs">
             <article class="exchange-pack">
               <img src="assets/safari-tokens.svg" width="320" height="225" alt="">
@@ -739,15 +761,15 @@
         </section>
         <section class="exchange-guide" aria-labelledby="exchange-guide-title">
           <h2 id="exchange-guide-title">What do my tokens unlock?</h2>
-          <p>All current drawings stay free. Here’s how future releases will work.</p>
+          <p>Jungle Safari starter pages and Afghan Women stay free. Artists aged 13+ can unlock individual pages in Explore → Black Light.</p>
           <div class="access-options">
             <article>
               <h3>🪙 Rent for a month</h3>
-              <p>Spend fewer tokens for one month of unlimited coloring, PDF downloads and printing. Your month starts when you rent the page.</p>
+              <p>Spend 1 token per Black Light page for a month of coloring, PDF downloads and printing. Your month starts at unlock and won’t renew automatically.</p>
             </article>
             <article>
               <h3><img src="assets/royal-coin.svg" alt="" width="27" height="27"> Buy for life</h3>
-              <p>Use Royal Coins for lifetime access to eligible pages. Return to draw, download or print whenever you like.</p>
+              <p>Coming soon for eligible pages. Black Light pages have monthly access only.</p>
             </article>
           </div>
           <p class="exchange-print-note">Downloaded PDFs are yours to keep and print, even after a rental ends.</p>

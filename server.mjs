@@ -1,5 +1,7 @@
 import { isLocalReview, serveReview } from './server/legal-review.mjs';
 import account from './api/account.mjs';
+import blackLight from './api/black-light.mjs';
+import { blackLightPages } from './app/black-light-pages.mjs';
 import usernameSignup from './api/username-signup.mjs';
 import tracerStatus from './api/tracer-status.mjs';
 import http from 'node:http';
@@ -10,6 +12,7 @@ const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
 const types = { '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const appFiles = new Set([
+  ...blackLightPages.map(page => page.thumbnail),
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
   'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',
@@ -42,6 +45,7 @@ http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (reviewOnly && pathname.startsWith('/api/')) return res.writeHead(404).end('Offline review');
   if (pathname === '/api/account') return account(req, res);
+  if (pathname === '/api/black-light') return blackLight(req, res);
   if (pathname === '/api/username-signup') return usernameSignup(req, res);
   if (pathname === '/api/tracer-status') return tracerStatus(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }

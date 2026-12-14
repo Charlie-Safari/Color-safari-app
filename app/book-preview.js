@@ -9,7 +9,7 @@ import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
 import { collections, defaultBookId, artworkLabel, isOfficialPage, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getOwner, authorUrl, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
+export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOwner, authorUrl, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
   const traceKey = '__private_trace__';
   const studio = get('draw-studio');
@@ -174,7 +174,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const book = collections[session?.bookId ?? defaultBookId];
     const count = ownedPages(book).length;
     const lastPage = book.lockedPreview || count < book.pages.length ? count : count - 1;
-    next.disabled = writing || index >= lastPage;
+    next.disabled = writing || book.rental || index >= lastPage;
     fullScreenUndo.disabled = undo.disabled = share.disabled || !engine.canUndo();
   }
 
@@ -252,12 +252,14 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const request = ++pageRequest;
     index = target;
     const book = collections[session.bookId];
-    const page = ownedPages(book)[index];
+    const page = book.rental ? book.pages[index] : ownedPages(book)[index];
     if (page) session.page = index;
     showTitle(book.kind === 'book' ? book.title : book.pages[0].title);
+    paper.classList.toggle('black-light-paper', Boolean(book.rental));
+    studio.querySelector('.studio-pages').hidden = Boolean(book.rental);
     draftStatus.textContent = '';
     ready = false;
-    previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas';
+    previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas' || Boolean(book.rental);
     pageNumber.textContent = `Page ${coloringPageNumber(book, index)}`;
     paper.hidden = !page;
     tools.hidden = !page;
@@ -278,7 +280,13 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     status.hidden = false;
     canvas.setAttribute('aria-label', page.description);
     try {
-      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas', isOfficialPage(session.bookId, target));
+      if (book.rental) {
+        const owner = getOwner();
+        const image = await getRentalImage(owner, page.id);
+        if (request !== pageRequest || !owner || owner !== getOwner()) return;
+        page.image = image;
+      }
+      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas', isOfficialPage(session.bookId, target), page.blackLight);
       if (request !== pageRequest || !loaded) return;
       if (draft) {
         const restored = await engine.restore(draft.drawing);
@@ -295,9 +303,11 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       if (book.kind !== 'canvas' && !session.privateTrace && !session.privateUpload) onBookOpened(session.bookId);
       status.hidden = true;
       updateControls();
-    } catch {
+    } catch (error) {
       if (request !== pageRequest) return;
-      status.textContent = draft ? 'This saved picture couldn’t load.' : 'This page couldn’t load.';
+      status.textContent = book.rental && error.cause === 403
+        ? 'Unlock this page in Explore → Black Light to keep coloring. Saved artwork stays in your Gallery.'
+        : draft ? 'This saved picture couldn’t load.' : 'This page couldn’t load.';
       if (retry) retry.hidden = Boolean(draft);
     }
   }
@@ -379,10 +389,11 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   }
 
   function openPage(target, draft, bookId = defaultBookId) {
-    if (!ownedPages(collections[bookId])[target]) throw new Error('This coloring page is unavailable.');
+    const book = collections[bookId];
+    if (!(book?.rental ? book.pages[target] : ownedPages(book)[target])) throw new Error('This coloring page is unavailable.');
     const blank = collections[bookId].kind === 'canvas';
     // Originals share a white background but must never share a draft ID or ink.
-    if (session && (session.bookId !== bookId || blank)) {
+    if (session && (session.bookId !== bookId || blank || book.rental)) {
       if (session.changed.size) {
         resume();
         requestExit({ target, draft, bookId });
@@ -550,7 +561,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       finishSession();
       return;
     }
-    if (!ownedPages(collections[session.bookId])[index]) void showPage(session.page);
+    if (!collections[session.bookId].rental && !ownedPages(collections[session.bookId])[index]) void showPage(session.page);
     exitStatus.textContent = !getOwner() ? 'Log in or create an account to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
     updateControls();
@@ -579,6 +590,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       fullScreen.setBrush(session.previousTools.brush);
     }
     const releaseTrace = session?.privateTrace && session.releaseTrace;
+    if (collections[session?.bookId]?.rental) delete collections[session.bookId].pages[0].image;
     if (session?.privateUpload) delete collections[session.bookId];
     session = undefined;
     delete collections[traceKey];

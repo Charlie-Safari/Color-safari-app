@@ -793,6 +793,15 @@ dialog p { line-height: 1.65; }
   background: #fff9e5;
 }
 #studio-fullscreen:hover { background: #fffdf5; }
+.studio-pages[hidden] + .studio-header-actions { grid-column: 3; }
+.black-light-paper .studio-title-row {
+  width: 100%; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px;
+}
+.black-light-paper .studio-title-row h2 {
+  font-size: clamp(12px, 5cqw, var(--title-size)); white-space: normal;
+  text-wrap: balance; justify-self: center;
+}
+.black-light-paper #studio-fullscreen { grid-column: 2; }
 .studio-sheet {
   background: #f8eed5;
   padding: var(--sheet-padding);
@@ -1610,6 +1619,40 @@ dialog p { line-height: 1.65; }
   transform: rotate(45deg);
 }
 .puzzle-entry:hover { border-color: #467f4b; box-shadow: 0 3px #bcd3a6; }
+.black-light-entry { background: linear-gradient(145deg, #201338, #090919); border-color: #9971de; }
+.black-light-entry h2 { color: #a0ffe7; }
+.black-light-entry p { color: #f5deff; }
+.night-gallery {
+  width: min(850px, calc(100vw - 24px)); max-width: none; max-height: 90dvh;
+  background: radial-gradient(ellipse at top left, #301843, transparent 420px), #100d20;
+  color: #f5eeff; border: 1px solid #ae8ae2; padding: clamp(14px, 3vw, 28px);
+  overscroll-behavior: contain; text-align: left;
+}
+.night-gallery::backdrop { background: #08041bbf; }
+.night-gallery header { position: sticky; top: -1px; display: flex; align-items: center; justify-content: space-between;
+  background: #1c112f; border-radius: 14px; padding: 4px 8px 4px 14px; z-index: 1; }
+.night-gallery h2, .night-gallery h3 { color: #a0ffe7; font-family: Georgia, serif; margin: 0; }
+.night-gallery h2 { font-size: 1.9rem; }
+.night-gallery p { margin: 10px 0; font-size: .94rem; line-height: 1.45; }
+.night-gallery [role=status] { color: #ffe391; }
+.night-gallery button { min-height: 44px; color: #161227; font-weight: 700; background: #a0ffe7; border: none; border-radius: 22px; padding: 8px 12px; }
+.night-gallery button:focus-visible { outline-color: #ffea9a; }
+.night-gallery button:hover { background: #ffd3f7; color: #161227; }
+#black-light-close, #black-light-cancel, #black-light-pages button + button { background: #382752; color: white; }
+#black-light-close { width: 44px; font-size: 1.55rem; padding: 0; }
+#black-light-pages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+#black-light-pages h3 { grid-column: 1/-1; margin: 10px 0 0; color: #ffc1ef; font-size: 1.4rem; }
+#black-light-pages article { display: flex; flex-direction: column; text-align: center; gap: 8px; min-width: 0; }
+#black-light-pages img { width: 100%; height: auto; border-radius: 8px; }
+#black-light-pages h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+#black-light-pages button:first-of-type { margin-top: auto; }
+#black-light-pages button { font-size: .9rem; padding-inline: 5px; }
+#black-light-confirm { width: min(390px, calc(100vw - 32px)); text-align: center; }
+#black-light-preview { width: min(180px, 32vh); margin-bottom: 14px; border-radius: 8px; }
+#black-light-shelf .draw-pages { grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)); }
+@media (max-width: 670px) {
+  #black-light-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
 #puzzle-preview {
   width: min(460px, calc(100vw - 28px));
   max-width: none;
