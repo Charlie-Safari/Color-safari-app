@@ -654,30 +654,45 @@
         </header>
 
         <div class="guess-lobby" data-guess="lobby">
-          <p>Six rounds in a private room. Every correct guess earns a point.</p>
           <div class="guess-lobby-actions" data-guess="lobby-actions">
-            <button class="guess-primary" type="button" data-guess="create">Create a room</button>
+            <button class="guess-primary" type="button" data-guess="create">Create a lobby</button>
             <form data-guess="join">
-              <label for="guess-room-code">Room code</label>
+              <label for="guess-lobby-code">Join with a code</label>
               <div class="guess-inline">
-                <input id="guess-room-code" data-guess="code" type="text" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" required>
+                <input id="guess-lobby-code" data-guess="code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 characters" required>
                 <button class="secondary" type="submit">Join</button>
               </div>
             </form>
           </div>
+          <section aria-labelledby="guess-open-heading" class="guess-open-lobbies" data-guess="open-lobbies" hidden>
+            <h2 id="guess-open-heading">Open lobbies</h2>
+            <ul data-guess="lobby-list"></ul>
+            <p data-guess="lobby-empty">Looking for open lobbies…</p>
+          </section>
           <p data-guess="access" hidden></p>
           <button class="guess-primary" data-guess="login" type="button" hidden>Log in to play</button>
         </div>
 
         <div class="guess-room" data-guess="room" hidden>
           <header class="guess-room-bar">
-            <div class="guess-invite">
-              <span>Room code</span>
-              <strong data-guess="room-code"></strong>
-              <button type="button" class="secondary" data-guess="copy">Copy code</button>
+            <div class="guess-room-identity" data-guess="room-identity">
+              <strong data-guess="room-title"></strong>
+              <span data-guess="room-count"></span>
             </div>
-            <button class="secondary" type="button" data-guess="leave">Leave room</button>
+            <div class="guess-room-actions">
+              <button class="guess-lock" type="button" role="switch" aria-checked="false" data-guess="lock" hidden>
+                <span class="guess-lock-track" aria-hidden="true"></span>
+                <span>Lock lobby</span>
+              </button>
+              <button class="secondary" type="button" data-guess="leave">Leave lobby</button>
+            </div>
           </header>
+          <div class="guess-invite" data-guess="invite" hidden>
+            <span>Lobby code</span>
+            <strong data-guess="invite-code"></strong>
+            <button type="button" class="secondary" data-guess="copy">Copy code</button>
+          </div>
+          <button class="secondary guess-legacy-code" type="button" data-guess="generate" hidden>Generate a five-character code</button>
 
           <div class="guess-score" role="group" aria-label="Score">
             <div><span>You</span><strong data-guess="your-score">0</strong></div>

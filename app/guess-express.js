@@ -3,7 +3,7 @@ const colors = {
   fern: '#278555', ocean: '#216bd1', violet: '#8b42c8', neon: '#d33fff',
 };
 const verifiedTiers = new Set(['adventurer', 'seeker', 'guide']);
-const formatCode = code => code.match(/.{1,4}/g).join('–');
+const entryActions = ['open_lobby', 'join_open', 'join_locked'];
 
 export function createGuessExpress({ panel, request, onBack, onLogin }) {
   const ui = Object.fromEntries([...panel.querySelectorAll('[data-guess]')]
@@ -14,6 +14,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   const context = canvas.getContext('2d');
   let artist, code, state, inFlight, stroke;
   let visible = false;
+  let lobbies;
+  let lobbyButtons = [];
   let commands = [];
   let marks = [];
   let seq = 0;
@@ -61,6 +63,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     redraw();
     ui.answer.value = '';
     ui.code.value = '';
+    lobbies = undefined;
+    renderLobbies();
     if (user) {
       try { code = sessionStorage.getItem('safari:guess-express:' + user.id) || undefined; }
       catch { /* Browser storage is optional. */ }
@@ -115,15 +119,53 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (element.textContent !== text) element.textContent = text;
   }
 
+  function canPlayOnline() {
+    return Boolean(request && verifiedTiers.has(artist?.app_metadata?.signup_age_tier));
+  }
+
+  function renderLobbies() {
+    const focusedLobby = document.activeElement?.dataset.lobbyId;
+    lobbyButtons = [];
+    const rows = (lobbies ?? []).map(lobby => {
+      const row = document.createElement('li');
+      const details = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = lobby.title;
+      const count = document.createElement('span');
+      count.textContent = '1/2 players';
+      details.append(title, count);
+      const join = document.createElement('button');
+      join.className = 'secondary';
+      join.type = 'button';
+      join.textContent = lobby.yours ? 'Resume' : 'Join';
+      join.setAttribute('aria-label', join.textContent + ' ' + lobby.title + ' lobby');
+      join.dataset.lobbyId = lobby.id;
+      join.addEventListener('click', () => submit('join_open', { code: lobby.id }));
+      row.append(details, join);
+      lobbyButtons.push(join);
+      return row;
+    });
+    ui['lobby-list'].replaceChildren(...rows);
+    ui['lobby-empty'].hidden = rows.length > 0;
+    write(ui['lobby-empty'], lobbies ? 'No open lobbies yet. Create one to get started.' : 'Looking for open lobbies…');
+    if (focusedLobby && visible) {
+      const button = lobbyButtons.find(candidate => candidate.dataset.lobbyId === focusedLobby);
+      (button ?? ui.create).focus({ preventScroll: true });
+    }
+    updateControls();
+  }
+
   function render() {
-    const eligible = Boolean(request && verifiedTiers.has(artist?.app_metadata?.signup_age_tier));
+    const eligible = canPlayOnline();
     const lobby = !code || !state;
     ui.lobby.hidden = !lobby;
-    ui['lobby-actions'].hidden = !eligible;
-    ui.access.hidden = eligible;
+    ui['lobby-actions'].hidden = !eligible || Boolean(code);
+    ui['open-lobbies'].hidden = !eligible || Boolean(code);
+    ui.access.hidden = eligible && !code;
     ui.login.hidden = eligible || Boolean(artist);
     write(ui.access, !request ? 'Online play is unavailable right now.'
-      : !artist ? 'Log in to start or join a room.'
+      : !artist ? 'Log in to start or join a lobby.'
+      : eligible ? 'Reopening your lobby…'
       : 'Online play requires a Color Safari account with a confirmed age group of 13 or older.');
     ui.room.hidden = lobby;
     ui.clock.hidden = state?.phase !== 'drawing';
@@ -135,7 +177,17 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const canDraw = playing && drawing;
     const canGuess = playing && !drawing;
     const answered = phase === 'solved';
-    write(ui['room-code'], formatCode(code));
+    const waiting = phase === 'waiting';
+    const locked = state.lobby_mode === 'locked' || state.lobby_mode === 'legacy';
+    const canLock = waiting && state.host;
+    ui['room-identity'].hidden = !waiting && phase !== 'ready';
+    write(ui['room-title'], state.lobby_title ?? 'Lobby');
+    write(ui['room-count'], waiting ? '1/2 players' : '2/2 players');
+    ui.lock.hidden = !canLock;
+    ui.lock.setAttribute('aria-checked', String(locked));
+    ui.invite.hidden = !canLock || !state.lobby_pin;
+    write(ui['invite-code'], state.lobby_pin ?? '');
+    ui.generate.hidden = !canLock || state.lobby_mode !== 'legacy';
     write(ui['your-score'], String(state.your_score));
     write(ui['their-score'], String(state.their_score));
     ui.board.hidden = round === 0;
@@ -149,7 +201,10 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     write(ui['round-number'], phase === 'waiting' ? '' : 'Round ' + roundNumber + ' of 6');
     if (phase === 'waiting') {
       write(ui['round-title'], 'Waiting for your partner');
-      write(ui['round-note'], 'Share the room code with the person you want to play with.');
+      const instructions = state.lobby_mode === 'legacy' ? 'Generate a new code to invite someone.'
+        : locked ? 'Only a player with your lobby code can join.'
+        : 'Your lobby appears in Open lobbies.';
+      write(ui['round-note'], instructions);
     } else if (phase === 'ready') {
       write(ui['round-title'], nextDrawer ? 'You’re drawing first' : 'You’re guessing first');
       write(ui['round-note'], nextDrawer ? 'The clock starts when you’re ready.' : 'Your partner will start the round.');
@@ -174,7 +229,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   function applyState(next, action) {
     if (next.phase === 'closed') {
       leaveLocally();
-      message(action === 'leave' ? 'You left the room.' : 'Your partner left the room.');
+      message(action === 'leave' ? 'You left the lobby.' : 'Your partner left the lobby.');
       if (visible) ui.create.focus();
       return;
     }
@@ -209,7 +264,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     else if (next.result === 'miss') message('Try another guess.');
     else if (action !== 'state' && action !== 'ink') message();
     if (visible && document.hasFocus()) {
-      if (roundStarted) {
+      if (action === 'open_lobby' && next.phase === 'waiting') {
+        ui['round-title'].focus({ preventScroll: true });
+      } else if (roundStarted) {
         ui['round-title'].focus({ preventScroll: true });
         ui.round.scrollIntoView({ block: 'start', behavior: 'instant' });
       } else if (presentStart) ui.start.focus({ preventScroll: true });
@@ -225,12 +282,14 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     commands = [];
     clearBubble();
     redraw();
+    lobbies = undefined;
+    renderLobbies();
     render();
   }
 
   function schedule(delay) {
     clearTimeout(syncTimer);
-    if (!visible || inFlight || !request || (!code && !commands.length)) return;
+    if (!visible || inFlight || !canPlayOnline()) return;
     syncTimer = setTimeout(run, delay);
   }
 
@@ -243,7 +302,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (!visible || inFlight) return;
     if (stroke && stroke.points.length && performance.now() >= nextInkAt) flushStroke();
     const command = commands.shift();
-    const action = command?.action ?? 'state';
+    const action = command?.action ?? (code ? 'state' : 'lobby_list');
     const args = { code, round: command?.round ?? state?.round, since: seq, ...command?.args };
     const controller = new AbortController();
     const flight = { controller, action, ink: action === 'ink' ? args : null };
@@ -255,30 +314,40 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       if (inFlight !== flight) return;
       if (error || !data) throw new Error('Request failed');
       if (data.error) {
-        if (data.gone && action !== 'join') leaveLocally();
+        if (data.gone && code && !entryActions.includes(action)) leaveLocally();
         else if (action === 'ink') {
           flight.ink = null;
           redraw();
         }
         message(data.error);
       } else {
-        if (ui.status.textContent === 'Reconnecting to the room…') message();
-        applyState(data, action);
-        if (action === 'guess' && ui.answer.value.trim() === args.word) ui.answer.value = '';
+        if (['Reconnecting to the lobby…', 'Couldn’t reach Guess Express. Retrying…'].includes(ui.status.textContent)) message();
+        if (action === 'lobby_list') {
+          if (JSON.stringify(data.lobbies) !== JSON.stringify(lobbies)) {
+            lobbies = data.lobbies;
+            renderLobbies();
+          }
+        } else {
+          applyState(data, action);
+          if (action === 'guess' && ui.answer.value.trim() === args.word) ui.answer.value = '';
+        }
       }
     } catch {
       if (inFlight !== flight) return;
       failed = true;
       // A lost reply can be retried safely with the same server-checked batch ID.
       if (command && ['ink', 'leave'].includes(command.action)) commands.unshift(command);
-      message(code ? 'Reconnecting to the room…' : 'Couldn’t connect. Try again in a moment.');
+      message(code ? 'Reconnecting to the lobby…' : 'Couldn’t reach Guess Express. Retrying…');
     } finally {
       clearTimeout(timeout);
       if (inFlight === flight) {
         inFlight = null;
         updateControls();
         const drawingDelay = stroke && stroke.points.length > 1 ? Math.max(0, nextInkAt - performance.now()) : 330;
-        schedule(failed ? 900 : commands.length ? 0 : state?.phase === 'drawing' ? drawingDelay : 950);
+        if (failed) schedule(code ? 900 : 2400);
+        else if (commands.length) schedule(0);
+        else if (state?.phase === 'drawing') schedule(drawingDelay);
+        else schedule(code ? 950 : 2300);
       }
     }
   }
@@ -286,16 +355,20 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   function updateControls() {
     const pending = new Set(commands.filter(command => command.action !== 'ink').map(command => command.action));
     if (inFlight) pending.add(inFlight.action);
-    ui.create.disabled = pending.has('create') || pending.has('join');
-    ui.join.querySelector('button').disabled = ui.create.disabled;
+    const entering = entryActions.some(action => pending.has(action));
+    ui.create.disabled = entering;
+    ui.join.querySelector('button').disabled = entering;
+    for (const button of lobbyButtons) button.disabled = entering;
+    ui.lock.disabled = ui.generate.disabled = pending.has('set_lobby_lock') || pending.has('leave');
     ui.start.disabled = pending.has('start') || pending.has('leave');
     ui.leave.disabled = pending.has('leave');
     ui.entry.querySelector('button').disabled = pending.has('guess') || pending.has('leave');
   }
 
   function submit(action, args) {
-    if (inFlight && !code) return;
-    if (inFlight?.action === action || commands.some(command => command.action === action)) return;
+    const queued = [inFlight?.action, ...commands.map(command => command.action)];
+    if (entryActions.includes(action) && (code || queued.some(candidate => entryActions.includes(candidate)))) return;
+    if (queued.includes(action)) return;
     push(action, args);
     updateControls();
   }
@@ -424,23 +497,27 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
 
   ui.back.addEventListener('click', onBack);
   ui.login.addEventListener('click', onLogin);
-  ui.create.addEventListener('click', () => submit('create'));
+  ui.create.addEventListener('click', () => submit('open_lobby'));
   ui.join.addEventListener('submit', event => {
     event.preventDefault();
-    const entered = ui.code.value.trim().replace(/[\s–-]/g, '').toUpperCase();
-    if (!/^[A-F0-9]{12}$/.test(entered)) {
-      message('Enter the 12-character room code.');
+    const entered = ui.code.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(entered)) {
+      message('Enter the five-character lobby code.');
       ui.code.focus();
       return;
     }
-    submit('join', { code: entered });
+    submit('join_locked', { code: entered });
   });
+  ui.lock.addEventListener('click', () => submit('set_lobby_lock', { locked: ui.lock.getAttribute('aria-checked') === 'false' }));
+  ui.generate.addEventListener('click', () => submit('set_lobby_lock', { locked: true }));
   ui.copy.addEventListener('click', async () => {
+    const invite = state?.lobby_pin;
+    if (!invite) return;
     try {
-      await navigator.clipboard.writeText(formatCode(code));
-      message('Room code copied.');
+      await navigator.clipboard.writeText(invite);
+      message('Lobby code copied.');
     } catch {
-      message('Select the room code to copy it.');
+      message('Select the lobby code to copy it.');
     }
   });
   ui.start.addEventListener('click', () => submit('start'));
