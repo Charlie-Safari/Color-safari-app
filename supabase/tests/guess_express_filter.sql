@@ -84,7 +84,7 @@ begin
   perform set_config('request.jwt.claim.sub',partner,true);
   snapshot := public.safari_guess_express('guess',args || jsonb_build_object('word',upper(prompt)));
   assert snapshot->>'result' = 'correct' and snapshot->'guess'->>'word' = upper(prompt);
-  assert (snapshot->>'your_score')::int = 1;
+  assert (snapshot->>'your_score')::numeric = 2;
 end $$;
 
 rollback;

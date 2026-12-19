@@ -49,7 +49,9 @@ begin
   assert award between 1 and 5;
   assert (spin->>'monthly_winnings')::int = award;
   assert (spin->>'balance_quarters')::int = award * 4;
-  assert spin @> '{"royal_coins":3,"plan":"cs-plus"}'::jsonb;
+  assert spin->>'plan'='cs-plus';
+  assert (spin->>'royal_spin_reward')::int in (0,1,2,4,5);
+  assert (spin->>'royal_coins')::int = 3 + (spin->>'royal_spin_reward')::int;
   assert spin = public.safari_spin_wheel();
   assert spin = public.safari_exchange_status();
   perform set_config('request.jwt.claim.sub', current_setting('test.other_artist'), true);

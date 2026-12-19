@@ -62,7 +62,7 @@ begin
     perform set_config('request.jwt.claim.sub',partner,true);
     snapshot := public.safari_guess_express('guess',room_args || jsonb_build_object('word',prompt));
     assert snapshot->>'phase' = 'solved' and snapshot->>'result' = 'correct';
-    assert (snapshot->>'remaining_ms')::integer = 0 and (snapshot->>'your_score')::integer = 1;
+    assert (snapshot->>'remaining_ms')::integer = 0 and (snapshot->>'your_score')::numeric = 2;
     assert public.safari_guess_express('leave',room_args)->>'phase' = 'closed';
   end loop;
 end $$;

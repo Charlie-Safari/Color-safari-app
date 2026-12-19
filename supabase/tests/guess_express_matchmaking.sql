@@ -65,7 +65,7 @@ begin
     assert snapshot->>'phase' = 'solved';
     assert (snapshot->>'match_over')::boolean = (turn_number % 6 = 0);
   end loop;
-  assert (snapshot->>'your_score')::integer = 3 and (snapshot->>'their_score')::integer = 3;
+  assert (snapshot->>'your_score')::numeric = 6 and (snapshot->>'their_score')::numeric = 6;
   assert public.safari_guess_express('leave',room_args)->>'phase' = 'closed';
   same_opponent_room := jsonb_build_object('code',public.safari_guess_express('open_lobby')->>'code');
 

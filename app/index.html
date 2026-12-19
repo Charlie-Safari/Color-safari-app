@@ -239,7 +239,6 @@
     <div class="workspace-main" role="main">
       <section id="home-panel" data-panel="home" aria-labelledby="home-heading">
         <h1 id="home-heading" tabindex="-1">Your safari adventure awaits</h1>
-        <nav class="policy-links" aria-label="Policies"><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a><a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a></nav>
         <button type="button" id="home-back" class="secondary" hidden>← Home feed</button>
         <div id="home-empty-feed" class="empty-feed">
           <div class="empty-feed-art" aria-hidden="true">
@@ -558,6 +557,10 @@
         <section class="available-now" aria-labelledby="available-heading">
           <h2 id="available-heading">Available to Draw Now</h2>
           <div id="draw-categories"></div>
+          <section class="draw-category" id="safari-pages-shelf" aria-labelledby="safari-pages-shelf-title" hidden>
+            <h3 id="safari-pages-shelf-title">Unlocked Safari Pages</h3>
+            <div class="draw-pages"></div>
+          </section>
           <section class="draw-category" id="black-light-shelf" hidden>
             <h3>Black Light</h3>
             <div class="draw-pages"></div>
@@ -715,9 +718,13 @@
           </div>
           <div class="guess-round" data-guess="round">
             <div>
-              <p class="guess-round-number" data-guess="round-number"></p>
+              <div class="guess-round-identity">
+                <p class="guess-round-number" data-guess="round-number"></p>
+                <p class="guess-turn-name" data-guess="turn-name"></p>
+              </div>
               <h2 data-guess="round-title" aria-live="polite" tabindex="-1"></h2>
               <p data-guess="round-note"></p>
+              <button class="secondary guess-definition-button" type="button" data-guess="definition" aria-expanded="false" aria-controls="guess-definition-popup" hidden>Definition</button>
             </div>
             <button class="guess-primary" type="button" data-guess="start" hidden>Start round</button>
             <div class="guess-match-actions" data-guess="match-actions" hidden>
@@ -730,19 +737,29 @@
           </div>
 
           <div class="guess-tools" data-guess="tools" hidden>
-            <div class="guess-swatches" aria-label="Ink color" role="group">
-              <button type="button" data-ink="ink" aria-label="Ink black" aria-pressed="true" style="--swatch:#232039"></button>
-              <button type="button" data-ink="cherry" aria-label="Cherry red" aria-pressed="false" style="--swatch:#dd3655"></button>
-              <button type="button" data-ink="amber" aria-label="Amber orange" aria-pressed="false" style="--swatch:#ef920c"></button>
-              <button type="button" data-ink="fern" aria-label="Fern green" aria-pressed="false" style="--swatch:#278555"></button>
-              <button type="button" data-ink="ocean" aria-label="Ocean blue" aria-pressed="false" style="--swatch:#216bd1"></button>
-              <button type="button" data-ink="violet" aria-label="Violet" aria-pressed="false" style="--swatch:#8b42c8"></button>
-              <button class="guess-neon" type="button" data-ink="neon" aria-label="Neon ink" aria-pressed="false" hidden>Neon</button>
+            <div class="guess-brushes" data-guess="brushes" aria-label="Brushes" role="group" hidden>
+              <button type="button" data-guess-brush="pencil" aria-label="Pencil" title="Pencil" aria-pressed="false"><img src="assets/studio-pencil.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess-brush="paint" aria-label="Paint" title="Paint" aria-pressed="false"><img src="assets/studio-paint.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess-brush="watercolor" aria-label="Watercolor" title="Watercolor" aria-pressed="false"><img src="assets/studio-watercolor.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess-brush="pen" aria-label="Pen" title="Pen" aria-pressed="true"><img src="assets/studio-pen.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess-brush="crayon" aria-label="Crayon" title="Crayon" aria-pressed="false"><img src="assets/studio-crayon.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess-brush="eraser" aria-label="Eraser" title="Eraser" aria-pressed="false"><img src="assets/studio-eraser.webp" alt="" draggable="false"></button>
+              <button type="button" data-guess="rainbow" aria-label="Rainbow Ink" aria-pressed="false" title="Rainbow Ink"><span class="guess-rainbow-icon" aria-hidden="true"></span></button>
             </div>
-            <label class="guess-tip">Tip <select data-guess="size"><option value="4">Fine</option><option value="9" selected>Medium</option><option value="17">Bold</option></select></label>
-            <button class="secondary" type="button" data-guess="undo">Undo</button>
-            <button class="secondary" type="button" data-guess="wipe">Wipe</button>
-            <button class="secondary" type="button" data-guess="definition" aria-expanded="false" aria-controls="guess-definition-popup" hidden>Definition</button>
+            <div class="guess-drawing-controls">
+              <div class="guess-swatches" aria-label="Ink color" role="group">
+                <button type="button" data-ink="ink" aria-label="Ink black" aria-pressed="true" style="--swatch:#232039"></button>
+                <button type="button" data-ink="cherry" aria-label="Cherry red" aria-pressed="false" style="--swatch:#dd3655"></button>
+                <button type="button" data-ink="amber" aria-label="Amber orange" aria-pressed="false" style="--swatch:#ef920c"></button>
+                <button type="button" data-ink="fern" aria-label="Fern green" aria-pressed="false" style="--swatch:#278555"></button>
+                <button type="button" data-ink="ocean" aria-label="Ocean blue" aria-pressed="false" style="--swatch:#216bd1"></button>
+                <button type="button" data-ink="violet" aria-label="Violet" aria-pressed="false" style="--swatch:#8b42c8"></button>
+                <button class="guess-neon" type="button" data-ink="neon" aria-label="Neon ink" aria-pressed="false" title="Neon ink" hidden><span aria-hidden="true">ϟ</span></button>
+              </div>
+              <label class="guess-tip">Tip <select data-guess="size"><option value="4">Fine</option><option value="9" selected>Medium</option><option value="17">Bold</option></select></label>
+              <button class="secondary" type="button" data-guess="undo">Undo</button>
+              <button class="secondary" type="button" data-guess="wipe">Wipe</button>
+            </div>
           </div>
 
 
@@ -763,6 +780,17 @@
             <div class="guess-inline">
               <input id="guess-answer" data-guess="answer" type="text" autocomplete="off" maxlength="60" placeholder="What are they drawing?" required>
               <button class="guess-primary" type="submit">Guess</button>
+            </div>
+            <div class="guess-hints" data-guess="hints" aria-label="Guess hints" role="group" hidden>
+              <div class="guess-hint-actions">
+                <button class="secondary" data-guess="hint-one" type="button" title="First two letters of each word · up to 1 point">Hint 1</button>
+                <button class="secondary" data-guess="hint-two" type="button" title="The whole first word · up to 0.5 points">Hint 2</button>
+                <span data-guess="hint-score" aria-live="polite"></span>
+              </div>
+              <div class="guess-hint-text" aria-live="polite">
+                <p data-guess="hint-letters" aria-label="Hint 1" hidden></p>
+                <p data-guess="hint-word" aria-label="Hint 2" hidden></p>
+              </div>
             </div>
             <p class="guess-feedback" role="status">
               <span class="guess-red-flag" data-guess="flag" aria-hidden="true" hidden>⚑ *</span>
@@ -1264,7 +1292,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
           </div>
-          <nav class="policy-links" aria-label="Policies"><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a><a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a></nav>
+          <nav class="settings-policy-actions" aria-label="Policies">
+            <a class="secondary" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <a class="secondary" href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a>
+          </nav>
           <a class="secondary settings-shop-link" href="https://www.colorsafari.shop" target="_blank" rel="noopener noreferrer">
             Color Safari Shop <span aria-hidden="true">↗</span>
           </a>
@@ -1423,13 +1454,28 @@
       </div>
     </nav>
   </section>
+  <dialog class="safari-page-offer" id="safari-page-offer" aria-labelledby="safari-page-title">
+    <button class="artist-icon-button" type="button" id="safari-page-close" aria-label="Close page offer" autofocus>×</button>
+    <p class="official-safari-seal" id="safari-page-seal">Official Color Safari</p>
+    <p id="safari-page-edition"></p>
+    <h2 id="safari-page-title"></h2>
+    <div class="safari-page-preview" id="safari-page-preview" hidden><img alt=""></div>
+    <div class="safari-page-choices" id="safari-page-choices" hidden>
+      <button class="secondary" type="button" data-safari-page-pay="tokens">Rent for one month · 1 token</button>
+      <button class="primary" type="button" data-safari-page-pay="royal">Own for life · 1 Royal Coin</button>
+    </div>
+    <p id="safari-page-status" role="status"></p>
+  </dialog>
   <dialog id="draw-studio" class="draw-studio" aria-labelledby="studio-title">
     <header class="studio-header">
       <div class="studio-identity">
         <button id="studio-home" class="logo-button studio-home" type="button" aria-label="Color Safari home">
           <img src="assets/logo.png" width="1254" height="1254" alt="">
         </button>
-        <h2 id="studio-title">Jungle Safari</h2>
+        <div>
+          <h2 id="studio-title">Jungle Safari</h2>
+          <span class="official-safari-seal" id="studio-official-seal" hidden>Official Color Safari</span>
+        </div>
       </div>
       <nav class="studio-pages" aria-label="Coloring pages">
         <button id="studio-previous" class="studio-page-button" type="button" aria-label="Previous page" disabled>
@@ -1646,7 +1692,7 @@
         </div>
         <div id="studio-post-actions">
           <label id="post-template-option" class="post-template-option" hidden>
-            <span>Allow others to download and color this page<br><small>Turn off to keep the blank page private</small></span>
+            <span>Allow others to download and color this page<br><small>New posts qualify after 10 reactions from other artists</small></span>
             <input type="checkbox" id="post-allow-template" role="switch" checked>
           </label>
           <p class="policy-note">Other artists may see your post. Leave out personal details. <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>

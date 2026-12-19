@@ -1,8 +1,18 @@
 import { isChildTier, isTeenOrAdultTier } from './age-tiers.js';
+import { markNib } from './materials.js';
+import { createRainbowStroke, markRainbowNib } from './rainbow-stroke.js';
 
 const colors = {
   ink: '#232039', cherry: '#dd3655', amber: '#ef920c',
   fern: '#278555', ocean: '#216bd1', violet: '#8b42c8', neon: '#d33fff',
+};
+const brushStyles = {
+  pencil: { width: .70, opacity: .76 },
+  paint: { width: 1.65, opacity: .98 },
+  watercolor: { width: 2.5, opacity: .26 },
+  pen: { width: 1, opacity: 1 },
+  crayon: { width: 1.45, opacity: .76 },
+  eraser: { width: 2.6, opacity: 1 },
 };
 const lobbyDifficultyByAgeTier = new Map([
   ['kinder', 'easy'],
@@ -34,6 +44,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   };
   const swatches = [...panel.querySelectorAll('[data-ink]')];
   const neon = swatches.find(button => button.dataset.ink === 'neon');
+  const materialButtons = [...panel.querySelectorAll('[data-guess-brush]')];
   const canvas = ui.canvas;
   const context = canvas.getContext('2d');
   let artist, code, state, inFlight, stroke;
@@ -44,7 +55,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   let marks = [];
   let seq = 0;
   let deadline = 0;
-  let brush = 'ink';
+  let pigment = 'ink';
+  let material = 'pen';
+  let rainbowInk = false;
   let nextInkAt = 0;
   let syncTimer, clockTimer, bubbleTimer, bubbleSeq;
 
@@ -69,11 +82,19 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.feedback.textContent = guessFeedback.get(result) ?? '';
   }
 
-  function selectBrush(value) {
-    brush = value;
+  function selectPigment(value) {
+    pigment = value;
     for (const button of swatches) {
-      button.setAttribute('aria-pressed', String(button.dataset.ink === brush));
+      button.setAttribute('aria-pressed', String(button.dataset.ink === pigment));
     }
+  }
+
+  function showBrushSelection() {
+    for (const button of materialButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.guessBrush === material));
+    }
+    ui.rainbow.disabled = material === 'eraser';
+    ui.rainbow.setAttribute('aria-pressed', String(rainbowInk && material !== 'eraser'));
   }
 
   function resetLobbyDifficulty() {
@@ -94,7 +115,10 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     seq = 0;
     clearBubble();
     hideDefinition();
-    selectBrush('ink');
+    selectPigment('ink');
+    material = 'pen';
+    rainbowInk = false;
+    showBrushSelection();
     redraw();
     ui.answer.value = '';
     showGuessFeedback();
@@ -214,6 +238,20 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     updateControls();
   }
 
+  function renderHints(canGuess) {
+    const hasHints = canGuess && Number.isInteger(state.hints_used);
+    ui.hints.hidden = !hasHints;
+    if (!hasHints) return;
+    const score = state.hints_used & 2 ? 0.5 : state.hints_used & 1 ? 1 : 2;
+    const showHint = (element, value) => {
+      element.hidden = !value;
+      write(element, value ?? '');
+    };
+    showHint(ui['hint-letters'], state.hint_letters);
+    showHint(ui['hint-word'], state.hint_word);
+    write(ui['hint-score'], score + (score === 1 ? ' point available' : ' points available'));
+  }
+
   function render() {
     const eligible = canPlayOnline();
     const lobby = !code || !state;
@@ -259,13 +297,20 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.definition.hidden = !canDraw || state.difficulty !== 'hard';
     if (ui.definition.hidden && !ui['definition-popup'].hidden) hideDefinition();
     ui.entry.hidden = !canGuess;
+    renderHints(canGuess);
+    ui.brushes.hidden = !state.brush_tools;
     neon.hidden = !state.neon;
-    if (!state.neon && brush === 'neon') selectBrush('ink');
+    if (!state.neon && pigment === 'neon') selectPigment('ink');
     ui.start.hidden = waiting || playing || matchOver || !nextDrawer;
     ui['match-actions'].hidden = !matchOver;
     ui.rematch.hidden = Boolean(state.partnerLeft);
     write(ui.start, round === 0 ? 'Start round' : turnInRound === 2 ? 'Start next round' : 'Start next turn');
-    write(ui['round-number'], waiting ? '' : 'Round ' + roundNumber + ' of 3 · Turn ' + turnInRound + ' of 2');
+    write(ui['round-number'], waiting ? '' : 'Round ' + roundNumber);
+    const yourTurn = phase === 'ready' ? nextDrawer : drawing;
+    const turnName = state.drawer_name === 'Safari artist' && yourTurn
+      ? artist?.user_metadata?.username : state.drawer_name;
+    write(ui['turn-name'], waiting || matchOver ? ''
+      : turnName ? turnName + '’s Turn' : yourTurn ? 'Your Turn' : 'Partner’s Turn');
     if (phase === 'waiting') {
       write(ui['round-title'], 'Waiting for your partner');
       const instructions = state.lobby_mode === 'legacy' ? 'Generate a new code to invite someone.'
@@ -426,7 +471,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       if (inFlight !== flight) return;
       failed = true;
       // The server can reconcile drawing retries and rediscover a seat claimed by a lost response.
-      if (command && ['ink', 'leave', 'join_random', 'rematch', 'find_adventure'].includes(command.action)) {
+      if (command && ['ink', 'hint', 'leave', 'join_random', 'rematch', 'find_adventure'].includes(command.action)) {
         commands.unshift(command);
       }
       message(code ? 'Reconnecting to the lobby…' : 'Couldn’t reach Guess Express. Retrying…');
@@ -457,6 +502,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const choosing = matchActions.some(action => pending.has(action));
     ui.leave.disabled = ui.rematch.disabled = ui['find-adventure'].disabled = choosing;
     ui.entry.querySelector('button').disabled = pending.has('guess') || pending.has('leave');
+    const hintBusy = pending.has('hint') || pending.has('guess') || pending.has('leave');
+    ui['hint-one'].disabled = hintBusy || Boolean(state?.hints_used & 1);
+    ui['hint-two'].disabled = hintBusy || Boolean(state?.hints_used & 2);
   }
 
   function submit(action, args) {
@@ -482,22 +530,29 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (!dots?.length) return;
     const width = canvas.width / 1000;
     const height = canvas.height / 1000;
+    const nib = mark.material ?? 'pen';
+    const style = brushStyles[nib] ?? brushStyles.pen;
+    const size = mark.size * style.width;
+
     context.save();
-    context.lineWidth = mark.size;
     context.lineCap = context.lineJoin = 'round';
-    context.strokeStyle = context.fillStyle = colors[mark.brush];
-    if (mark.brush === 'neon') {
+    context.strokeStyle = context.fillStyle = colors[mark.brush] ?? colors.ink;
+    context.globalAlpha = style.opacity;
+    if (nib === 'eraser') context.globalCompositeOperation = 'destination-out';
+    else if (mark.brush === 'neon') {
       context.shadowBlur = 10;
       context.shadowColor = colors.neon;
     }
-    context.beginPath();
-    context.moveTo(dots[0][0] * width, dots[0][1] * height);
-    if (dots.length === 1) {
-      context.arc(dots[0][0] * width, dots[0][1] * height, mark.size / 2, 0, Math.PI * 2);
-      context.fill();
-    } else {
-      for (const [x, y] of dots.slice(1)) context.lineTo(x * width, y * height);
-      context.stroke();
+
+    const rainbow = mark.rainbow && nib !== 'eraser' ? createRainbowStroke(canvas.width, mark.offset) : null;
+    let previous;
+    for (const [x, y] of dots) {
+      const tip = { x: x * width, y: y * height, size };
+      if (previous || !mark.continued) {
+        if (rainbow) markRainbowNib(context, nib, previous, tip, rainbow);
+        else markNib(context, nib, previous, tip);
+      }
+      previous = tip;
     }
     context.restore();
   }
@@ -535,11 +590,16 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (!stroke?.points.length) return;
     if (stroke.points.length === 1 && stroke.sent) return;
     const points = stroke.points.splice(0);
-    const { brush, size, stroke: id } = stroke;
+    const { brush, material, rainbow, size, offset, continued, stroke: id } = stroke;
+    const batch = {
+      brush, material, rainbow, size, continued, points,
+      offset: Math.round(offset * 1000) / 1000, stroke: id, batch: crypto.randomUUID(),
+    };
+    commands.push({ action: 'ink', args: batch, round: state.round });
     stroke.points.push(points.at(-1));
-    stroke.sent = true;
+    stroke.offset = stroke.distance;
+    stroke.sent = stroke.continued = true;
     nextInkAt = performance.now() + 135;
-    commands.push({ action: 'ink', args: { brush, size, stroke: id, batch: crypto.randomUUID(), points }, round: state.round });
   }
 
   function finishStroke() {
@@ -556,7 +616,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (!canDraw() || stroke || event.button !== 0) return;
     canvas.setPointerCapture(event.pointerId);
     stroke = {
-      pointer: event.pointerId, stroke: crypto.randomUUID(), brush,
+      pointer: event.pointerId, stroke: crypto.randomUUID(), brush: pigment, material,
+      rainbow: rainbowInk && material !== 'eraser', offset: 0, distance: 0, continued: false,
       size: Number(ui.size.value), points: [point(event)],
     };
     nextInkAt = performance.now() + 135;
@@ -570,7 +631,11 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const next = point(event);
     if (next[0] === previous[0] && next[1] === previous[1]) return;
     stroke.points.push(next);
-    draw({ ...stroke, points: [previous, next] });
+    draw({ ...stroke, offset: stroke.distance, continued: true, points: [previous, next] });
+    if (stroke.rainbow) {
+      stroke.distance += Math.hypot((next[0] - previous[0]) * canvas.width / 1000,
+        (next[1] - previous[1]) * canvas.height / 1000);
+    }
     if (stroke.points.length >= 60) {
       flushStroke();
       schedule(0);
@@ -581,7 +646,17 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     canvas.addEventListener(name, event => { if (stroke?.pointer === event.pointerId) finishStroke(); });
   }
 
-  for (const button of swatches) button.addEventListener('click', () => selectBrush(button.dataset.ink));
+  for (const button of swatches) button.addEventListener('click', () => selectPigment(button.dataset.ink));
+  for (const button of materialButtons) {
+    button.addEventListener('click', () => {
+      material = button.dataset.guessBrush;
+      showBrushSelection();
+    });
+  }
+  ui.rainbow.addEventListener('click', () => {
+    rainbowInk = !rainbowInk;
+    showBrushSelection();
+  });
   ui.undo.addEventListener('click', () => {
     if (!canDraw()) return;
     finishStroke();
@@ -649,6 +724,13 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     commands = [];
     submit('leave');
   });
+  for (const [key, hint] of [['hint-one', 1], ['hint-two', 2]]) {
+    ui[key].addEventListener('click', () => {
+      if (state?.phase !== 'drawing' || state.drawing || performance.now() >= deadline
+          || !Number.isInteger(state.hints_used) || (state.hints_used & hint) !== 0) return;
+      submit('hint', { hint });
+    });
+  }
   ui.entry.addEventListener('submit', event => {
     event.preventDefault();
     const word = ui.answer.value.trim();

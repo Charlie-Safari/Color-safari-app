@@ -81,6 +81,27 @@ export function isOfficialPage(bookId, page) {
   return book?.official === true && Number.isInteger(page) && Boolean(book.pages[page]);
 }
 
+export function officialPageSource(bookId, index) {
+  const book = collections[bookId];
+  if (!isOfficialPage(bookId, index)) return null;
+  const page = book.pages[index];
+  if (typeof page.slug !== 'string' || !/^[a-z0-9-]+$/.test(page.slug)) return null;
+  return { bookId, index, book, page, key: bookId + ':' + page.slug };
+}
+
+export function officialBookPage(bookId, index) {
+  const source = officialPageSource(bookId, index);
+  if (source?.book.kind !== 'book') return null;
+  return { ...source, free: index < 2 || source.page.alwaysFree === true };
+}
+
+export function findOfficialBookPage(key) {
+  if (typeof key !== 'string') return null;
+  const [bookId, slug] = key.split(':');
+  const index = collections[bookId]?.pages?.findIndex(page => page.slug === slug);
+  return officialBookPage(bookId, index);
+}
+
 export function findOwnedPage(slug) {
   if (!slug) return;
   for (const [bookId, book] of Object.entries(collections)) {

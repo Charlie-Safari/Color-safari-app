@@ -94,6 +94,25 @@ export function createCloudArtwork(client) {
     return id;
   }
 
+  async function officialPageFile(owner, source, action) {
+    const { data, error } = await client.auth.getSession();
+    const session = data?.session;
+    if (error || !session?.user?.id || owner !== 'supabase:' + session.user.id) throw new Error('Sign in first.');
+    const query = new URLSearchParams({ book: source.bookId, page: source.index, action, owner: session.user.id });
+    const response = await fetch('/api/safari-page?' + query, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token },
+    });
+    if (!response.ok) throw new Error('Official page unavailable.', { cause: response.status });
+    if (action !== 'png') return response.json();
+    const image = await response.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(image);
+    });
+  }
+
   async function blackLightFile(owner, id, action) {
     const { data, error } = await client.auth.getSession();
     const session = data?.session;
@@ -127,6 +146,8 @@ export function createCloudArtwork(client) {
         !['standard', 'explorer', 'cs-plus'].includes(status.plan) ||
         !integer(status.monthly_winnings, 0, 20) || !integer(status.spin_limit, 1, 5) ||
         ((spin || status.spin_reward !== null) && !integer(status.spin_reward, 1, 5)) ||
+        (status.royal_spin_reward != null && ![0, 1, 2, 4, 5].includes(status.royal_spin_reward)) ||
+        (status.royal_cycle_end !== undefined && !Number.isFinite(Date.parse(status.royal_cycle_end))) ||
         !Number.isFinite(Date.parse(status.next_spin_at)) || !Number.isFinite(Date.parse(status.expires_at))) {
       throw new Error('Invalid Exchange response.');
     }
@@ -356,7 +377,7 @@ export function createCloudArtwork(client) {
       page: row.page, updated: Number(row.updated), revision: row.revision, ...sourceCredit(row),
       authorName: row.author_name, authorColor: row.author_color, authorPlus: row.author_plus, authorSubscriber: row.author_subscriber === true,
       postCaption: row.caption, postTags: row.tags, title: row.caption, tags: row.tags,
-      art: row.art ?? row.thumbnail, myReaction: row.my_reaction, allowTemplate: row.allow_template, templateEligible: row.template_eligible === true,
+      art: row.art ?? row.thumbnail, myReaction: row.my_reaction, allowTemplate: row.allow_template, colorThisReady: row.color_this_ready, templateEligible: row.template_eligible === true,
     };
   }
 
@@ -377,7 +398,7 @@ export function createCloudArtwork(client) {
     if (!rows?.length) throw new Error('Post unavailable.');
     const row = rows[0];
     return { ...item, ...sourceCredit(row), art: row.art, title: row.caption, tags: row.tags,
-      postCaption: row.caption, postTags: row.tags, allowTemplate: row.allow_template === true,
+      postCaption: row.caption, postTags: row.tags, allowTemplate: row.allow_template === true, colorThisReady: row.color_this_ready,
       templateEligible: row.template_eligible === true };
   }
 
@@ -514,7 +535,8 @@ export function createCloudArtwork(client) {
     readNotifications: (owner, through) => accountCall(owner, 'safari_read_notifications', { p_through_id: through }),
     listFeed, getFeedPost, getOwnPostSource,
     managePost, deleteProject, redeemWildCard,
-    blackLightFile,
+    blackLightFile, officialPageFile,
+    listOfficialUnlocks: owner => accountCall(owner, 'safari_unlocked_book_pages', { p_owner: owner.slice('supabase:'.length) }),
     blackLightAccess: async owner => dataOf(client.rpc('safari_black_light_access', { p_owner: await userId(owner) })),
     exchangeStatus: owner => exchangeRequest(owner, false),
     buyNeon: (owner, currency) => purchase(owner, 'safari_buy_neon', { p_currency: currency }),

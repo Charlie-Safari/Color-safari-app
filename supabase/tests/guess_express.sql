@@ -76,8 +76,8 @@ begin
   assert public.safari_guess_express('guess',params || jsonb_build_object('word',first_prompt))->>'result' = 'wait';
   perform pg_sleep(.71);
   snapshot := public.safari_guess_express('guess',params || jsonb_build_object('word',upper(first_prompt)));
-  assert snapshot->>'result' = 'correct' and snapshot->>'phase' = 'solved' and (snapshot->>'your_score')::int = 1;
-  assert (public.safari_guess_express('guess',params || jsonb_build_object('word',first_prompt))->>'your_score')::int = 1;
+  assert snapshot->>'result' = 'correct' and snapshot->>'phase' = 'solved' and (snapshot->>'your_score')::numeric = 2;
+  assert (public.safari_guess_express('guess',params || jsonb_build_object('word',first_prompt))->>'your_score')::numeric = 2;
 
   for round_no in 2..6 loop
     perform set_config('request.jwt.claim.sub',case when round_no % 2 = 0 then partner else host end,true);
@@ -95,7 +95,7 @@ begin
     assert snapshot->>'result' = 'correct';
     assert (snapshot->>'match_over')::boolean = (round_no = 6);
   end loop;
-  assert (snapshot->>'your_score')::int = 3 and (snapshot->>'their_score')::int = 3;
+  assert (snapshot->>'your_score')::numeric = 6 and (snapshot->>'their_score')::numeric = 6;
   perform set_config('request.jwt.claim.sub',host,true);
   snapshot := public.safari_guess_express('start',params);
   assert (snapshot->>'round')::int = 7 and (snapshot->>'your_score')::int = 0;

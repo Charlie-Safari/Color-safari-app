@@ -1,5 +1,9 @@
 -- Audience boundaries, subscribers, private Posts and reaction notifications, on a disposable database.
 begin;
+create function pg_temp.qualify_fixture(p_author uuid,p_post uuid) returns void
+language sql security definer set search_path='' as $$
+  insert into safari_private.popular_color_posts(author_id,post_id) values(p_author,p_post);
+$$;
 create temp table fixture(name text primary key,artist uuid default gen_random_uuid(),post uuid default gen_random_uuid(),
   tier text,admin boolean default false);
 insert into fixture(name,tier,admin) values
@@ -110,9 +114,11 @@ begin
   perform public.safari_add_uploaded_page(adult,source,blank,100,90,item);
   published:=(item-'drawing'-'originalTitle')||jsonb_build_object('id',source_post,'kind','post','art',pic,'thumbnail',pic);
   perform public.safari_publish_artwork(adult,published,true);
+  perform pg_temp.qualify_fixture(adult,source_post);
   perform set_config('request.jwt.claim.sub',admin::text,true);
   copy:=public.safari_save_color_this(admin,adult,source_post);
   perform public.safari_publish_artwork(admin,published||jsonb_build_object('id',remix_post,'bookId','uploaded-'||copy),true);
+  perform pg_temp.qualify_fixture(admin,remix_post);
   perform set_config('request.jwt.claim.sub',kid::text,true);
   assert not exists(select from public.safari_shared_template(adult,source_post));
   assert exists(select from public.safari_home_post(admin,remix_post) where art=pic and not allow_template and original_owner_id is null);

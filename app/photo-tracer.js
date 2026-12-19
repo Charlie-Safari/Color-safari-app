@@ -1,4 +1,5 @@
 import { TRACE_MAX_SIDE, TRACE_TIMEOUT_MS } from './tracer-config.js';
+import { recognizeOfficialOriginal } from './official-source-check.js';
 
 // OpenCV is served by this app and image pixels stay in memory.
 let cvPromise;
@@ -58,7 +59,7 @@ function trace(cv, canvas, strength) {
   } finally { for (const value of allocations.reverse()) value.delete(); }
 }
 
-export function openPhotoTracer({ file, onTrace, onClose }) {
+export function openPhotoTracer({ file, onTrace, onClose, onOfficialPage }) {
   let sourceFile = file, source, output, cancelled = false, busy = false;
   file = null;
   const dialog = document.createElement('dialog');
@@ -123,6 +124,13 @@ export function openPhotoTracer({ file, onTrace, onClose }) {
     let bitmap;
     try {
       if (cancelled) throw new Error('closed');
+      const official = await recognizeOfficialOriginal(sourceFile);
+      if (cancelled) return;
+      if (official) {
+        if (onOfficialPage) { close(); onOfficialPage(official); }
+        else status.textContent = 'This is an official Color Safari page. Open it from the catalog to color it.';
+        return;
+      }
       bitmap=await createImageBitmap(sourceFile);sourceFile=null;
       if (cancelled) return;
       const scale=Math.min(1,TRACE_MAX_SIDE/Math.max(bitmap.width,bitmap.height));

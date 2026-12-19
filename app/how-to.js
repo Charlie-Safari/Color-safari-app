@@ -64,7 +64,7 @@ const topics = [
     id: 'draw', name: 'Draw', color: '#e17499', art: 'studio-crayon.webp',
     entries: [
       ['Start a picture', 'Open Blank Canvas to draw from scratch or pick a page under Available to Draw Now. Current Projects shows your three most recent works in progress.'],
-      ['Color This', 'On another artist’s shared outline, tap 🎨 Color this on the Home post or in the framed preview to save the uncolored page here. In Draw → Color This, tap the saved page to start coloring, or tap − to remove it. On your own shared post, the button opens your original.'],
+      ['Color This', 'On a popular outline the artist chose to share, tap 🎨 Color this on the Home post or in the framed preview to save the uncolored page here. In Draw → Color This, tap the saved page to start coloring, or tap − to remove it. On your own shared post, the button opens your original.'],
       ['Upload your page', 'Below Blank Canvas, tap Upload your page. Preview the outline, give it a permanent title, and tap Save to My Pages to start coloring. My Pages keeps the untouched outline so you can start a fresh version anytime.'],
       ['Pick a color', 'Open the palette menu to choose a color grid, paints, piano keys, pastels, mixing slab or hex code. Tap the current color to edit its code. To match part of your picture, choose the eyedropper and tap the page.'],
       ['Try a new texture', 'Choose a brush, then a coloring mode. Fill colors a closed shape, Draw follows your stroke and Highlight adds a lighter layer. On a phone, switch between Palette and Brushes. Tap the down arrow to make more room for your picture.'],

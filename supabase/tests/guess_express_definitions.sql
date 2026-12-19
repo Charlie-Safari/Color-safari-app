@@ -2,7 +2,7 @@
 begin;
 
 do $$ begin
-  assert (select count(*) = 400 from safari_private.guess_express_prompts where difficulty = 'hard' and definition is not null);
+  assert (select count(*) = 146 from safari_private.guess_express_prompts where difficulty = 'hard' and definition is not null);
   assert not has_table_privilege('authenticated','safari_private.guess_express_prompts','select');
 end $$;
 

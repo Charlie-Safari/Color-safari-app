@@ -13,7 +13,7 @@ function fakeClient(prize, cap) {
   const user = { id: 'wheel-artist', created_at: '2020-01-01', user_metadata: { username: 'Wheel Artist' } };
   const date = new Date(Date.now() + 86400000).toISOString();
   const wallet = { spin_reward: null, spin_limit: cap, next_spin_at: date, expires_at: date,
-    balance_quarters: 396, royal_coins: 1, monthly_winnings: 0, plan: prize % 2 ? 'standard' : 'cs-plus' };
+    balance_quarters: 396, royal_coins: 3, royal_cycle_end: date, royal_spin_reward: null, monthly_winnings: 0, plan: prize % 2 ? 'standard' : 'cs-plus' };
   window.calls = 0;
   return {
     auth: {
@@ -27,6 +27,8 @@ function fakeClient(prize, cap) {
         window.calls++;
         await new Promise(resolve => setTimeout(resolve, prize === 5 ? 730 : 30));
         wallet.spin_reward = prize;
+        wallet.royal_spin_reward = prize === 5 ? 5 : 0;
+        wallet.royal_coins += wallet.royal_spin_reward;
         wallet.balance_quarters += 4 * prize;
         wallet.monthly_winnings += prize;
       }
@@ -106,7 +108,12 @@ async function check(browser, prize, width, cap = 5, reduced = false) {
     assert.ok(!result.backwards);
     assert.ok(result.angle >= Math.PI * 6 && result.frames > 20);
   }
-  assert.match(await page.locator('#weekly-spin-prize').innerText(), new RegExp('won ' + prize + ' coin'));
+  assert.match(await page.locator('#weekly-spin-prize').innerText(), new RegExp('won ' + prize + ' token'));
+  assert.equal(await page.locator('#weekly-royal-prize').isVisible(), prize === 5);
+  if (prize === 5) {
+    assert.match(await page.locator('#weekly-royal-prize').innerText(), /5 Royal Coins/);
+    assert.match(await page.locator('#weekly-royal-progress').innerText(), /2 Royal Coins away/);
+  }
   await page.locator(prize % 2 ? '#weekly-spin-close' : '#weekly-spin-collect').click();
   assert.ok(await page.locator('#weekly-spin').isDisabled());
   assert.equal(await page.evaluate(() => window.calls), 1);

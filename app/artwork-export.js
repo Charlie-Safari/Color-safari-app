@@ -1,5 +1,5 @@
 import { coloringPageNumber } from './book-numbering.js';
-import { collections, defaultBookId } from './coloring-pages.js';
+import { collections, defaultBookId, officialPageSource } from './coloring-pages.js';
 
 function exportPicture(item) {
   const prefix = /^data:(image\/(?:jpeg|png));base64,/i.exec(item?.art ?? '');
@@ -9,7 +9,42 @@ function exportPicture(item) {
   const base = title.normalize('NFKD').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'Color-Safari-artwork';
   const type = prefix[1].toLowerCase();
   const extension = type === 'image/png' ? 'png' : 'jpg';
-  return { title, base, type, filename: `${base}.${extension}`, src: item.art, payload: item.art.slice(prefix[0].length) };
+  const official = officialPageSource(item.bookId, item.page);
+  const seal = official ? 'Official Color Safari · ' + official.page.slug : null;
+  return { title, base, type, filename: `${base}.${extension}`, src: item.art, payload: item.art.slice(prefix[0].length), seal };
+}
+
+const stamped = new WeakMap();
+
+function prepareExport(item) {
+  if (stamped.has(item)) return stamped.get(item);
+  const picture = exportPicture(item);
+  if (!picture.seal) return Promise.resolve(picture);
+  const result = (async () => {
+    const image = new Image();
+    image.src = picture.src;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const pad = Math.max(18, Math.round(image.naturalWidth * .04));
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight + pad;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0);
+    context.fillStyle = '#345743';
+    context.font = '600 ' + Math.max(9, Math.round(pad * .42)) + 'px sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(picture.seal, canvas.width / 2, image.naturalHeight + pad / 2, canvas.width - 12);
+    const src = canvas.toDataURL('image/png');
+    canvas.width = canvas.height = 0;
+    return { ...picture, src, type: 'image/png', filename: picture.base + '.png',
+      payload: src.slice('data:image/png;base64,'.length) };
+  })();
+  stamped.set(item, result);
+  result.catch(() => stamped.delete(item));
+  return result;
 }
 
 function download(href, filename) {
@@ -34,6 +69,11 @@ async function printPicture(picture, status) {
   image.alt = picture.title;
   image.src = picture.src;
   doc.body.append(image);
+  if (picture.seal) {
+    const seal = doc.createElement('footer');
+    seal.textContent = picture.seal;
+    doc.body.append(seal);
+  }
   try {
     await image.decode();
     if (sheet.closed) return;
@@ -41,7 +81,8 @@ async function printPicture(picture, status) {
     const style = doc.createElement('style');
     style.textContent = `@page { size: ${orientation}; margin: .35in; }
       html, body { margin: 0; background: white; }
-      img { display: block; width: 100%; height: 100vh; object-fit: contain; }`;
+      img { display: block; width: 100%; height: ${picture.seal ? 'calc(100vh - 22px)' : '100vh'}; object-fit: contain; }
+      footer { font: 600 11px/20px sans-serif; text-align: center; color: #345743; }`;
     doc.head.append(style);
     sheet.focus();
     sheet.print();
@@ -100,7 +141,8 @@ export function connectArtworkExports({ getArtwork, status }) {
     document.getElementById(id).addEventListener('click', async () => {
       status.textContent = '';
       try {
-        await action(exportPicture(getArtwork()), status);
+        const item = getArtwork();
+        await action(id === 'art-print' ? exportPicture(item) : await prepareExport(item), status);
       } catch {
         status.textContent = 'Your artwork couldn’t be exported. Please reopen the picture and try again.';
       }
@@ -113,7 +155,7 @@ export function connectArtworkExports({ getArtwork, status }) {
 
 // Export the full picture alone. Private profile links and IDs stay in the app.
 export async function shareArtwork(item, status) {
-  const picture = exportPicture(item);
+  const picture = await prepareExport(item);
   if (navigator.canShare && navigator.share) {
     const bytes = Uint8Array.from(atob(picture.payload), char => char.charCodeAt(0));
     const file = new File([bytes], picture.filename, { type: picture.type });

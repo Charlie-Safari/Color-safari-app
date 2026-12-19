@@ -6,10 +6,10 @@ begin
   assert (select count(*) = 2132 from safari_private.guess_express_prompts);
   assert (select count(*) = 531 from safari_private.guess_express_prompts where difficulty = 'easy');
   assert (select count(*) = 401 from safari_private.guess_express_prompts where difficulty = 'medium');
-  assert (select count(*) = 400 and count(definition) = 400 from safari_private.guess_express_prompts where difficulty = 'hard');
-  assert (select count(*) = 400 from safari_private.guess_express_prompts where difficulty = 'advanced');
+  assert (select count(*) = 146 and count(definition) = 146 from safari_private.guess_express_prompts where difficulty = 'hard');
+  assert (select count(*) = 654 from safari_private.guess_express_prompts where difficulty = 'advanced');
   assert (select count(*) = 400 from safari_private.guess_express_prompts where difficulty = 'ultimate');
-  assert (select count(*) = 132 from safari_private.guess_express_prompts where difficulty <> 'hard' and definition is not null);
+  assert (select count(*) = 386 from safari_private.guess_express_prompts where difficulty <> 'hard' and definition is not null);
   assert not exists(
     select from safari_private.guess_express_prompts
     where safari_private.guess_express_filter(word) is not null
@@ -18,7 +18,7 @@ begin
   assert not exists(
     select from (values
       ('apple','easy'), ('jellyfish','medium'), ('hot air balloon','medium'), ('jack-in-the-box','medium'),
-      ('silhouette','hard'), ('ant colony cutaway','hard'), ('mars rover','hard'),
+      ('silhouette','hard'), ('mars rover','hard'), ('ant colony cutaway','advanced'), ('chiaroscuro','advanced'),
       ('a knight trying to fold a fitted sheet','advanced'),
       ('déjà vu','ultimate'), ('the butterfly effect','ultimate'), ('barking up the wrong tree','ultimate')
     ) expected(word,difficulty)

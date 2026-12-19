@@ -6,7 +6,7 @@ export const emotions = [
   ['down', '👎', 'Thumbs down'], ['devil', '😈', 'Mischievous'], ['star', '⭐', 'Star'],
 ];
 
-export function feedActions({ item, cloud, getOwner, selected, refresh }) {
+export function feedActions({ item, cloud, getOwner, selected, refresh, onReaction }) {
   const group = document.createElement('div');
   group.className = 'feed-actions';
   const strip = document.createElement('div');
@@ -40,6 +40,7 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
         if (!current()) return;
         item.myReaction = selected = id;
         void refresh();
+        onReaction?.();
       } catch {
         if (current()) status.textContent = 'Couldn’t save your reaction. Try again.';
       } finally {
@@ -53,18 +54,28 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
   share.textContent = '↗';
   share.setAttribute('aria-label', 'Share');
   share.title = 'Share';
-  const drawer = document.createElement('details');
+  const bar = document.createElement('div');
+  bar.className = 'feed-action-bar';
+  const drawer = document.createElement('div');
   drawer.className = 'feed-drawer';
-  const toggle = document.createElement('summary');
+  drawer.id = 'feed-actions-' + crypto.randomUUID();
+  drawer.hidden = true;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'feed-drawer-toggle';
   toggle.setAttribute('aria-label', 'Post actions');
-  const arrow = document.createElement('span');
-  arrow.setAttribute('aria-hidden', 'true');
-  arrow.textContent = 'V';
-  toggle.append(arrow);
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', drawer.id);
+  toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c3 1 5 4 5 7v7m-6-5 6 6 5-6"/></svg>';
+  toggle.addEventListener('click', () => {
+    drawer.hidden = !drawer.hidden;
+    toggle.setAttribute('aria-expanded', String(!drawer.hidden));
+  });
+  bar.append(strip, toggle);
   const icons = document.createElement('div');
   icons.className = 'feed-icon-row';
   icons.append(share);
-  drawer.append(toggle, icons);
+  drawer.append(icons);
   let prepared;
   share.addEventListener('click', async () => {
     if (!current() || share.disabled) return;
@@ -89,6 +100,6 @@ export function feedActions({ item, cloud, getOwner, selected, refresh }) {
       share.disabled = false;
     }
   });
-  group.append(strip, drawer, status);
+  group.append(bar, drawer, status);
   return group;
 }

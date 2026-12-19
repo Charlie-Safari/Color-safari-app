@@ -43,6 +43,8 @@
   z-index: 1;
 }
 .studio-identity { min-width: 0; gap: 20px; }
+.studio-identity > div { min-width: 0; }
+.studio-identity .official-safari-seal { display: block; width: max-content; max-width: 100%; }
 .studio-home { flex: none; background: transparent; padding: 0; min-height: 0; }
 .studio-home img { width: 66px; height: 49px; display: block; object-fit: cover; }
 #studio-title {

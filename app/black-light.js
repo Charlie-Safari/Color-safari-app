@@ -189,11 +189,14 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   }
 
   return {
-    open() {
+    async open(pageId) {
       if (!eligible) return;
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
-      void refresh();
+      await refresh();
+      if (dialog.open && blackLightPages.some(page => page.id === pageId)) {
+        catalog.querySelector('[data-page="' + pageId + '"]')?.scrollIntoView({ block: 'center' });
+      }
     },
     setTier(tier) { eligible = ['adventurer','seeker','guide'].includes(tier); },
     visit(destination) {

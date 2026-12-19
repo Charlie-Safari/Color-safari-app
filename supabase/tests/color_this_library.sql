@@ -1,4 +1,8 @@
 begin;
+create function pg_temp.qualify_fixture(p_author uuid,p_post uuid) returns void
+language sql security definer set search_path='' as $$
+  insert into safari_private.popular_color_posts(author_id,post_id) values(p_author,p_post);
+$$;
 select set_config('test.artist',gen_random_uuid()::text,true);
 select set_config('test.reader',gen_random_uuid()::text,true);
 select set_config('test.other',gen_random_uuid()::text,true);
@@ -26,6 +30,7 @@ declare
 begin
   perform public.safari_add_uploaded_page(artist,original,line_art,120,120,new_draft);
   perform public.safari_publish_artwork(artist,publication,true);
+  perform pg_temp.qualify_fixture(artist,post);
   perform public.safari_publish_artwork(artist,publication || jsonb_build_object('id',private_post),false);
   perform public.safari_add_uploaded_page(artist,plain,line_art,120,120,new_draft || jsonb_build_object('id',gen_random_uuid(),'bookId','uploaded-'||plain,'colorableTemplate',false));
   perform public.safari_publish_artwork(artist,publication || jsonb_build_object('id',plain_post,'bookId','uploaded-'||plain),true);

@@ -1,4 +1,8 @@
 begin;
+create function pg_temp.qualify_fixture(p_author uuid,p_post uuid) returns void
+language sql security definer set search_path='' as $$
+  insert into safari_private.popular_color_posts(author_id,post_id) values(p_author,p_post);
+$$;
 select set_config('test.artist',gen_random_uuid()::text,true);
 select set_config('test.reader',gen_random_uuid()::text,true);
 select set_config('test.third',gen_random_uuid()::text,true);
@@ -37,6 +41,7 @@ begin
     raise exception 'Overwrote initial title';
   exception when invalid_parameter_value then null; end;
   perform public.safari_publish_artwork(artist,publication,true);
+  perform pg_temp.qualify_fixture(artist,original_post);
   select * into strict tr from public.safari_home_post(artist,original_post);
   assert tr.original_title='Gerry Giraffe Sunset' and tr.caption='Desert gold' and tr.own_original_id=source and not tr.is_remix;
   perform set_config('request.jwt.claim.sub',reader::text,true);
@@ -51,6 +56,7 @@ begin
     raise exception 'Another owner’s gallery metadata is visible';
   exception when insufficient_privilege then null; end;
   perform public.safari_publish_artwork(reader,publication || jsonb_build_object('id',remix_post,'bookId','uploaded-'||copy,'title','Disco Gerry'),true);
+  perform pg_temp.qualify_fixture(reader,remix_post);
   select * into strict tr from public.safari_home_feed(reader) where id=remix_post;
   assert tr.caption='Disco Gerry' and tr.original_title='Gerry Giraffe Sunset' and tr.original_author_name='Original'
     and tr.author_name='Remixer' and tr.is_remix and tr.own_original_id is null and tr.allow_template;

@@ -1,4 +1,8 @@
 begin;
+create function pg_temp.qualify_fixture(p_author uuid,p_post uuid) returns void
+language sql security definer set search_path='' as $$
+  insert into safari_private.popular_color_posts(author_id,post_id) values(p_author,p_post);
+$$;
 select set_config('test.publisher', gen_random_uuid()::text, true);
 select set_config('test.reader', gen_random_uuid()::text, true);
 insert into auth.users(id,email,raw_user_meta_data) values
@@ -28,6 +32,7 @@ begin
   assert (select coverage is null from public.safari_artworks where owner_id=publisher and id=draft);
   item := item - 'drawing' || jsonb_build_object('id',post,'kind','post');
   perform public.safari_publish_artwork(publisher,item,true);
+  perform pg_temp.qualify_fixture(publisher,post);
   perform public.safari_publish_artwork(publisher,item || jsonb_build_object('id',private_post),false);
   perform public.safari_publish_artwork(publisher,item || jsonb_build_object('id',blank_post,'bookId','blank-canvas'),false);
   begin

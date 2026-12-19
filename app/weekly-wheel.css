@@ -161,3 +161,15 @@
   #weekly-spin-collect { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { .weekly-confetti { display: none; } }
+
+.weekly-prize-rules { margin: 10px 0 0; font-size: .88rem; text-align: start; color: #315442; }
+.weekly-prize-rules summary { width: fit-content; cursor: pointer; font-weight: 700; padding-block: 7px; }
+.weekly-prize-rules p, .weekly-prize-rules ul { margin-block: 7px; }
+.weekly-royal-prize {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: fit-content; margin: 6px auto; padding: 6px 12px; border: 1px solid #be9ce0;
+  border-radius: 999px; background: #f2e7fd; color: #5d278d; font-weight: 750;
+}
+.weekly-royal-prize::before {
+  content: ""; width: 23px; height: 23px; background: center / contain no-repeat url("assets/royal-coin.svg");
+}

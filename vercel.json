@@ -1,7 +1,10 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": { "api/black-light.mjs": { "includeFiles": "server/black-light/**" } },
+  "functions": {
+    "api/black-light.mjs": { "includeFiles": "server/black-light/**" },
+    "api/safari-page.mjs": { "includeFiles": "server/safari-pages/**" }
+  },
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/user-agreement", "destination": "/user-agreement.html" }

@@ -1,4 +1,5 @@
 import { isColoringLineArt } from './line-art.js';
+import { recognizeOfficialOriginal } from './official-source-check.js';
 
 async function prepareUpload(file) {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
@@ -25,7 +26,7 @@ async function prepareUpload(file) {
   }
 }
 
-export function createUploadPage({ getOwner, onUpload, navigate }) {
+export function createUploadPage({ getOwner, onUpload, onOfficialPage, navigate }) {
   const get = id => document.getElementById(id);
   const panel = get('photo-panel');
   const input = get('upload-own-file');
@@ -159,6 +160,13 @@ export function createUploadPage({ getOwner, onUpload, navigate }) {
     const feedback = step === 'title' ? titleStatus : status;
     feedback.textContent = 'Preparing preview…';
     try {
+      const official = await recognizeOfficialOriginal(file);
+      if (!isCurrent()) return;
+      if (official) {
+        feedback.textContent = 'This is an official Color Safari page. Open it from the catalog to color it.';
+        onOfficialPage?.(official, upload, isCurrent);
+        return;
+      }
       const page = await prepareUpload(file);
       if (!isCurrent()) return;
       pending = page;

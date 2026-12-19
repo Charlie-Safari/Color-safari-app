@@ -1,6 +1,7 @@
 import { createCoverage } from './coverage.js';
 import { materials, materialMask, markNib, tileSize } from './materials.js';
 import { foilTint, isFoil } from './foil.js';
+import { createRainbowStroke, markRainbowNib } from './rainbow-stroke.js';
 
 const eraser = { width: 36, opacity: 1, erase: true };
 const softEraser = { ...eraser, opacity: .45 };
@@ -9,16 +10,6 @@ const neon = { width: 15, opacity: 1 };
 const glowMargin = 32;
 const undoByteLimit = 16 * 1024 * 1024;
 const inkThreshold = 160;
-const rainbowColors = [
-  [255, 62, 113],
-  [255, 133, 36],
-  [255, 218, 56],
-  [86, 222, 68],
-  [18, 210, 230],
-  [63, 114, 255],
-  [168, 78, 255],
-];
-
 function createLayer(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -345,43 +336,6 @@ function remember(page, entry) {
 function pressureScale(pressure) {
   if (!Number.isFinite(pressure)) return 1;
   return .48 + .9 * Math.max(0, Math.min(1, pressure));
-}
-
-function rainbowColor(step) {
-  const index = Math.floor(step);
-  const count = rainbowColors.length;
-  const hue = (index % count + count) % count;
-  const start = rainbowColors[hue];
-  const end = rainbowColors[(hue + 1) % count];
-  const amount = step - index;
-  return 'rgb(' + start.map((value, channel) => Math.round(value + (end[channel] - value) * amount)).join(',') + ')';
-}
-
-function markRainbowNib(context, material, from, to, rainbow) {
-  const x = to.x - (from?.x ?? to.x);
-  const y = to.y - (from?.y ?? to.y);
-  const length = Math.hypot(x, y);
-  const start = rainbow.distance;
-  rainbow.distance += length;
-
-  let pigment = rainbowColor(start / rainbow.spacing);
-  if (length > .001) {
-    // Extend the same fade across the nib's caps so dense pointer samples
-    // and a single long swipe leave the same colors on a straight line.
-    const pad = Math.max(from.size, to.size) * .65;
-    const first = (start - pad) / rainbow.spacing;
-    const last = (rainbow.distance + pad) / rainbow.spacing;
-    const dx = x / length * pad;
-    const dy = y / length * pad;
-    pigment = context.createLinearGradient(from.x - dx, from.y - dy, to.x + dx, to.y + dy);
-    pigment.addColorStop(0, rainbowColor(first));
-    for (let step = Math.floor(first) + 1; step < last; step++) {
-      pigment.addColorStop((step - first) / (last - first), rainbowColor(step));
-    }
-    pigment.addColorStop(1, rainbowColor(last));
-  }
-  context.fillStyle = context.strokeStyle = pigment;
-  markNib(context, material, from, to);
 }
 
 export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
@@ -751,9 +705,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         innerMask.context.lineCap = 'round';
         innerMask.context.lineJoin = 'round';
       }
-      const rainbow = rainbowInk && !brush.erase
-        ? { distance: 0, spacing: Math.max(24, page.width * .36 / rainbowColors.length) }
-        : null;
+      const rainbow = rainbowInk && !brush.erase ? createRainbowStroke(page.width) : null;
       const pattern = brush.erase || brush === neon ? null : getPattern(rainbow ? '#000' : color, material);
       stroke = { brush, material, pattern, rainbow, hasInterior, ...emptyBounds(), dirty: emptyBounds() };
       if (brush === neon) {

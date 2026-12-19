@@ -1,6 +1,7 @@
 import { isLocalReview, serveReview } from './server/legal-review.mjs';
 import account from './api/account.mjs';
 import blackLight from './api/black-light.mjs';
+import safariPage from './api/safari-page.mjs';
 import { blackLightPages } from './app/black-light-pages.mjs';
 import { wallpaperAssets } from './app/appearance.js';
 import usernameSignup from './api/username-signup.mjs';
@@ -49,6 +50,7 @@ http.createServer(async (req, res) => {
   if (reviewOnly && pathname.startsWith('/api/')) return res.writeHead(404).end('Offline review');
   if (pathname === '/api/account') return account(req, res);
   if (pathname === '/api/black-light') return blackLight(req, res);
+  if (pathname === '/api/safari-page') return safariPage(req, res);
   if (pathname === '/api/username-signup') return usernameSignup(req, res);
   if (pathname === '/api/tracer-status') return tracerStatus(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }

@@ -6,12 +6,13 @@ import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
 import { artistLevel } from './levels.js';
 import { createHomeFeed } from './home-feed.js';
+import { createSafariPageOffer } from './safari-page-offer.js';
 import { createExchange } from './exchange.js';
 import { setupExploreCategories } from './explore-categories.js';
 import { setupBlackLight } from './black-light.js';
 import { setupCreatePreview } from './create-preview.js';
 import { createUploadPage } from './upload-page.js';
-import { collections } from './coloring-pages.js';
+import { collections, findOfficialBookPage } from './coloring-pages.js';
 import { createMyPagesShelf, currentProjects, renderDrawPages } from './draw-library.js';
 import { setupStories } from './stories.js';
 import { playIntro } from './intro.js';
@@ -196,6 +197,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
   const bookPreview = createBookPreview({
     neon: exchange.neon,
     getRentalImage: (account, id) => cloud.blackLightFile(account, id, 'png'),
+    getOfficialImage: (account, source) => cloud.officialPageFile(account, source, 'png'),
     authorUrl: artistUrl,
     getOwner: () => owner,
     onGuestSave,
@@ -239,7 +241,16 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
   });
 
   const uploads = createUploadPage({ getOwner: () => owner,
-    onUpload: bookPreview.openUploaded, navigate: showPanel });
+    onUpload: bookPreview.openUploaded, navigate: showPanel,
+    onOfficialPage(source, opener, isCurrent) {
+      if (source.book.kind === 'book') void safariPageOffer.show(source.bookId, source.index, opener, isCurrent);
+      else if (source.page.blackLight) void blackLight.open(source.page.id);
+      else {
+        pageOpener = opener;
+        bookPreview.openOwnedPage(source);
+      }
+    },
+  });
 
   const artistPanel = document.getElementById('artist-panel');
   const back = document.getElementById('showcase-back');
@@ -343,9 +354,56 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
     },
   });
 
+  const safariPageOffer = createSafariPageOffer({
+    cloud, getOwner: () => owner, refreshWallet: exchange.refresh,
+    openPage(source, opener) {
+      draftRequest++;
+      pageOpener = opener;
+      bookPreview.openOwnedPage(source);
+    },
+  });
+  const officialShelf = document.getElementById('safari-pages-shelf');
+  const officialTiles = officialShelf.querySelector('.draw-pages');
+  let officialShelfRevision = 0;
+
+  async function refreshOfficialShelf() {
+    const account = owner;
+    const request = ++officialShelfRevision;
+    officialShelf.hidden = true;
+    officialTiles.replaceChildren();
+    if (!account) return;
+    try {
+      const unlocks = await cloud.listOfficialUnlocks(account);
+      if (request !== officialShelfRevision || account !== owner || drawPanel.hidden) return;
+      for (const unlock of unlocks) {
+        const source = findOfficialBookPage(unlock.page_key);
+        if (!source || source.free) continue;
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.setAttribute('aria-haspopup', 'dialog');
+        if (source.page.thumbnail) {
+          const image = new Image(source.page.width, source.page.height);
+          image.src = source.page.thumbnail;
+          image.alt = '';
+          image.loading = 'lazy';
+          tile.append(image);
+        }
+        const hint = document.createElement('small');
+        hint.textContent = source.book.title + ' · ' + (unlock.ends_at === 'infinity' ? 'Owned for life' : 'Rented');
+        tile.append(hint, source.page.title);
+        tile.addEventListener('click', () => {
+          safariPageOffer.show(source.bookId, source.index, tile,
+            () => !drawPanel.hidden && owner === account && tile.isConnected);
+        });
+        officialTiles.append(tile);
+      }
+      officialShelf.hidden = !officialTiles.childElementCount;
+    } catch { /* The shelf appears when verified unlocks are available. */ }
+  }
+
   const home = createHomeFeed({
     cloud, getOwner: () => owner, authorUrl: artistUrl, openArtwork: bookPreview.openPublished,
-    refreshProgress, goHome: () => showPanel('home', true),
+    refreshProgress, goHome: () => showPanel('home', true), openSafariPage: safariPageOffer.show,
     async colorTemplate(item, opener, isCurrent) {
       const account = owner;
       if (!account || !isCurrent()) return;
@@ -458,7 +516,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
     if (destination === 'artist') showcase.identity();
     if (destination === 'home' || destination === 'shared-artist') {
       home.open(destination === 'shared-artist' ? linkedArtist() : null, notice);
-    } else home.clear();
+    } else {
+      home.clear();
+      safariPageOffer.close();
+    }
     if (destination !== 'explore' && explore.puzzle.open) explore.puzzle.close();
     guessExpress.visit(destination === 'guess-express');
     exchange.visit(destination);
@@ -472,7 +533,11 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
       void refreshProjects();
       void colorThis.visit();
       void myPages.visit();
-    } else projectRevision++;
+      void refreshOfficialShelf();
+    } else {
+      projectRevision++;
+      officialShelfRevision++;
+    }
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
     const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', stories: 'explore', 'draw-upload': 'draw', 'game-puzzles': 'games', 'game-learning': 'games', 'guess-express': 'games' }[destination] ?? destination;
     for (const button of buttons) {
@@ -519,6 +584,10 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
     badge.hidden = true;
     badge.textContent = '';
     home.clear();
+    safariPageOffer.close();
+    officialShelfRevision++;
+    officialTiles.replaceChildren();
+    officialShelf.hidden = true;
     if (explore.puzzle.open) explore.puzzle.close();
     guessExpress.setArtist(null);
     exchange.reset();

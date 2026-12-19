@@ -101,7 +101,7 @@ begin
   perform pg_sleep(.72);
   perform set_config('request.jwt.claim.sub',explorer,true);
   snapshot := public.safari_guess_express('guess',args || jsonb_build_object('word',upper(prompt)));
-  assert snapshot->>'phase' = 'solved' and snapshot->>'your_score' = '1';
+  assert snapshot->>'phase' = 'solved' and (snapshot->>'your_score')::numeric = 2;
   assert snapshot->'guess'->>'word' = prompt;
 
   prompt := public.safari_guess_express('start',args)->>'prompt';

@@ -1,9 +1,9 @@
-import { artworkLabel } from './coloring-pages.js';
+import { artworkLabel, officialBookPage } from './coloring-pages.js';
 import { artistCredit, artworkCredit } from './artwork-credit.js';
 import { createPostMenu } from './post-menu.js';
 import { feedActions } from './feed-actions.js';
 
-export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome, colorTemplate }) {
+export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome, colorTemplate, openSafariPage }) {
   const get = id => document.getElementById(id);
   const feed = get('home-artwork');
   const heading = get('home-heading');
@@ -72,9 +72,19 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       tags.textContent = item.postTags.map(tag => '#' + tag).join('  ');
       card.append(tags);
     }
-    const actions = feedActions({ item, cloud, getOwner, selected: item.myReaction, refresh: refreshProgress });
     let color;
     const currentCard = () => getOwner() === viewer && card.isConnected && !get('home-panel').hidden;
+    const communitySource = item.bookId?.startsWith('uploaded-');
+    const actions = feedActions({
+      item, cloud, getOwner, selected: item.myReaction, refresh: refreshProgress,
+      async onReaction() {
+        if (!communitySource || !item.allowTemplate || color) return;
+        try {
+          const fresh = await cloud.getFeedPost(viewer, item);
+          if (currentCard() && fresh.allowTemplate && fresh.colorThisReady && !color) addCommunityActions();
+        } catch { /* Home will refresh this action on the next visit. */ }
+      },
+    });
 
     const preview = document.createElement('button');
     preview.type = 'button';
@@ -90,7 +100,7 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
         const full = await cloud.getFeedPost(viewer, item);
         if (request !== previewRequest || getOwner() !== viewer || !card.isConnected || get('home-panel').hidden) return;
         status.textContent = '';
-        const recolor = full.allowTemplate && full.bookId?.startsWith('uploaded-')
+        const recolor = full.allowTemplate && full.colorThisReady !== false && communitySource
           ? isCurrent => colorTemplate(full, preview, () => getOwner() === viewer && isCurrent())
           : undefined;
         openArtwork(full, recolor);
@@ -98,7 +108,7 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
         if (request === previewRequest && getOwner() === viewer && card.isConnected) status.textContent = 'This post couldn’t open. Refresh Home to try again.';
       } finally { preview.disabled = false; }
     });
-    if (item.allowTemplate === true && item.bookId?.startsWith('uploaded-')) {
+    function addCommunityActions() {
       color = document.createElement('button');
       color.type = 'button';
       color.className = 'primary';
@@ -135,6 +145,19 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       actions.querySelector('.feed-icon-row').before(color);
       actions.querySelector('.feed-share').before(download);
     }
+    const source = officialBookPage(item.bookId, item.page);
+    if (source) {
+      const seal = document.createElement('span');
+      seal.className = 'official-safari-seal';
+      seal.textContent = 'Official Color Safari';
+      card.insertBefore(seal, image);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'primary';
+      open.textContent = '+ Add Safari Page';
+      open.addEventListener('click', () => openSafariPage(source.bookId, source.index, open, currentCard));
+      actions.prepend(open);
+    } else if (item.allowTemplate === true && item.colorThisReady !== false && communitySource) addCommunityActions();
     actions.querySelector('.feed-share').before(preview);
     card.append(actions);
     return card;
