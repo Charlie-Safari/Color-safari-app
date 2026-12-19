@@ -997,6 +997,16 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   return {
     openUploaded,
     clearPrivateUploads,
+    async prepareUpdate() {
+      if (writing || autosaving || activePointer !== undefined) {
+        return 'Finish drawing and let it save, then try the update again.';
+      }
+      if (canAutosave()) await submit('draft', 'auto');
+      if (session?.changed.size || writing || autosaving || activePointer !== undefined) {
+        return 'Save or download your current drawing before updating.';
+      }
+      return null;
+    },
     async openLibraryPage(bookId, {fromColorThis = false, isCurrent = () => true} = {}) {
       const owner = getOwner();
       if (!owner) throw new Error('Log in to open this page.');

@@ -586,6 +586,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       void refreshArtwork();
     },
     isOpen: () => !workspace.hidden || !intro.hidden,
+    prepareUpdate: bookPreview.prepareUpdate,
     refreshArtwork,
   };
 }

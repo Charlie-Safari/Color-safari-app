@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { bundleApp, supabaseConfig } from './bundle-app.mjs';
 
@@ -24,4 +25,38 @@ async function cleanMetadata(directory) {
   }
 }
 await cleanMetadata(output);
+
+// One ID covers the published app shell and its artwork. Keep the original
+// asset URLs available for installed copies running an earlier launch page.
+const fingerprint = createHash('sha256');
+async function hashRelease(directory, prefix = '') {
+  const entries = await readdir(directory, { withFileTypes: true });
+  entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  for (const entry of entries) {
+    const path = new URL(encodeURIComponent(entry.name) + (entry.isDirectory() ? '/' : ''), directory);
+    if (entry.isDirectory()) {
+      await hashRelease(path, prefix + entry.name + '/');
+    } else if (entry.isFile()) {
+      const digest = createHash('sha256').update(await readFile(path)).digest('hex');
+      fingerprint.update(prefix + entry.name + '\0' + digest + '\n');
+    }
+  }
+}
+await hashRelease(output);
+const build = fingerprint.digest('hex').slice(0, 16);
+const index = new URL('index.html', output);
+const html = await readFile(index, 'utf8');
+const versionMarker = '<meta name="color-safari-build" content="development">';
+if (!html.includes(versionMarker)) throw new Error('Missing Color Safari build marker.');
+const styles = [...html.matchAll(/<link rel="stylesheet" href="([\w-]+\.css)">/g)].map(match => match[1]);
+for (const name of new Set(['app.js', ...styles])) {
+  const versioned = name.replace(/\.(js|css)$/, '.' + build + '.$1');
+  await cp(new URL(name, output), new URL(versioned, output));
+}
+const versionedHtml = html
+  .replace(versionMarker, versionMarker.replace('development', build))
+  .replaceAll(/(<link rel="stylesheet" href="[\w-]+)(\.css">)/g, '$1.' + build + '$2')
+  .replace('src="app.js"', 'src="app.' + build + '.js"');
+await writeFile(index, versionedHtml);
+await writeFile(new URL('build-info.json', output), JSON.stringify({ build }) + '\n');
 console.log(`Color Safari built in dist/. Supabase sign-in ${config ? 'configured' : 'unavailable until configured'}.`);

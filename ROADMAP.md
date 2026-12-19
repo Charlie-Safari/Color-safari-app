@@ -28,6 +28,8 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 
 Profile → Settings → Appearance applies a pastel or a photographic wallpaper throughout the app. The 11 pastels also color Construction Paper and Marble. The setting is saved in the current browser. Restore classic background returns to the default.
 
+Profile → Settings → App version shows the running build and checks the published build. Updating opens matching JavaScript and CSS files after drawing saves finish. Test two deployments in the installed desktop and mobile apps to investigate the reported update lag.
+
 Review Rainbow Ink in Draw before adding the Exchange purchase. The prototype is under Brushes and in full screen. It works with the current drawing brushes. Review the fades on paper and Black Light, then confirm before starting the purchase step.
 
 Metallic Foil is an independent preview. Exchange lists it as Coming soon. The local Draw prototype lets artists fill regions with Gold, Copper or Silver Foil.

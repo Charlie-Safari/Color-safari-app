@@ -10,6 +10,7 @@ import { createAccountSettings } from './account-settings.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
 import { setupAppearance } from './appearance.js';
+import { setupAppUpdate } from './app-update.js';
 import { collections, findOwnedPage } from './coloring-pages.js';
 
 const $ = id => document.getElementById(id);
@@ -54,6 +55,7 @@ const workspace = createWorkspace({
   onStartPage: restartEntrance,
   onGuestSave: promptGuestSave,
 });
+setupAppUpdate({ prepareUpdate: workspace.prepareUpdate });
 const transfer = createLegacyTransfer({ cloud, getOwner: () => currentUser && 'supabase:' + currentUser.id, onImported: workspace.refreshArtwork });
 const connectLegacy = $('connect-legacy');
 
