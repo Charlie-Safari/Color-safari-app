@@ -52,7 +52,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',host,true);
   snapshot := public.safari_guess_express('start',params);
-  assert snapshot->>'phase' = 'drawing' and (snapshot->>'remaining_ms')::int = 45000;
+  assert snapshot->>'phase' = 'drawing' and (snapshot->>'remaining_ms')::int = 120000;
   first_prompt := snapshot->>'prompt';
   assert first_prompt is not null;
   params := params || '{"round":1}';
@@ -72,7 +72,9 @@ begin
   assert jsonb_array_length(snapshot->'ink') = 1 and snapshot->'ink'->0->>'brush' = 'undo';
   assert jsonb_array_length(public.safari_guess_express('ink',mark)->'ink') = 2;
   snapshot := public.safari_guess_express('guess',params || '{"word":"not a game word 123456789"}');
-  assert snapshot->>'result' = 'miss' and snapshot->'guess'->>'word' is null;
+  assert snapshot->>'result' = 'contact' and snapshot->'guess'->>'word' is null;
+  snapshot := public.safari_guess_express('guess',params || '{"word":"I think it is a floating teacup!"}');
+  assert snapshot->>'result' = 'miss' and snapshot->'guess'->>'word' = 'I think it is a floating teacup!';
   assert public.safari_guess_express('guess',params || jsonb_build_object('word',first_prompt))->>'result' = 'wait';
   perform pg_sleep(.71);
   snapshot := public.safari_guess_express('guess',params || jsonb_build_object('word',upper(first_prompt)));

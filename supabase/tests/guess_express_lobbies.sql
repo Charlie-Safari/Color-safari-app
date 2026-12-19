@@ -27,7 +27,9 @@ declare
   attempt integer;
 begin
   perform set_config('request.jwt.claim.sub',host,true);
+  assert public.safari_guess_express('open_lobby','{"difficulty":"impossible"}') ? 'error';
   lobby := public.safari_guess_express('open_lobby');
+  assert lobby->>'difficulty' = 'easy';
   assert lobby->>'phase' = 'waiting' and lobby->>'lobby_title' = 'MapleLion';
   assert lobby->>'lobby_mode' = 'open' and lobby->>'lobby_pin' is null;
   target := jsonb_build_object('code',lobby->>'code');
@@ -39,7 +41,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',partner,true);
   lobby := public.safari_guess_express('lobby_list')->'lobbies'->0;
-  assert lobby = jsonb_build_object('id',target->>'code','title','MapleLion','yours',false);
+  assert lobby = jsonb_build_object('id',target->>'code','title','MapleLion','yours',false,'difficulty','easy');
   assert public.safari_guess_express('set_lobby_lock',target || '{"locked":true}') ? 'error';
 
   perform set_config('request.jwt.claim.sub',host,true);
@@ -69,7 +71,13 @@ begin
   assert public.safari_guess_express('set_lobby_lock',target || '{"locked":true}')->>'lobby_mode' = 'open';
   assert public.safari_guess_express('leave',target)->>'phase' = 'closed';
 
-  target := jsonb_build_object('code',public.safari_guess_express('open_lobby')->>'code');
+  lobby := public.safari_guess_express('open_lobby','{"difficulty":"ultimate"}');
+  assert lobby->>'difficulty' = 'ultimate';
+  assert public.safari_guess_express('open_lobby','{"difficulty":"medium"}')->>'difficulty' = 'ultimate';
+  target := jsonb_build_object('code',lobby->>'code');
+  perform set_config('request.jwt.claim.sub',partner,true);
+  assert public.safari_guess_express('lobby_list')->'lobbies'->0->>'difficulty' = 'ultimate';
+  perform set_config('request.jwt.claim.sub',host,true);
   code := public.safari_guess_express('set_lobby_lock',target || '{"locked":true}')->>'lobby_pin';
   pin_args := jsonb_build_object('code',code);
   perform set_config('request.jwt.claim.sub',teen,true);
@@ -77,6 +85,7 @@ begin
   perform set_config('request.jwt.claim.sub',partner,true);
   lobby := public.safari_guess_express('join_locked',pin_args);
   assert lobby->>'phase' = 'ready' and lobby->>'lobby_pin' is null;
+  assert lobby->>'difficulty' = 'ultimate';
   assert public.safari_guess_express('join_locked',pin_args)->>'phase' = 'ready';
   perform set_config('request.jwt.claim.sub',other,true);
   assert public.safari_guess_express('join_locked',pin_args) ? 'error';
@@ -91,8 +100,8 @@ begin
   perform set_config('test.locked_lobby_id',target->>'code',true);
 
   perform set_config('request.jwt.claim.sub',other,true);
-  lobby := public.safari_guess_express('open_lobby');
-  assert lobby->>'lobby_mode' = 'open';
+  lobby := public.safari_guess_express('open_lobby','{"difficulty":"hard"}');
+  assert lobby->>'lobby_mode' = 'open' and lobby->>'difficulty' = 'hard';
   perform set_config('test.idle_lobby_id',lobby->>'code',true);
 end $$;
 
@@ -112,6 +121,7 @@ begin
   assert public.safari_guess_express('state',idle)->>'phase' = 'waiting';
   perform set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',true);
   assert public.safari_guess_express('lobby_list')->'lobbies'->0->>'title' = 'CanvasFox';
+  assert public.safari_guess_express('join_open',idle)->>'difficulty' = 'hard';
 end $$;
 
 rollback;

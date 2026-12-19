@@ -608,7 +608,7 @@
           <ul class="games-list">
             <li class="guess-express-card">
               <h3>GUESS EXPRESS</h3>
-              <p>You draw. They have 45 seconds to guess. Then swap roles.</p>
+              <p>Draw while your partner guesses, then swap roles.</p>
               <button id="guess-express-open" type="button" aria-controls="guess-express-panel">Play Guess Express <span aria-hidden="true">→</span></button>
             </li>
             <li>
@@ -655,7 +655,19 @@
 
         <div class="guess-lobby" data-guess="lobby">
           <div class="guess-lobby-actions" data-guess="lobby-actions">
-            <button class="guess-primary" type="button" data-guess="create">Create a lobby</button>
+            <form data-guess="create-form">
+              <label for="guess-difficulty">Difficulty</label>
+              <div class="guess-inline">
+                <select id="guess-difficulty" data-guess="difficulty">
+                  <option value="easy">Easy 🌱</option>
+                  <option value="medium">Medium 🌞</option>
+                  <option value="hard">Hard ✨</option>
+                  <option value="advanced">Advanced 🖼️</option>
+                  <option value="ultimate">Ultimate 🌀</option>
+                </select>
+                <button class="guess-primary" type="submit" data-guess="create">Create a lobby</button>
+              </div>
+            </form>
             <form data-guess="join">
               <label for="guess-lobby-code">Join with a code</label>
               <div class="guess-inline">
@@ -665,7 +677,10 @@
             </form>
           </div>
           <section aria-labelledby="guess-open-heading" class="guess-open-lobbies" data-guess="open-lobbies" hidden>
-            <h2 id="guess-open-heading">Open lobbies</h2>
+            <div class="guess-open-heading">
+              <h2 id="guess-open-heading">Open lobbies</h2>
+              <button class="guess-primary" type="button" data-guess="random">Random!!</button>
+            </div>
             <ul data-guess="lobby-list"></ul>
             <p data-guess="lobby-empty">Looking for open lobbies…</p>
           </section>
@@ -705,8 +720,12 @@
               <p data-guess="round-note"></p>
             </div>
             <button class="guess-primary" type="button" data-guess="start" hidden>Start round</button>
-            <div class="guess-clock" data-guess="clock" hidden>
-              <strong data-guess="seconds">45</strong><span>sec</span>
+            <div class="guess-match-actions" data-guess="match-actions" hidden>
+              <button class="guess-primary" type="button" data-guess="rematch">Play again</button>
+              <button class="secondary" type="button" data-guess="find-adventure">Find another adventure</button>
+            </div>
+            <div class="guess-clock" data-guess="clock" role="timer" aria-label="Time remaining" hidden>
+              <strong data-guess="countdown">2:00</strong><span aria-hidden="true">left</span>
             </div>
           </div>
 
@@ -722,12 +741,21 @@
             </div>
             <label class="guess-tip">Tip <select data-guess="size"><option value="4">Fine</option><option value="9" selected>Medium</option><option value="17">Bold</option></select></label>
             <button class="secondary" type="button" data-guess="undo">Undo</button>
+            <button class="secondary" type="button" data-guess="wipe">Wipe</button>
+            <button class="secondary" type="button" data-guess="definition" aria-expanded="false" aria-controls="guess-definition-popup" hidden>Definition</button>
           </div>
 
 
           <div class="guess-board" data-guess="board" hidden>
             <canvas data-guess="canvas" width="900" height="600" aria-label="Shared drawing board"></canvas>
             <div class="guess-bubble" data-guess="bubble" role="status" hidden></div>
+            <section class="guess-definition" id="guess-definition-popup" data-guess="definition-popup" aria-labelledby="guess-definition-heading" hidden>
+              <div class="guess-definition-header">
+                <strong id="guess-definition-heading">Definition</strong>
+                <button type="button" data-guess="definition-close" aria-label="Close definition">×</button>
+              </div>
+              <p data-guess="definition-text" role="status"></p>
+            </section>
           </div>
 
           <form class="guess-entry" data-guess="entry" hidden>
@@ -736,6 +764,10 @@
               <input id="guess-answer" data-guess="answer" type="text" autocomplete="off" maxlength="60" placeholder="What are they drawing?" required>
               <button class="guess-primary" type="submit">Guess</button>
             </div>
+            <p class="guess-feedback" role="status">
+              <span class="guess-red-flag" data-guess="flag" aria-hidden="true" hidden>⚑ *</span>
+              <span data-guess="feedback"></span>
+            </p>
           </form>
         </div>
         <p class="guess-status" data-guess="status" role="status"></p>

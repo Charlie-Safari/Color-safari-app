@@ -3,11 +3,26 @@ const colors = {
   fern: '#278555', ocean: '#216bd1', violet: '#8b42c8', neon: '#d33fff',
 };
 const verifiedTiers = new Set(['adventurer', 'seeker', 'guide']);
-const entryActions = ['open_lobby', 'join_open', 'join_locked'];
+const entryActions = ['open_lobby', 'join_open', 'join_locked', 'join_random'];
+const matchActions = ['rematch', 'find_adventure', 'leave'];
+const guessFeedback = new Map([
+  ['flagged', 'That type of language can get your account suspended.'],
+  ['blocked', 'That message was blocked. Please keep it friendly.'],
+  ['contact', 'Keep contact details, links, and social handles out of guesses.'],
+  ['empty', 'Enter a guess.'],
+  ['too_long', 'Keep guesses to 60 characters.'],
+  ['wait', 'Give the last guess a moment.'],
+  ['miss', 'Try another guess.'],
+]);
 
 export function createGuessExpress({ panel, request, onBack, onLogin }) {
   const ui = Object.fromEntries([...panel.querySelectorAll('[data-guess]')]
     .map(element => [element.dataset.guess, element]));
+  const difficultyLabels = new Map([...ui.difficulty.options].map(option => [option.value, option.textContent.trim()]));
+  const lobbyDetails = (difficulty, count) => {
+    const label = difficultyLabels.get(difficulty) ?? difficultyLabels.get('easy');
+    return label + ' · ' + count + '/2 players';
+  };
   const swatches = [...panel.querySelectorAll('[data-ink]')];
   const neon = swatches.find(button => button.dataset.ink === 'neon');
   const canvas = ui.canvas;
@@ -40,6 +55,11 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (ui.status.textContent !== text) ui.status.textContent = text;
   }
 
+  function showGuessFeedback(result) {
+    ui.flag.hidden = result !== 'flagged';
+    ui.feedback.textContent = guessFeedback.get(result) ?? '';
+  }
+
   function selectBrush(value) {
     brush = value;
     for (const button of swatches) {
@@ -59,10 +79,13 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     marks = [];
     seq = 0;
     clearBubble();
+    hideDefinition();
     selectBrush('ink');
     redraw();
     ui.answer.value = '';
+    showGuessFeedback();
     ui.code.value = '';
+    ui.difficulty.value = 'easy';
     lobbies = undefined;
     renderLobbies();
     if (user) {
@@ -87,7 +110,27 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       clearTimeout(syncTimer);
       clearInterval(clockTimer);
       clearBubble();
+      hideDefinition();
     }
+  }
+
+  function hideDefinition() {
+    ui['definition-popup'].hidden = true;
+    ui['definition-text'].textContent = '';
+    ui.definition.setAttribute('aria-expanded', 'false');
+  }
+
+  function closeDefinition() {
+    hideDefinition();
+    ui.definition.focus({ preventScroll: true });
+  }
+
+  function showDefinition(data) {
+    if (!canDraw() || data.code !== code || data.round !== state.round || state.difficulty !== 'hard') return;
+    ui['definition-popup'].hidden = false;
+    ui['definition-text'].textContent = data.definition;
+    ui.definition.setAttribute('aria-expanded', 'true');
+    ui['definition-close'].focus({ preventScroll: true });
   }
 
   function clearBubble() {
@@ -110,8 +153,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   function showClock() {
     if (state?.phase !== 'drawing') return;
     const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-    const displayed = String(seconds);
-    if (ui.seconds.textContent !== displayed) ui.seconds.textContent = displayed;
+    const displayed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    write(ui.countdown, displayed);
     ui.clock.classList.toggle('is-low', seconds <= 10);
   }
 
@@ -132,7 +175,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       const title = document.createElement('strong');
       title.textContent = lobby.title;
       const count = document.createElement('span');
-      count.textContent = '1/2 players';
+      count.textContent = lobbyDetails(lobby.difficulty, 1);
       details.append(title, count);
       const join = document.createElement('button');
       join.className = 'secondary';
@@ -172,7 +215,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (lobby) return;
 
     const { phase, round, drawing, prompt, match_over: matchOver, next_drawer: nextDrawer } = state;
-    const roundNumber = round ? (round - 1) % 6 + 1 : 1;
+    const matchTurn = round ? (round - 1) % 6 + 1 : 1;
+    const roundNumber = Math.ceil(matchTurn / 2);
+    const turnInRound = matchTurn % 2 || 2;
     const playing = phase === 'drawing';
     const canDraw = playing && drawing;
     const canGuess = playing && !drawing;
@@ -182,7 +227,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const canLock = waiting && state.host;
     ui['room-identity'].hidden = !waiting && phase !== 'ready';
     write(ui['room-title'], state.lobby_title ?? 'Lobby');
-    write(ui['room-count'], waiting ? '1/2 players' : '2/2 players');
+    write(ui['room-count'], lobbyDetails(state.difficulty, waiting ? 1 : 2));
     ui.lock.hidden = !canLock;
     ui.lock.setAttribute('aria-checked', String(locked));
     ui.invite.hidden = !canLock || !state.lobby_pin;
@@ -193,12 +238,16 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.board.hidden = round === 0;
     ui.board.classList.toggle('is-drawing', canDraw);
     ui.tools.hidden = !canDraw;
+    ui.definition.hidden = !canDraw || state.difficulty !== 'hard';
+    if (ui.definition.hidden && !ui['definition-popup'].hidden) hideDefinition();
     ui.entry.hidden = !canGuess;
     neon.hidden = !state.neon;
     if (!state.neon && brush === 'neon') selectBrush('ink');
-    ui.start.hidden = phase === 'waiting' || playing || !nextDrawer;
-    write(ui.start, matchOver ? 'Play again' : round ? 'Start next round' : 'Start round');
-    write(ui['round-number'], phase === 'waiting' ? '' : 'Round ' + roundNumber + ' of 6');
+    ui.start.hidden = waiting || playing || matchOver || !nextDrawer;
+    ui['match-actions'].hidden = !matchOver;
+    ui.rematch.hidden = Boolean(state.partnerLeft);
+    write(ui.start, round === 0 ? 'Start round' : turnInRound === 2 ? 'Start next round' : 'Start next turn');
+    write(ui['round-number'], waiting ? '' : 'Round ' + roundNumber + ' of 3 · Turn ' + turnInRound + ' of 2');
     if (phase === 'waiting') {
       write(ui['round-title'], 'Waiting for your partner');
       const instructions = state.lobby_mode === 'legacy' ? 'Generate a new code to invite someone.'
@@ -216,18 +265,25 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       if (matchOver) {
         const difference = state.your_score - state.their_score;
         write(ui['round-title'], difference > 0 ? 'You win!' : difference < 0 ? 'Your partner wins!' : 'It’s a tie!');
-        write(ui['round-note'], answer + (nextDrawer ? ' Ready for a rematch?' : ' Your partner can start a rematch.'));
+        write(ui['round-note'], answer);
       } else {
         write(ui['round-title'], answer);
         write(ui['round-note'], nextDrawer ? 'Your turn to draw.' : 'Your partner draws next.');
       }
     }
     showClock();
-    updateUndo();
+    updateDrawingControls();
   }
 
   function applyState(next, action) {
     if (next.phase === 'closed') {
+      if (state?.match_over && ['state', 'rematch'].includes(action)) {
+        state.partnerLeft = true;
+        render();
+        message('Your partner left the lobby.');
+        if (visible) ui['find-adventure'].focus({ preventScroll: true });
+        return;
+      }
       leaveLocally();
       message(action === 'leave' ? 'You left the lobby.' : 'Your partner left the lobby.');
       if (visible) ui.create.focus();
@@ -235,7 +291,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     }
     const newRound = next.round !== state?.round || next.code !== code;
     const roundStarted = next.phase === 'drawing' && (newRound || state?.phase !== 'drawing');
-    const presentStart = next.next_drawer && ['ready', 'solved', 'timeout'].includes(next.phase)
+    const presentResult = next.match_over && !state?.match_over;
+    const presentStart = !next.match_over && next.next_drawer && ['ready', 'solved', 'timeout'].includes(next.phase)
       && (newRound || state?.phase !== next.phase);
     remember(next.code);
     deadline = performance.now() + next.remaining_ms;
@@ -243,8 +300,10 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       marks = [];
       seq = 0;
       clearBubble();
+      hideDefinition();
       ui.answer.value = '';
-      if (action === 'state') commands = commands.filter(command => command.action === 'leave');
+      showGuessFeedback();
+      if (action === 'state') commands = commands.filter(command => ['leave', 'find_adventure'].includes(command.action));
     }
     state = next;
     if (state.phase !== 'drawing') {
@@ -260,27 +319,30 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     if (newRound || next.ink.length || action === 'ink' || state.phase !== 'drawing') redraw();
     if (visible) showBubble(next.guess);
     render();
-    if (next.result === 'wait') message('Give the last guess a moment.');
-    else if (next.result === 'miss') message('Try another guess.');
-    else if (action !== 'state' && action !== 'ink') message();
+    if (action === 'guess') showGuessFeedback(next.result);
+    if (action !== 'state' && action !== 'ink') message();
     if (visible && document.hasFocus()) {
       if (action === 'open_lobby' && next.phase === 'waiting') {
         ui['round-title'].focus({ preventScroll: true });
       } else if (roundStarted) {
         ui['round-title'].focus({ preventScroll: true });
         ui.round.scrollIntoView({ block: 'start', behavior: 'instant' });
-      } else if (presentStart) ui.start.focus({ preventScroll: true });
+      } else if (presentResult) ui.rematch.focus({ preventScroll: true });
+      else if (presentStart) ui.start.focus({ preventScroll: true });
     }
   }
 
   function leaveLocally() {
     remember(undefined);
+    ui.difficulty.value = 'easy';
+    showGuessFeedback();
     state = undefined;
     stroke = undefined;
     marks = [];
     seq = 0;
     commands = [];
     clearBubble();
+    hideDefinition();
     redraw();
     lobbies = undefined;
     renderLobbies();
@@ -289,7 +351,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
 
   function schedule(delay) {
     clearTimeout(syncTimer);
-    if (!visible || inFlight || !canPlayOnline()) return;
+    if (!visible || inFlight || !canPlayOnline() || (state?.partnerLeft && !commands.length)) return;
     syncTimer = setTimeout(run, delay);
   }
 
@@ -322,21 +384,32 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
         message(data.error);
       } else {
         if (['Reconnecting to the lobby…', 'Couldn’t reach Guess Express. Retrying…'].includes(ui.status.textContent)) message();
-        if (action === 'lobby_list') {
+        if (data.no_open_lobby) {
+          if (action === 'find_adventure') {
+            leaveLocally();
+            if (visible) ui.random.focus({ preventScroll: true });
+            message('No open lobbies with another player right now.');
+          } else message('No open lobbies to join right now.');
+        } else if (action === 'definition') {
+          showDefinition(data);
+          message();
+        } else if (action === 'lobby_list') {
           if (JSON.stringify(data.lobbies) !== JSON.stringify(lobbies)) {
             lobbies = data.lobbies;
             renderLobbies();
           }
         } else {
           applyState(data, action);
-          if (action === 'guess' && ui.answer.value.trim() === args.word) ui.answer.value = '';
+          if (action === 'guess' && data.result !== 'wait' && ui.answer.value.trim() === args.word) ui.answer.value = '';
         }
       }
     } catch {
       if (inFlight !== flight) return;
       failed = true;
-      // A lost reply can be retried safely with the same server-checked batch ID.
-      if (command && ['ink', 'leave'].includes(command.action)) commands.unshift(command);
+      // The server can reconcile drawing retries and rediscover a seat claimed by a lost response.
+      if (command && ['ink', 'leave', 'join_random', 'rematch', 'find_adventure'].includes(command.action)) {
+        commands.unshift(command);
+      }
       message(code ? 'Reconnecting to the lobby…' : 'Couldn’t reach Guess Express. Retrying…');
     } finally {
       clearTimeout(timeout);
@@ -356,19 +429,21 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const pending = new Set(commands.filter(command => command.action !== 'ink').map(command => command.action));
     if (inFlight) pending.add(inFlight.action);
     const entering = entryActions.some(action => pending.has(action));
-    ui.create.disabled = entering;
+    ui.create.disabled = ui.difficulty.disabled = ui.random.disabled = entering;
     ui.join.querySelector('button').disabled = entering;
     for (const button of lobbyButtons) button.disabled = entering;
     ui.lock.disabled = ui.generate.disabled = pending.has('set_lobby_lock') || pending.has('leave');
+    ui.definition.disabled = pending.has('definition');
     ui.start.disabled = pending.has('start') || pending.has('leave');
-    ui.leave.disabled = pending.has('leave');
+    const choosing = matchActions.some(action => pending.has(action));
+    ui.leave.disabled = ui.rematch.disabled = ui['find-adventure'].disabled = choosing;
     ui.entry.querySelector('button').disabled = pending.has('guess') || pending.has('leave');
   }
 
   function submit(action, args) {
     const queued = [inFlight?.action, ...commands.map(command => command.action)];
     if (entryActions.includes(action) && (code || queued.some(candidate => entryActions.includes(candidate)))) return;
-    if (queued.includes(action)) return;
+    if (queued.includes(action) || (matchActions.includes(action) && queued.some(candidate => matchActions.includes(candidate)))) return;
     push(action, args);
     updateControls();
   }
@@ -417,21 +492,24 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     return [...marks, ...local, ...(stroke ? [stroke] : [])];
   }
 
+  function visibleMarks() {
+    const paths = allMarks();
+    const undone = new Set(paths.filter(mark => mark.brush === 'undo').map(mark => mark.stroke));
+    const live = paths.filter(mark => mark.brush !== 'undo' && !undone.has(mark.stroke));
+    const lastWipe = live.findLastIndex(mark => mark.brush === 'wipe');
+    // Keep the wipe as an undoable action while hiding the strokes before it.
+    return lastWipe < 0 ? live : live.slice(lastWipe);
+  }
+
   function redraw() {
     context.clearRect(0, 0, canvas.width, canvas.height);
-    const paths = allMarks();
-    const undone = new Set(paths.filter(mark => mark.brush === 'undo').map(mark => mark.stroke));
-    for (const mark of paths) if (!undone.has(mark.stroke)) draw(mark);
+    for (const mark of visibleMarks()) draw(mark);
   }
 
-  function lastStroke() {
-    const paths = allMarks();
-    const undone = new Set(paths.filter(mark => mark.brush === 'undo').map(mark => mark.stroke));
-    return paths.findLast(mark => mark.brush !== 'undo' && !undone.has(mark.stroke))?.stroke;
-  }
-
-  function updateUndo() {
-    ui.undo.disabled = !lastStroke();
+  function updateDrawingControls() {
+    const history = visibleMarks();
+    ui.undo.disabled = !history.length;
+    ui.wipe.disabled = !history.some(mark => mark.brush !== 'wipe');
   }
 
   function flushStroke() {
@@ -451,7 +529,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     flushStroke();
     stroke = undefined;
     if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
-    updateUndo();
+    updateDrawingControls();
     schedule(0);
   }
 
@@ -488,16 +566,28 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   ui.undo.addEventListener('click', () => {
     if (!canDraw()) return;
     finishStroke();
-    const undo = lastStroke();
+    const undo = visibleMarks().at(-1)?.stroke;
     if (!undo) return;
     push('ink', { brush: 'undo', stroke: undo, batch: crypto.randomUUID() });
     redraw();
-    updateUndo();
+    updateDrawingControls();
+  });
+
+  ui.wipe.addEventListener('click', () => {
+    if (!canDraw()) return;
+    finishStroke();
+    if (ui.wipe.disabled) return;
+    push('ink', { brush: 'wipe', stroke: crypto.randomUUID(), batch: crypto.randomUUID() });
+    redraw();
+    updateDrawingControls();
   });
 
   ui.back.addEventListener('click', onBack);
   ui.login.addEventListener('click', onLogin);
-  ui.create.addEventListener('click', () => submit('open_lobby'));
+  ui['create-form'].addEventListener('submit', event => {
+    event.preventDefault();
+    submit('open_lobby', { difficulty: ui.difficulty.value });
+  });
   ui.join.addEventListener('submit', event => {
     event.preventDefault();
     const entered = ui.code.value.trim().toUpperCase();
@@ -520,7 +610,21 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       message('Select the lobby code to copy it.');
     }
   });
+  ui.definition.addEventListener('click', () => {
+    if (!canDraw() || state.difficulty !== 'hard') return;
+    if (ui['definition-popup'].hidden) submit('definition');
+    else closeDefinition();
+  });
+  ui['definition-close'].addEventListener('click', closeDefinition);
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || ui['definition-popup'].hidden) return;
+    event.preventDefault();
+    closeDefinition();
+  });
+  ui.random.addEventListener('click', () => submit('join_random'));
   ui.start.addEventListener('click', () => submit('start'));
+  ui.rematch.addEventListener('click', () => submit('rematch'));
+  ui['find-adventure'].addEventListener('click', () => submit('find_adventure'));
   ui.leave.addEventListener('click', () => {
     finishStroke();
     commands = [];
