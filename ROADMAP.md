@@ -26,10 +26,22 @@ A later proposal would give individual Amazon coloring books unique codes worth 
 
 ## Drawing and discovery
 
+Profile → Settings → Appearance applies a pastel or a photographic wallpaper throughout the app. The 11 pastels also color Construction Paper and Marble. The setting is saved in the current browser. Restore classic background returns to the default.
+
+Review Rainbow Ink in Draw before adding the Exchange purchase. The prototype is under Brushes and in full screen. It works with the current drawing brushes. Review the fades on paper and Black Light, then confirm before starting the purchase step.
+
+Metallic Foil is an independent preview. Exchange lists it as Coming soon. The local Draw prototype lets artists fill regions with Gold, Copper or Silver Foil.
+
 - Draw opens with the three most recent unfinished projects, then Blank Canvas and Upload your page. Color This holds shared outlines and My Pages keeps each titled original. Available to Draw Now groups catalog pages by category. Named diner samples have their own Create previews shelf. Original drawings save independently and use the artist’s lines for Fill. Everyone starts with the first two coloring pages of every book. Page 3 of Jungle Safari shows a blurred lock screen. Unlock shows **Coming soon**.
 - Explore features **Afghan Women** under **Awareness and Support**. Upcoming categories have illustrated cards, including Mental Health, Fantasy, Under the Sea and Color Your Memories. Donations are deferred.
 - Black Light (13+) has ten standalone designs in Easy, Intermediate and Most Difficult. The app and migrations support one token per design for one month from unlock or one Royal Coin per design for lifetime ownership. Verify private image delivery, PDF downloads and both types of wallet receipt in deployment before release.
-- Read has Favorites, Trending and Owned shelves for continuing stories. Scheduled covers appear first under Favorites. Trending supports date, owner count, difficulty and genre. The catalog is empty. Connect publication schedules, artist favorites, access records and the reader before releasing episodes.
+- Stories is in Explore with the Favorites, Trending and Owned shelves. Scheduled covers appear first under Favorites. Trending supports date, owner count, difficulty and genre. Connect publication schedules, artist favorites, access records and the reader before releasing episodes.
+- Games takes the former Read slot. GUESS EXPRESS, Fill It In!, Connect the Dots, Mix & Match, Color From Memory, Color Heist, Pass the Palette and Pick Three appear as coming soon. Mix & Match can inform the Mixing Slab upgrade. Pick Three’s rules are still open.
+- Games uses an open seat in the Game Room to show where a friend joins. The Puzzles entrance shows a single board. Beach Sand Tic-Tac-Toe will play against the computer.
+- Games → Puzzles previews Word Search, Crossword, Jigsaw, Hangman, STONE STACKER and Tic-Tac-Toe. STONE STACKER highlights the Roman Stone and Chisel tools. Tic-Tac-Toe uses Beach Sand.
+- Dino Dig is a Coming soon puzzle. Brush sediment off a fossil and identify a familiar dinosaur. Use the planned dinosaur bone coloring book to teach the same visual clues.
+- Games → Learning previews Language, Math and Autism Awareness. Pair book activities with their digital counterparts. Start with Picture Words, sequencing, Color and Count, patterns, and scenes about communication and asking for support. The printed and digital examples can share coloring, counting and connect-the-dots steps.
+- Explore separates Book Editions from Single Pages. Preserve the cover, artwork and order of each published printed edition in its app counterpart. Games → Puzzles will rotate through its puzzle library and can add new variants without changing published editions.
 - Profile and Home post names now open the artist page with expandable statistics, accolades, a trading card carousel, book and page counts and a locked Personal Creations section. Account-specific codes are active in Supabase. The setting can be paused without deleting codes. Code resets, cross-account views and real book purchases remain future work.
 - Profile now has an editable animal avatar and display name, Continue coloring, a gallery with In progress, Completed, and Favorites filters, creative statistics, and a settings drawer. Signed-in drafts autosave after a two-second pause. Artists mark their own pages finished. Statistics separate unique pages from books. The signed-in account's posts and drafts follow their account across devices. Cross-account posting and moderation are separate shared-data work.
 

@@ -61,6 +61,8 @@ The five age-group illustrations follow a male lion and a female lion growing up
 
 ### Device experiences
 
+Rainbow Ink is ready for local Draw review. Its color changes with stroke distance. It keeps the active brush texture and respects the Black Light mask in both modes. The planned 15 regular token purchase and My Art Supplies are separate steps after review. Stone, wood and beach sand are preview surfaces and are excluded from Rainbow Ink.
+
 | Device | Intended behavior |
 | --- | --- |
 | Tablet | Freehand drawing with a compatible smart pencil/stylus. Target media include pencil, pen, crayon, and watercolor. |
@@ -99,6 +101,8 @@ The December 9 Exchange supports spending an existing balance on Neon and one mo
 - CS+ ($9.99/month preview) can be redeemed for 10 Royal Coins for one month. It immediately grants 150 regular tokens and 1 Royal Coin. Active members get a gold star and better wheel odds. No automatic renewal or overlapping months. Two text and two photo creations per day, extended palettes and one printable greeting card PDF per month remain previews.
 - Neon is a permanent account unlock for 15 regular tokens or 1 Royal Coin. It draws a glowing line in the selected color. Exchange lists it under Brush packs. Color palettes keeps New, Popular and All filters. Exchange previews Autumn, Christmas, Beach Finds, Metallic Paint, Charcoal Shades, Lava Rock and both cartoon and photographic Animal Prints. Chalk, Spray Paint, Airbrush and Dripping Wax each have a preview. Medium packs preview woven canvas, watercolor and soft cotton paper, stone carving, woodburning, beach sand, a neighborhood mural wall and a baseball field mower. All these previews are Coming soon for coins. No prices, new purchases or drawing tools are active for them.
 
+Exchange lists Metallic Foil under Brush packs as Coming soon. The local Draw prototype fills one region with Gold, Copper or Silver Foil. A fill is saved as artwork pixels. There is no Foil purchase yet.
+
 ### Optional page styles - requested for Draw, Print, and author publishing
 
 Opening a full book defaults to its original paperback artwork. Individual style selections do not replace the book's original pages or rewrite its normal reading view. Reading a completed colored version remains a separate explicit action.
@@ -127,16 +131,20 @@ After a fresh verified email sign-in, the pencil in the supplied logo reveals bo
 
 The loading screens share the Loading sound switch in Profile → Settings → Sounds. It defaults to on, subject to browser autoplay restrictions, and is remembered per browser. The loading screens have no sound buttons.
 
-The fixed bottom navigation runs Home, Explore, Draw, Read, Profile. Draw sits in the center. Explore includes the Create pencil and Photo Studio in every tier. Kinder shows these last.
+Profile → Settings → Appearance offers 11 pastel background colors and original photographic textures and scenery. Construction Paper and Marble take the selected color. Cotton Paper, Watercolor Paper, Paint Canvas, Wood, Mountains, Oceans and Aqua retain their natural colors. The background preference is saved in this browser and applies throughout the app.
+
+The fixed bottom navigation runs Home, Explore, Draw, Games, Profile. Draw sits in the center. Explore includes Stories, the Create pencil and Photo Studio in every tier. Kinder shows Create and Photo Studio last.
 
 | Tab | Requested behavior |
 | --- | --- |
 | **Home** | Return to the community feed. |
 | **Explore → Create** | Type a description and press Abracadabra to see the disco giraffe and the same “Coming Soon!” diner page. Name it and save it under Draw → Create previews. Only the chosen title is saved for eligible signed-in accounts. Guest, Kinder and Explorer previews last for the current visit. Tags and photo uploads are coming soon. No prompt is stored or sent to an AI service. |
 | **Profile** | A circle showing the user's profile picture opens their page. The personal profile now includes Continue coloring, a filtered artwork gallery, creative statistics, and a settings drawer. The earlier community profile outline calls for **Gallery** for all contributions (about 70% emphasis/space), **Stats** (15%) for stars received instead of likes, and **Follow** (15%) with a star favorite/follow button and a Request email info button. Exact responsive layout remains to be designed. |
-| **Explore** | Reserved for pages that will require purchase or token exchange. Awareness and Support appears only here, starting with Afghan Women. Donations are deferred. |
+| **Explore** | Book Editions contains digital counterparts of fixed print editions. Published editions retain their cover, artwork and page order. Draft editions are labeled as previews. Single Pages includes standalone releases and any book pages offered individually. Awareness and Support appears only here, starting with Afghan Women. Donations are deferred. |
 | **Draw** | Current Projects shows up to three recent unfinished drawings. Blank Canvas starts a separate original drawing. Available to Draw Now groups accessible pages by category, alongside My Pages for titled uploads and Create previews for named diner samples. |
-| **Read** | Ongoing stories and episodes. Favorites shows upcoming covers before the latest releases. Trending sorts by date, owner count, difficulty or genre. Owned is for accessible releases. The shelves stay empty until episodes are available. |
+| **Explore → Stories** | Favorites shows upcoming covers before the latest releases. Trending sorts by date, owner count, difficulty or genre. Owned is for accessible releases. The shelves stay empty until episodes are available. |
+| **Games** | The Game Room previews two-player games with an open seat beside the artist. GUESS EXPRESS, Fill It In!, Connect the Dots, Mix & Match, Color From Memory, Color Heist, Pass the Palette and Pick Three are coming soon. Puzzles opens a separate set of activities the artist can start on their own, including Tic-Tac-Toe against the computer. |
+| **Games → Learning** | Language, Math and Autism Awareness preview activities for planned Learning coloring editions. A printed activity stays fixed within its edition. Its game can practice the same skill with new examples. |
 
 Stars are the requested social reaction and favorite/follow motif. Do not confuse these with the separately deferred purchase/completion reward economy. The Home tab returns to the shared feed for signed-in artists. The future email request goes to the recipient’s Notifications. They can accept to share their email privately with the requester or decline without sharing it.
 

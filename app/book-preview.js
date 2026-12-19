@@ -9,7 +9,7 @@ import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
 import { collections, defaultBookId, artworkLabel, isOfficialPage, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOwner, authorUrl, neon, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
+export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOwner, authorUrl, neon, foilPreview = false, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
   const traceKey = '__private_trace__';
   const studio = get('draw-studio');
@@ -19,6 +19,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const canvas = get('studio-canvas');
   const locked = get('studio-locked');
   const tools = get('studio-tools');
+  const rainbowButtons = studio.querySelectorAll('[data-rainbow-ink]');
+  const foilPack = studio.querySelector('[data-foil-pack]');
+  const foilButtons = foilPack.querySelectorAll('button[data-foil-finish]');
+  foilPack.hidden = !foilPreview;
   const toolsToggle = get('studio-tools-toggle');
   const status = get('studio-status');
   const retry = get('studio-retry');
@@ -82,7 +86,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   });
 
   const engine = createDrawEngine(canvas, { onChange: updateControls });
-  const current = { color: '#df554a' };
+  const current = { color: '#df554a', rainbow: false, foil: null };
   const palettes = createStudioPalettes(get('studio-palettes'), { onColor: color => selectColor(color, false) });
   const fullScreen = createFullScreenStudio(studio, {
     onColor: selectColor,
@@ -99,6 +103,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         if (current.brush === 'eraser') fullScreen.setBrush('pen');
       }
       if (value === 'eraser' && current.mode === 'neon') fullScreen.setMode('draw');
+      if (value === 'fill' || value === 'eraser') setRainbowInk(false);
+      if (option === 'brush' || value !== 'fill') selectFoil(null);
       setColorPicking(false);
       current[option] = value;
     },
@@ -127,7 +133,49 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const enterFullScreen = get('studio-fullscreen');
   selectColor(current.color);
 
+  function setRainbowInk(active) {
+    if (current.rainbow === active) return;
+    current.rainbow = active;
+    for (const button of rainbowButtons) button.setAttribute('aria-pressed', String(active));
+  }
+
+  function selectFoil(finish) {
+    if (finish === current.foil) return;
+    current.foil = finish;
+    for (const button of foilButtons) {
+      button.setAttribute('aria-pressed', String(finish === 'foil-' + button.dataset.foilFinish));
+    }
+  }
+
+  if (foilPreview) {
+    for (const button of foilButtons) {
+      button.addEventListener('click', () => {
+        if (!ready || writing || activePointer !== undefined) return;
+        const finish = 'foil-' + button.dataset.foilFinish;
+        guides.cancelPick();
+        if (current.brush === 'eraser') fullScreen.setBrush('pen');
+        fullScreen.setMode('fill');
+        selectFoil(current.foil === finish ? null : finish);
+      });
+    }
+  }
+
+  for (const button of rainbowButtons) {
+    button.addEventListener('click', () => {
+      finishStroke();
+      setColorPicking(false);
+      guides.cancelPick();
+      if (!current.rainbow) {
+        if (current.brush === 'eraser') fullScreen.setBrush('pen');
+        if (current.mode === 'fill') fullScreen.setMode('draw');
+      }
+      setRainbowInk(!current.rainbow);
+    });
+  }
+
   function selectColor(color, syncPalette = true) {
+    setRainbowInk(false);
+    selectFoil(null);
     current.color = color;
     for (const indicator of studio.querySelectorAll('[data-current-color]')) {
       indicator.style.setProperty('--current-color', color);
@@ -162,6 +210,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   function updateControls() {
     zoom.updateControls();
     for (const button of studio.querySelectorAll('[data-color-wand]')) button.disabled = writing || !ready;
+    for (const button of rainbowButtons) button.disabled = writing || !ready || activePointer !== undefined;
+    for (const button of foilButtons) button.disabled = writing || !ready || activePointer !== undefined;
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
     inverted.disabled = share.disabled;
     if (inverted.getAttribute('aria-checked') !== String(engine.inverted)) {
@@ -370,13 +420,14 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   canvas.addEventListener('pointerdown', event => {
     if (!ready || writing || activePointer !== undefined || !event.isPrimary || event.button !== 0) return;
     if (current.mode === 'fill') {
+      const brush = current.foil ?? current.brush;
       if (event.pointerType !== 'touch') {
-        if (engine.fill(point(event), current.color, current.brush)) markChanged();
+        if (engine.fill(point(event), current.color, brush)) markChanged();
         return;
       }
       // A second finger can still turn this tap into a pinch.
-      pendingFill = { color: current.color, brush: current.brush };
-    } else if (!engine.startStroke(point(event), current.color, current.brush, current.mode)) return;
+      pendingFill = { color: current.color, brush };
+    } else if (!engine.startStroke(point(event), current.color, current.brush, current.mode, { rainbow: current.rainbow })) return;
     activeTouch = event.pointerType === 'touch';
     activePointer = event.pointerId;
     canvas.setPointerCapture(activePointer);

@@ -358,6 +358,153 @@ dialog p { line-height: 1.65; }
   box-shadow: 1px 3px 10px #294b2b14;
 }
 .workspace-section > p { margin: 0 0 18px; color: #4d624f; }
+.games-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.games-list li {
+  padding: 18px 20px;
+  border: 1px solid #c1d5bd;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #fffdf7 34%, var(--game-tint, #e0f3e5));
+}
+.games-list li:nth-child(2) { --game-tint: #faedcd; }
+.games-list li:nth-child(3) { --game-tint: #e3ecfb; }
+.games-list :is(h2, h3) { margin: 0; color: #23533c; font: 700 1.2rem/1.25 Georgia, serif; }
+.games-list p { margin: 8px 0 0; color: #4d624f; text-wrap: pretty; }
+.games-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.games-puzzles-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 18px;
+  border: 1px solid #9abea6;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffdf7, #e0f3e5);
+  color: #23533c;
+  text-align: start;
+}
+.games-puzzles-link:hover { border-color: #467f4b; }
+.games-puzzles-link strong { font: 700 1.2rem/1.25 Georgia, serif; }
+.games-puzzles-title { display: grid; gap: 3px; }
+.games-puzzles-title small { color: #4d624f; font-size: .88rem; font-weight: 500; }
+.games-board-icon {
+  width: 38px;
+  aspect-ratio: 1;
+  border: 1px solid #589479;
+  border-radius: 8px;
+  background:
+    linear-gradient(#7bb996 0 0) center / 12px 12px no-repeat,
+    repeating-linear-gradient(90deg, #508a70 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(0deg, #508a70 0 1px, #f8fff9 1px 12px);
+}
+.games-learning-link { border-color: #bbafd2; background: linear-gradient(135deg, #fffdf7, #eadff5); }
+.games-learning-link:hover { border-color: #806699; }
+.games-learning-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  aspect-ratio: 1;
+  border: 1px solid #a78ebc;
+  border-radius: 8px;
+  color: #59446b;
+  background: #f6eefb;
+  font: 700 15px/1 Georgia, serif;
+}
+.games-room-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+.games-room-heading h2 { margin: 0; color: #23533c; font: 700 1.4rem/1.2 Georgia, serif; }
+.games-room-heading p { margin: 0; color: #4d624f; font-size: .9rem; }
+.games-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px;
+  border: 1px solid #bdd4cb;
+  border-radius: 16px;
+  background: #edf5ef;
+}
+.games-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #b1cbbb;
+  border-radius: 10px;
+  color: #28503c;
+  background: #fffdf7;
+  font-size: .9rem;
+}
+.games-seat-open { border-style: dashed; background: transparent; }
+.games-seat-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: #d8ede1;
+  color: #28503c;
+  font-size: 1.12rem;
+}
+.games-seat:not(.games-seat-open) .games-seat-icon::before,
+.games-seat:not(.games-seat-open) .games-seat-icon::after { content: ""; position: absolute; background: currentColor; }
+.games-seat:not(.games-seat-open) .games-seat-icon::before { width: 7px; height: 7px; top: 6px; border-radius: 50%; }
+.games-seat:not(.games-seat-open) .games-seat-icon::after { width: 13px; height: 7px; bottom: 5px; border-radius: 9px 9px 4px 4px; }
+.games-seat-open .games-seat-icon { background: #fffdf7; }
+:is(#game-puzzles-back, #game-learning-back) { margin-bottom: 14px; min-height: 44px; }
+.learning-editions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+  padding: 15px 17px;
+  border: 1px solid #bbafd2;
+  border-radius: 15px;
+  background: #f8f2fc;
+}
+.learning-editions p { flex: 1 1 22rem; margin: 0; color: #4d624f; }
+.learning-editions button { min-height: 44px; }
+.learning-group + .learning-group { margin-top: 22px; }
+.learning-group > h2 { margin: 0 0 10px; color: #23533c; font: 700 1.35rem/1.2 Georgia, serif; }
+.learning-dot-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.learning-dot-example span {
+  padding: 3px 7px;
+  border: 1px solid #a5c2af;
+  border-radius: 5px;
+  color: #255740;
+  background: #fffdf7;
+  white-space: nowrap;
+}
+.games-list .learning-equation { color: #255740; font-weight: 700; }
 #profile-panel #signout { width: min(100%, 180px); margin-top: 8px; }
 #workspace-status:empty { display: none; }
 #workspace-status.auth-error { color: #962c37; }
@@ -1183,6 +1330,51 @@ dialog p { line-height: 1.65; }
 }
 
 /* Keep the paired paths in reading order across phone, tablet and desktop. */
+.explore-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: clamp(10px, 2vw, 18px);
+  margin-bottom: 25px;
+}
+.explore-catalog-section {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 20px);
+  border: 1px solid #d8dbc9;
+  border-radius: 18px;
+  background: #fffdf7;
+}
+.explore-catalog-section > h2, .explore-collections-heading {
+  margin: 0;
+  color: #28503c;
+  font: 700 clamp(1.25rem, 2.7vw, 1.55rem)/1.2 Georgia, serif;
+}
+.explore-catalog-section > p {
+  margin: 8px 0 14px;
+  color: #4d624f;
+  text-wrap: pretty;
+}
+.explore-catalog-section > p:last-child { margin-bottom: 0; }
+.explore-edition {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  color: #28503c;
+  text-align: start;
+  background: #eaf3e8;
+  border: 1px solid #abc6ac;
+  border-radius: 12px;
+}
+.explore-edition:hover { border-color: #467f4b; }
+.explore-edition img { width: 44px; height: 57px; object-fit: cover; border-radius: 4px; }
+.explore-edition small { display: block; margin-top: 3px; }
+#explore-single-pages { display: grid; gap: 12px; }
+#explore-single-pages .awareness-collection h2 { font-size: 1.22rem; }
+#explore-single-pages .awareness-page { margin-bottom: 0; }
+.explore-collections-heading { margin-bottom: 12px; }
+.game-puzzle-replay { max-width: 62ch; }
 .explore-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 18px); margin-bottom: 30px; }
 .explore-category { padding: 14px; border: 1px solid #d8dbc9; border-radius: 18px; background: #fffdf7; box-shadow: 0 4px 12px #344e3510; }
 .explore-category svg { display: block; width: min(100%, 120px); height: 78px; margin: 0 auto 10px; }
@@ -1233,10 +1425,10 @@ dialog p { line-height: 1.65; }
 @media (max-width: 350px) {
   .explore-category { padding: 10px; overflow-wrap: anywhere; }
 }
-.puzzle-entry { position: relative; border-color: #a0bb90; background: linear-gradient(150deg, #fffdf7 42%, #e7f5dc); }
-.puzzle-entry button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; }
-.puzzle-entry button::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
-.puzzle-entry button::after {
+:is(.puzzle-entry, .stories-entry) { position: relative; border-color: #a0bb90; background: linear-gradient(150deg, #fffdf7 42%, #e7f5dc); }
+:is(.puzzle-entry, .stories-entry) button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; }
+:is(.puzzle-entry, .stories-entry) button::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+:is(.puzzle-entry, .stories-entry) button::after {
   content: "";
   display: inline-block;
   width: .38em;
@@ -1246,7 +1438,7 @@ dialog p { line-height: 1.65; }
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
-.puzzle-entry:hover { border-color: #467f4b; box-shadow: 0 3px #bcd3a6; }
+:is(.puzzle-entry, .stories-entry):hover { border-color: #467f4b; box-shadow: 0 3px #bcd3a6; }
 .black-light-entry { background: linear-gradient(145deg, #201338, #090919); border-color: #9971de; }
 .black-light-entry h2 { color: #a0ffe7; }
 .black-light-entry p { color: #f5deff; }

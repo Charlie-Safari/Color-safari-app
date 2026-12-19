@@ -2,6 +2,7 @@ import { isLocalReview, serveReview } from './server/legal-review.mjs';
 import account from './api/account.mjs';
 import blackLight from './api/black-light.mjs';
 import { blackLightPages } from './app/black-light-pages.mjs';
+import { wallpaperAssets } from './app/appearance.js';
 import usernameSignup from './api/username-signup.mjs';
 import tracerStatus from './api/tracer-status.mjs';
 import http from 'node:http';
@@ -14,6 +15,7 @@ const types = { '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.tflite
 const appFiles = new Set([
   'privacy.html', 'user-agreement.html', 'legal.css', 'policy-links.css',
   ...blackLightPages.map(page => page.thumbnail),
+  'appearance.css', ...wallpaperAssets,
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
   'assets/icon-32.png', 'assets/icon-48.png', 'assets/icon-192.png', 'assets/icon-256.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/icon-maskable-1024.png',

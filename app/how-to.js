@@ -76,10 +76,10 @@ const topics = [
     ],
   },
   {
-    id: 'read', name: 'Read', color: '#549dd2', art: 'jungle-cover.jpg',
+    id: 'stories', name: 'Stories', color: '#549dd2', art: 'jungle-cover.jpg',
     entries: [
       ['Page numbers', 'Coloring pages start at 1. Covers and other sheets use Roman numerals like I, II and III. Only coloring pages count toward the book total and rental price.'],
-      ['Stories are coming soon', 'Each episode will pick up where the last one ended. Until the first story arrives, open Draw to color the Jungle Safari pages.'],
+      ['Find Stories', 'Open Stories in Explore. Episodes are coming soon. Each episode will pick up where the last one ended.'],
       ['Follow a story', 'Favorites will show your next scheduled episode and release date. Look for the latest available cover below the upcoming episodes.'],
       ['Find an episode', 'Use Sort by in Trending to browse by date, popularity, difficulty or genre. Open Owned to return to episodes you can read and color.'],
     ],

@@ -253,6 +253,45 @@
 .studio-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .studio-modes button { min-height: 59px; font-size: 12px; gap: 5px; }
 .studio-modes button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: white; }
+.studio-rainbow-ink {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; width: 100%; margin-top: 8px; padding: 5px 12px;
+  color: #223d34; background: #fff; border: 1px solid #cbdbd3;
+  border-radius: 10px; font-size: 13px; font-weight: 650;
+}
+.studio-rainbow-ink::before {
+  content: ""; width: 22px; height: 8px; border-radius: 6px; flex: 0 0 22px;
+  background: linear-gradient(90deg, #ff3e71, #ff8524, #ffda38, #56de44, #12d2e6, #3f72ff, #a84eff);
+}
+.studio-rainbow-ink:hover { background: #f2f7f4; border-color: #6b9f89; }
+.studio-rainbow-ink[aria-pressed="true"] {
+  background: #e1f3ea; border-color: #217957; box-shadow: inset 0 0 0 1px #217957;
+}
+.studio-mini-menu .studio-rainbow-ink { width: auto; margin: 0; }
+.studio-foil-pack {
+  margin-top: 8px; border: 1px solid #cbdbd3; border-radius: 10px;
+  color: #223d34; background: #fff;
+}
+.studio-mini-menu .studio-foil-pack { flex: 0 0 100%; margin: 0; }
+.studio-foil-pack summary {
+  padding: 11px 12px; min-height: 44px; cursor: pointer; font-size: 13px; font-weight: 650;
+}
+.studio-foil-pack summary small { margin-inline-start: 4px; color: #4d6b5f; font-weight: 500; }
+.studio-foil-pack:has([aria-pressed="true"]) { border-color: #217957; }
+.studio-foil-finishes {
+  display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 8px 8px;
+}
+.studio-foil-finishes button {
+  display: grid; place-items: center; gap: 4px; padding: 5px 2px; min-height: 44px;
+  border: 1px solid #cbdbd3; border-radius: 8px; background: #fff; color: #223d34; font-size: 12px;
+}
+.studio-foil-finishes button::before {
+  content: ""; width: 28px; height: 10px; border-radius: 3px; background: var(--foil-swatch);
+}
+.studio-foil-finishes button[aria-pressed="true"] {
+  border-color: #217957; background: #e1f3ea; box-shadow: inset 0 0 0 1px #217957;
+}
 #studio-guides :is(.guide-toggle,.guide-pick) {
   border-color: var(--edge); border-radius: 10px; color: var(--ink); background: white; min-height: 42px;
 }

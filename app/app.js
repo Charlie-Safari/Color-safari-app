@@ -9,6 +9,7 @@ import { connectExitActions } from './exit-actions.js';
 import { createAccountSettings } from './account-settings.js';
 import { createSignup } from './signup.js';
 import { createWorkspace } from './workspace.js';
+import { setupAppearance } from './appearance.js';
 import { collections, findOwnedPage } from './coloring-pages.js';
 
 const $ = id => document.getElementById(id);
@@ -36,6 +37,7 @@ const signoutButton = $('signout');
 const loginStatus = $('auth-status');
 const workspaceStatus = $('workspace-status');
 const gerry = $('signup-loading');
+setupAppearance();
 loadingSound.bind($('loading-sound-setting'), $('loading-sound-state'));
 loadingSound.start('entrance');
 const loadingDuration = 5000;

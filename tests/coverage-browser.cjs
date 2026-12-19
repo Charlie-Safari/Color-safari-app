@@ -28,6 +28,7 @@ window.neon = {
 };
 window.preview = createBookPreview({
   neon: window.neon,
+  foilPreview: true,
   getRentalImage: async () => window.testBlackLight,
   getOwner: () => window.owner,
   onGuestSave(resume) { window.finishLogin = resume; },
@@ -55,6 +56,127 @@ window.preview = createBookPreview({
     });
     await page.goto(origin);
     assert.deepEqual(errors, []);
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      const engine = window.makeEngine(canvas);
+      const source = document.createElement('canvas');
+      source.width = 216;
+      source.height = 120;
+      const lines = source.getContext('2d');
+      lines.fillStyle = '#fff';
+      lines.fillRect(0, 0, 216, 120);
+      lines.fillStyle = '#000';
+      lines.fillRect(70, 0, 4, 120);
+      lines.fillRect(142, 0, 4, 120);
+      const artwork = source.toDataURL();
+      await engine.loadPage(artwork, null, false, true);
+      const context = canvas.getContext('2d');
+      const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+      const expect = (ok, message) => { if (!ok) throw Error(message); };
+      const middle = { x: 106, y: 60 };
+      expect(!engine.startStroke(middle, '#ffffff', 'foil-copper', 'draw'), 'Foil works outside Fill');
+      expect(engine.fill(middle, '#ffffff', 'foil-copper'), 'Could not fill copper foil');
+      engine.snapshot();
+      expect(pixel(32, 60).every(channel => channel > 250) && pixel(175, 60).every(channel => channel > 250), 'Foil escaped the selected region');
+      expect(pixel(106, 60)[0] - pixel(106, 60)[1] > 22, 'Copper foil lacks its warm tint');
+      expect(pixel(101, 44)[0] - pixel(78, 10)[0] > 28, 'Foil has no variation in shine');
+      expect(!engine.fill(middle, '#000000', 'foil-copper'), 'Changing palette color changed the same foil');
+      expect(engine.undo(), 'Cannot undo foil');
+      engine.snapshot();
+      expect(pixel(106, 60).every(channel => channel > 250), 'Undo left foil behind');
+
+      const finishes = ['foil-gold', 'foil-copper', 'foil-silver'];
+      for (const [i, finish] of finishes.entries()) {
+        expect(engine.fill({ x: 34 + 72 * i, y: 60 }, '#ffffff', finish), 'Cannot fill ' + finish);
+      }
+      const draft = engine.snapshot();
+      const colors = [34, 106, 178].map(x => pixel(x, 60));
+      expect(colors[1][0] - colors[1][1] > colors[0][0] - colors[0][1] + 8 &&
+        colors[2][2] > colors[2][0], 'Foil finishes look the same');
+      engine.reset();
+      await engine.loadPage(artwork, null, false, true);
+      await engine.restore(draft);
+      expect([34, 106, 178].every((x,i) => pixel(x, 60).every((channel, c) => Math.abs(channel - colors[i][c]) <= 3)), 'Foil changed after reopening');
+    });
+    await page.evaluate(async () => {
+      const source = document.createElement('canvas');
+      source.width = 720;
+      source.height = 180;
+      const template = source.getContext('2d');
+      template.fillStyle = '#fff';
+      template.fillRect(0, 0, 720, 180);
+      const paper = source.toDataURL();
+      const canvas = document.createElement('canvas');
+      const engine = window.makeEngine(canvas);
+      const context = canvas.getContext('2d');
+      const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+      // Canvas readback may round a channel. Compare visible pigment rather than a single bit.
+      const same = (a, b) => a.every((channel, i) => Math.abs(channel - b[i]) <= 3);
+      const expect = (ok, message) => { if (!ok) throw Error(message); };
+      const start = (y, brush = 'pen') => engine.startStroke({ x: 20, y }, '#000000', brush, 'draw', { rainbow: true });
+      const xSamples = [30, 57, 94, 131, 168, 205, 242, 279, 316];
+
+      await engine.loadPage(paper, null, true);
+      start(60);
+      engine.moveStroke({ x: 350, y: 60 });
+      await new Promise(requestAnimationFrame);
+      const sparse = xSamples.map(x => pixel(x, 60));
+      expect(new Set(sparse.map(String)).size >= 7, 'Rainbow is missing colors in the live stroke');
+      expect(!same(pixel(70, 60), pixel(76, 60)), 'Rainbow must fade between hues');
+      engine.endStroke();
+      expect(engine.undo(), 'Rainbow stroke cannot be undone');
+      engine.snapshot();
+      expect(same(pixel(94, 60), [255, 255, 255]), 'Undo left rainbow pigment on paper');
+
+      start(60);
+      for (let x = 21; x <= 350; x++) engine.moveStroke({ x, y: 60 });
+      engine.endStroke();
+      const saved = engine.snapshot();
+      expect(xSamples.every((x, i) => same(pixel(x, 60), sparse[i])), 'Rainbow spacing depends on pointer sampling');
+      engine.clear();
+      await engine.restore(saved);
+      expect(xSamples.every((x, i) => same(pixel(x, 60), sparse[i])), 'Reopened rainbow changed');
+
+      for (const [i, brush] of ['pencil', 'paint', 'watercolor', 'crayon'].entries()) {
+        const y = 20 + 40 * i;
+        engine.clear();
+        start(y, brush);
+        engine.moveStroke({ x: 350, y });
+        engine.endStroke();
+        engine.snapshot();
+        expect(xSamples.some(x => {
+          const [r, g, b] = pixel(x, y);
+          return Math.max(r, g, b) - Math.min(r, g, b) > 30;
+        }), brush + ' did not retain rainbow pigment');
+      }
+
+      template.fillStyle = '#000';
+      template.fillRect(0, 0, 720, 180);
+      template.fillStyle = '#fff';
+      template.fillRect(0, 0, 720, 90);
+      const blackLight = source.toDataURL();
+      await engine.loadPage(blackLight, null, false, true, true);
+      const acrossMask = () => {
+        start(20);
+        engine.moveStroke({ x: 350, y: 160 });
+        engine.endStroke();
+        return engine.snapshot();
+      };
+      acrossMask();
+      const normalColor = pixel(100, 54);
+      expect(!same(normalColor, [255, 255, 255]), 'Normal has no rainbow pigment: ' + normalColor);
+      expect(same(pixel(300, 139), [0, 0, 0]), 'Rainbow leaked outside Normal lines: ' + pixel(300, 139));
+      engine.toggleInverted();
+      const twoSides = acrossMask();
+      const invertedColor = pixel(300, 139);
+      expect(!same(invertedColor, [0, 0, 0]) && same(pixel(100, 54), [255, 255, 255]), 'Rainbow leaked onto Inverted lines');
+      engine.reset();
+      await engine.loadPage(blackLight, null, false, true, true);
+      expect(await engine.restore(twoSides) && engine.inverted, 'Could not reopen Inverted rainbow draft');
+      expect(same(pixel(300, 139), invertedColor), 'Reopened Inverted side lost pigment');
+      engine.toggleInverted();
+      expect(same(pixel(100, 54), normalColor), 'Reopened Normal side lost pigment');
+    });
     await page.evaluate(async () => {
       const engine = window.makeEngine();
       const check = expected => {
@@ -366,7 +488,28 @@ window.preview = createBookPreview({
       window.neon.update();
     });
     assert.equal(await miniNeon.getAttribute('aria-pressed'), 'false');
+    const rainbow = page.locator('#studio-brush-section [data-rainbow-ink]');
+    const miniRainbow = page.locator('#studio-mini-menu [data-rainbow-ink]');
     await page.locator('[data-studio-mode=fill]').click();
+    await rainbow.click();
+    assert.equal(await page.locator('[data-studio-mode=draw]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await miniRainbow.getAttribute('aria-pressed'), 'true');
+    await page.locator('[data-studio-brush=eraser]').click();
+    assert.equal(await rainbow.getAttribute('aria-pressed'), 'false');
+    await rainbow.click();
+    assert.equal(await page.locator('[data-studio-brush=pen]').getAttribute('aria-pressed'), 'true');
+    await page.locator('[data-studio-mode=fill]').click();
+    assert.equal(await rainbow.getAttribute('aria-pressed'), 'false');
+    const foilPack = page.locator('[data-foil-pack]');
+    await foilPack.locator('summary').click();
+    await page.locator('[data-studio-mode=draw]').click();
+    const silver = foilPack.getByRole('button', {name:'Silver'});
+    await silver.click();
+    assert.equal(await silver.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-studio-mode=fill]').getAttribute('aria-pressed'), 'true');
+    await page.locator('[data-studio-brush=pen]').click();
+    assert.equal(await silver.getAttribute('aria-pressed'), 'false');
+    await foilPack.locator('summary').click();
     await page.locator('#studio-canvas').click();
     assert.equal(await meter.isVisible(), false);
     await page.waitForFunction(()=>window.saved.length>0);

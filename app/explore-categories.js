@@ -119,7 +119,7 @@ function addDecades(card) {
   card.append(details);
 }
 
-function categoryCard(id, puzzlePreview, openBlackLight) {
+function categoryCard(id, puzzlePreview, openBlackLight, openStories) {
   const [title, description] = categories[id];
   const card = document.createElement('section');
   card.className = 'explore-category';
@@ -133,6 +133,17 @@ function categoryCard(id, puzzlePreview, openBlackLight) {
   use.setAttribute('href', 'assets/collection-trails.svg#' + id);
   art.append(use);
   card.append(art, heading);
+  if (id === 'stories') {
+    card.classList.add('stories-entry');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'stories-open';
+    button.setAttribute('aria-controls', 'stories-panel');
+    button.textContent = title;
+    button.addEventListener('click', openStories);
+    heading.replaceChildren(button);
+    return card;
+  }
   if (id === 'black-light') {
     card.classList.add('puzzle-entry', 'black-light-entry');
     const button = document.createElement('button');
@@ -198,8 +209,10 @@ function categoryCard(id, puzzlePreview, openBlackLight) {
   return card;
 }
 
-export function setupExploreCategories(openBlackLight) {
+export function setupExploreCategories(openBlackLight, openStories) {
   const grid = document.getElementById('explore-categories');
+  const singles = document.getElementById('explore-single-pages');
+  const emptySingles = document.getElementById('explore-single-pages-empty');
   const puzzle = document.getElementById('puzzle-preview');
   const support = document.getElementById('explore-support');
   // Keep these exact button nodes. Each studio binds its click handler once.
@@ -216,9 +229,14 @@ export function setupExploreCategories(openBlackLight) {
     if (puzzle.open) puzzle.close();
     grid.dataset.tier = Object.hasOwn(layouts, tier) ? tier : 'kinder';
     grid.replaceChildren(...layout
-      .filter(id => id !== 'awareness-and-support')
-      .map(id => launchers[id] || categoryCard(id, puzzle, openBlackLight)));
+      .filter(id => id !== 'awareness-and-support' && id !== 'black-light')
+      .map(id => launchers[id] || categoryCard(id, puzzle, openBlackLight, openStories)));
+    const separate = layout.includes('black-light')
+      ? [categoryCard('black-light', puzzle, openBlackLight, openStories)]
+      : [];
+    singles.replaceChildren(...separate, support);
     support.hidden = !layout.includes('awareness-and-support');
+    emptySingles.hidden = separate.length > 0 || !support.hidden;
   }
   return { puzzle, setTier };
 }

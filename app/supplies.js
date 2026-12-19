@@ -13,6 +13,7 @@ const palettes = [
 ];
 
 const brushes = [
+  { id: 'metallic-foil', name: 'Metallic Foil', description: 'Give any closed shape a textured shine with Gold, Copper or Silver Foil. Use it with Fill.', comingSoonOnly: true },
   { id: 'chalk', name: 'Chalk', description: 'Sketch a sidewalk mural in soft, dusty strokes with a little grit around the edges.' },
   { id: 'spray', name: 'Spray Paint', description: 'Paint a bold mural with a mist of color around every line. Pair it with the neighborhood court’s brick wall.' },
   { id: 'airbrush', name: 'Airbrush', description: 'Layer fine mists of color to blend a sunset or give a bubble a soft, glowing edge.' },
@@ -31,9 +32,16 @@ const surfaces = [
 ];
 
 function previewCard(item) {
-  const art = item.image
-    ? `<img src="assets/${item.image}" alt="" width="224" height="150" loading="lazy">`
-    : `<svg viewBox="0 0 144 96" aria-hidden="true" focusable="false"><use href="assets/supply-previews.svg#${item.id}"/></svg>`;
+  let art;
+  if (item.id === 'metallic-foil') {
+    art = `<div class="foil-samples" aria-hidden="true">
+      <i data-foil-finish="gold"></i><i data-foil-finish="copper"></i><i data-foil-finish="silver"></i>
+    </div>`;
+  } else if (item.image) {
+    art = `<img src="assets/${item.image}" alt="" width="224" height="150" loading="lazy">`;
+  } else {
+    art = `<svg viewBox="0 0 144 96" aria-hidden="true" focusable="false"><use href="assets/supply-previews.svg#${item.id}"/></svg>`;
+  }
   return `
     <button type="button" data-supply-preview="${item.id}" class="supply-preview ${item.id}" aria-haspopup="dialog" aria-controls="supply-detail">
       ${art}
@@ -106,9 +114,10 @@ export function createSupplies({ openNeon }) {
     choice.addEventListener('click', () => {
       const item = previews.get(choice.dataset.supplyPreview);
       dialog.className = item.id;
-      dialog.querySelector('#supply-art').replaceChildren(choice.querySelector('img, svg').cloneNode(true));
+      dialog.querySelector('#supply-art').replaceChildren(choice.querySelector('img, svg, .foil-samples').cloneNode(true));
       dialog.querySelector('h2').textContent = item.name + (palettes.includes(item) ? ' palette' : '');
       dialog.querySelector('#supply-description').textContent = item.description;
+      dialog.querySelector('#supply-availability span').hidden = Boolean(item.comingSoonOnly);
       dialog.showModal();
     });
   }

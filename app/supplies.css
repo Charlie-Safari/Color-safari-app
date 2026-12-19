@@ -77,7 +77,7 @@
   --edge: #dc8e76;
   --ink: #883821;
 }
-#exchange-supplies :is(.metallic, .real, .spray) {
+#exchange-supplies :is(.metallic, .metallic-foil, .real, .spray) {
   --paper: #ebdefc;
   --edge: #ae8dc9;
   --ink: #60377b;
@@ -100,6 +100,28 @@
   filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 4px 2px #714a2217);
 }
 .supply-preview:hover :is(img, svg) { transform: rotate(-3deg); }
+[data-foil-finish="gold"] {
+  --foil-swatch: linear-gradient(128deg, #713f0f, #ffeda3 34%, #af7022 58%, #e6af44 75%, #fff5ca 90%, #b77a1b);
+}
+[data-foil-finish="copper"] {
+  --foil-swatch: linear-gradient(128deg, #65281c, #ffe0c7 34%, #ae5d42 58%, #e19b76 75%, #ffe6d3 90%, #a75a40);
+}
+[data-foil-finish="silver"] {
+  --foil-swatch: linear-gradient(128deg, #434f62, #f9fdff 34%, #7c90a6 58%, #b8c6d5 75%, #fff 90%, #8193a8);
+}
+.foil-samples {
+  display: flex; justify-content: center; align-items: center;
+  width: min(100%, 144px); margin-inline: auto; aspect-ratio: 3 / 2;
+}
+.foil-samples i {
+  width: 31%; height: 70%; flex-shrink: 0; border-radius: 5px; border: 1px solid #241a2545;
+  background: repeating-linear-gradient(163deg, #fff0 0 6px, #fff3 7px, #35234a14 8px 10px), var(--foil-swatch);
+  box-shadow: 2px 3px 3px #241a2533;
+}
+.foil-samples i:nth-child(1) { transform: rotate(-11deg) translateX(6px); }
+.foil-samples i:nth-child(2) { transform: rotate(-3deg) translateY(-2px); }
+.foil-samples i:nth-child(3) { transform: rotate(9deg) translateX(-5px); }
+#supply-art .foil-samples { width: min(100%, 210px, 32dvh); }
 .supply-preview:active, #supply-neon:active { transform: translateY(2px); }
 .supply-preview strong { font: 700 clamp(1rem, 3.9vw, 1.16rem)/1.2 Georgia, serif; }
 .supply-preview small { font-size: .84rem; }
@@ -147,7 +169,7 @@
 .supply-arrow { font-size: 2rem; color: #addcff; line-height: 1; }
 @media (max-width: 680px) {
   .supply-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .supply-preview :is(img, svg) { width: min(100%, 116px); }
+  .supply-preview :is(img, svg, .foil-samples) { width: min(100%, 116px); }
 }
 @media (max-width: 470px) {
   #supply-neon { font-size: .92rem; }

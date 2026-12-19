@@ -1,5 +1,6 @@
 import { createCoverage } from './coverage.js';
 import { materials, materialMask, markNib, tileSize } from './materials.js';
+import { foilTint, isFoil } from './foil.js';
 
 const eraser = { width: 36, opacity: 1, erase: true };
 const softEraser = { ...eraser, opacity: .45 };
@@ -8,6 +9,15 @@ const neon = { width: 15, opacity: 1 };
 const glowMargin = 32;
 const undoByteLimit = 16 * 1024 * 1024;
 const inkThreshold = 160;
+const rainbowColors = [
+  [255, 62, 113],
+  [255, 133, 36],
+  [255, 218, 56],
+  [86, 222, 68],
+  [18, 210, 230],
+  [63, 114, 255],
+  [168, 78, 255],
+];
 
 function createLayer(width, height) {
   const canvas = document.createElement('canvas');
@@ -278,10 +288,11 @@ function paintRegion(page, label, fill, recordUndo = true) {
   const before = context.getImageData(left, top, width, height);
   const result = new ImageData(new Uint8ClampedArray(before.data), width, height);
   const pixels = result.data;
-  const [red, green, blue] = fill ? colorChannels(fill.color) : [0, 0, 0];
+  const solid = fill ? colorChannels(fill.color) : [0, 0, 0];
   const material = fill?.brush;
+  const foil = foilTint(material, bounds, label);
   const legacy = fill && !recordUndo && legacyFills[material];
-  const texture = material && !legacy ? materialMask(material) : null;
+  const texture = material && !legacy && !foil ? materialMask(material) : null;
   const offsetX = (label * 73) % tileSize;
   const offsetY = (label * 29) % tileSize;
   let changed = false;
@@ -289,6 +300,7 @@ function paintRegion(page, label, fill, recordUndo = true) {
     for (let x = left; x <= right; x++) {
       if (page.labels[y * page.width + x] !== label) continue;
       const i = ((y - top) * width + x - left) * 4;
+      const [red, green, blue] = foil ? foil(x, y) : solid;
       let alpha = fill ? 255 : 0;
       if (legacy) {
         alpha = Math.round(255 * legacy[0] - legacy[1] * legacyGrain(x, y));
@@ -333,6 +345,43 @@ function remember(page, entry) {
 function pressureScale(pressure) {
   if (!Number.isFinite(pressure)) return 1;
   return .48 + .9 * Math.max(0, Math.min(1, pressure));
+}
+
+function rainbowColor(step) {
+  const index = Math.floor(step);
+  const count = rainbowColors.length;
+  const hue = (index % count + count) % count;
+  const start = rainbowColors[hue];
+  const end = rainbowColors[(hue + 1) % count];
+  const amount = step - index;
+  return 'rgb(' + start.map((value, channel) => Math.round(value + (end[channel] - value) * amount)).join(',') + ')';
+}
+
+function markRainbowNib(context, material, from, to, rainbow) {
+  const x = to.x - (from?.x ?? to.x);
+  const y = to.y - (from?.y ?? to.y);
+  const length = Math.hypot(x, y);
+  const start = rainbow.distance;
+  rainbow.distance += length;
+
+  let pigment = rainbowColor(start / rainbow.spacing);
+  if (length > .001) {
+    // Extend the same fade across the nib's caps so dense pointer samples
+    // and a single long swipe leave the same colors on a straight line.
+    const pad = Math.max(from.size, to.size) * .65;
+    const first = (start - pad) / rainbow.spacing;
+    const last = (rainbow.distance + pad) / rainbow.spacing;
+    const dx = x / length * pad;
+    const dy = y / length * pad;
+    pigment = context.createLinearGradient(from.x - dx, from.y - dy, to.x + dx, to.y + dy);
+    pigment.addColorStop(0, rainbowColor(first));
+    for (let step = Math.floor(first) + 1; step < last; step++) {
+      pigment.addColorStop((step - first) / (last - first), rainbowColor(step));
+    }
+    pigment.addColorStop(1, rainbowColor(last));
+  }
+  context.fillStyle = context.strokeStyle = pigment;
+  markNib(context, material, from, to);
 }
 
 export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
@@ -429,7 +478,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       bounds.right = Math.max(bounds.right, right);
       bounds.bottom = Math.max(bounds.bottom, bottom);
     }
-    markNib(scratch.context, stroke.material, previous, tip);
+    if (stroke.rainbow) markRainbowNib(scratch.context, stroke.material, previous, tip, stroke.rainbow);
+    else markNib(scratch.context, stroke.material, previous, tip);
     if (stroke.hasInterior) {
       // Track one continuous filament or wet interior regardless of how often
       // the device reports pointer samples.
@@ -493,7 +543,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
           context.globalAlpha = 1;
         }
         if (stroke.pattern) {
-          context.globalCompositeOperation = 'source-in';
+          context.globalCompositeOperation = stroke.rainbow ? 'destination-in' : 'source-in';
           context.fillStyle = stroke.pattern;
           context.fillRect(left, top, width, height);
         }
@@ -669,21 +719,22 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     },
 
     fill(point, color, brush = 'pen', radius = 0) {
-      if (!page || stroke || !(Object.hasOwn(materials, brush) || brush === 'eraser')) return false;
+      const foil = isFoil(brush);
+      if (!page || stroke || !(Object.hasOwn(materials, brush) || foil || brush === 'eraser')) return false;
       if (page.freehand && !page.labels) {
         const ink = page.ink.context.getImageData(0, 0, page.width, page.height);
         Object.assign(page, indexRegions(ink, null, true));
       }
       const label = regionAtTap(page, point, radius);
       if (label <= 0) return false;
-      const fill = brush === 'eraser' ? null : { color, brush };
+      const fill = brush === 'eraser' ? null : { color: foil ? '#000000' : color, brush };
       if (!paintRegion(page, label, fill)) return false;
       schedule();
       onChange();
       return true;
     },
 
-    startStroke(point, color, material, mode) {
+    startStroke(point, color, material, mode, { rainbow: rainbowInk = false } = {}) {
       if (!page || stroke || !(point.x >= 0 && point.x <= page.width && point.y >= 0 && point.y <= page.height)) return false;
       let brush = materials[material];
       if (material === 'eraser') brush = mode === 'highlight' ? softEraser : eraser;
@@ -700,11 +751,14 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         innerMask.context.lineCap = 'round';
         innerMask.context.lineJoin = 'round';
       }
-      const pattern = brush.erase || brush === neon ? null : getPattern(color, material);
-      stroke = { brush, material, pattern, hasInterior, ...emptyBounds(), dirty: emptyBounds() };
+      const rainbow = rainbowInk && !brush.erase
+        ? { distance: 0, spacing: Math.max(24, page.width * .36 / rainbowColors.length) }
+        : null;
+      const pattern = brush.erase || brush === neon ? null : getPattern(rainbow ? '#000' : color, material);
+      stroke = { brush, material, pattern, rainbow, hasInterior, ...emptyBounds(), dirty: emptyBounds() };
       if (brush === neon) {
-        const channels = colorChannels(color);
-        stroke.color = color;
+        stroke.color = rainbow ? '#b284ff' : color;
+        const channels = colorChannels(stroke.color);
         stroke.rim = 'rgb(' + channels.map(channel => Math.round(channel * .55)).join(',') + ')';
         const core = channels.map(channel => Math.round(channel * .16 + 255 * .84));
         innerMask.context.fillStyle = innerMask.context.strokeStyle = 'rgb(' + core.join(',') + ')';

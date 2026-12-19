@@ -235,6 +235,18 @@
   box-shadow: -12px 0 42px #20362b29;
 }
 .artist-settings::backdrop { background: #122b20a6; }
+.settings-shop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 13px;
+  border: 1px solid #b8c7b4;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
 .artist-settings-section { margin-top: 23px; padding-top: 18px; border-top: 1px solid var(--artist-rule); }
 .artist-settings-section h3 { margin: 0 0 12px; font: 700 1.18rem/1.25 Georgia, serif; }
 .artist-settings-section p { margin: 6px 0; color: var(--artist-muted); }

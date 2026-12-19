@@ -20,8 +20,9 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
 }
 #stories-coming svg { width: clamp(120px, 20vw, 170px); flex: none; transform: rotate(-6deg); }
-#read-panel h2 { margin: 0; font: 700 clamp(1.32rem, 3vw, 1.65rem)/1.2 Georgia, serif; }
-#read-panel p { margin: 6px 0 0; color: #50644f; text-wrap: pretty; }
+#stories-panel h2 { margin: 0; font: 700 clamp(1.32rem, 3vw, 1.65rem)/1.2 Georgia, serif; }
+#stories-panel p { margin: 6px 0 0; color: #50644f; text-wrap: pretty; }
+#stories-back { margin-bottom: 14px; min-height: 44px; }
 #stories-description { max-width: 52ch; }
 .story-shelf { padding: 24px 0; }
 .story-shelf + .story-shelf { border-top: 1px dashed #c8c6aa; }

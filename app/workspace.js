@@ -155,7 +155,27 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       bookPreview.openOwnedPage(page);
     },
   });
-  const explore = setupExploreCategories(blackLight.open);
+  const explore = setupExploreCategories(blackLight.open, () => showPanel('stories', true));
+  document.getElementById('stories-back').addEventListener('click', () => {
+    showPanel('explore');
+    document.getElementById('stories-open')?.focus();
+  });
+  const puzzlesLink = document.getElementById('game-puzzles-open');
+  puzzlesLink.addEventListener('click', () => showPanel('game-puzzles', true));
+  document.getElementById('game-puzzles-back').addEventListener('click', () => {
+    showPanel('games');
+    puzzlesLink.focus();
+  });
+  const learningLink = document.getElementById('game-learning-open');
+  learningLink.addEventListener('click', () => showPanel('game-learning', true));
+  document.getElementById('game-learning-back').addEventListener('click', () => {
+    showPanel('games');
+    learningLink.focus();
+  });
+  document.getElementById('game-learning-editions').addEventListener('click', () => {
+    showPanel('explore');
+    document.getElementById('explore-editions-heading').focus();
+  });
   for (const choice of workspace.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => {
       draftRequest++;
@@ -435,14 +455,14 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     uploads.visit(destination);
     pageOpener = undefined;
     draftRequest++;
-    if (destination === 'read') renderStories();
+    if (destination === 'stories') renderStories();
     if (destination === 'draw') {
       void refreshProjects();
       void colorThis.visit();
       void myPages.visit();
     } else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
-    const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', 'draw-upload': 'draw' }[destination] ?? destination;
+    const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', stories: 'explore', 'draw-upload': 'draw', 'game-puzzles': 'games', 'game-learning': 'games' }[destination] ?? destination;
     for (const button of buttons) {
       if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');

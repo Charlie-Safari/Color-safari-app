@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="policy-links.css">
   <link rel="stylesheet" href="welcome-tour.css">
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="appearance.css">
 </head>
 <body>
   <!-- Already open at first paint, before the app or a saved session is ready. -->
@@ -418,7 +419,26 @@
 
       <section id="explore-panel" class="workspace-section" data-panel="explore" aria-labelledby="explore-heading" hidden>
         <h1 id="explore-heading" tabindex="-1">Explore</h1>
-        <div id="explore-categories" class="explore-categories" aria-label="Explore categories">
+        <p>Browse coloring book editions and pages you can color individually.</p>
+        <div class="explore-catalog">
+          <section class="explore-catalog-section" aria-labelledby="explore-editions-heading">
+            <h2 id="explore-editions-heading" tabindex="-1">Book Editions</h2>
+            <p>The digital edition of each published print book keeps the same cover, artwork, and page order.</p>
+            <button type="button" class="explore-edition" data-book-id="jungle-safari" data-draw-page="0" aria-haspopup="dialog">
+              <img src="assets/jungle-cover.jpg" alt="" width="68" height="88" loading="lazy">
+              <span><strong>Jungle Safari</strong><small>Preview edition</small></span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </section>
+          <section class="explore-catalog-section" aria-labelledby="explore-single-pages-heading">
+            <h2 id="explore-single-pages-heading">Single Pages</h2>
+            <p>Find standalone releases here. Select pages from book editions can also be offered individually.</p>
+            <div id="explore-single-pages"></div>
+            <p id="explore-single-pages-empty" hidden>More single pages are coming.</p>
+          </section>
+        </div>
+        <h2 class="explore-collections-heading" id="explore-collections-heading">Collections</h2>
+        <div id="explore-categories" class="explore-categories" aria-labelledby="explore-collections-heading">
           <button type="button" id="explore-create" class="explore-category" aria-controls="create-panel">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m3 18 11-11 3 3L6 21q-1 1-2 0l-1-1q-1-1 0-2Zm7.5-7.5 3 3M6 3q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Zm13 10q0 3 3 3-3 0-3 3 0-3-3-3 3 0 3-3ZM19 2v4m-2-2h4"/>
@@ -549,8 +569,169 @@
         </section>
       </section>
 
-      <section id="read-panel" class="workspace-section" data-panel="read" aria-labelledby="read-heading" hidden>
-        <h1 id="read-heading" tabindex="-1">Stories</h1>
+      <section id="games-panel" class="workspace-section" data-panel="games" aria-labelledby="games-heading" hidden>
+        <h1 id="games-heading" tabindex="-1">Games</h1>
+        <div class="games-choices">
+          <button id="game-puzzles-open" class="games-puzzles-link" type="button" aria-controls="game-puzzles-panel">
+            <span class="games-board-icon" aria-hidden="true"></span>
+            <span class="games-puzzles-title">
+              <strong>Puzzles</strong>
+              <small>Choose a board at your own pace.</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button id="game-learning-open" class="games-puzzles-link games-learning-link" type="button" aria-controls="game-learning-panel">
+            <span class="games-learning-icon" aria-hidden="true">Aa</span>
+            <span class="games-puzzles-title">
+              <strong>Learning</strong>
+              <small>Color a lesson and try it in a game.</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <section class="games-room" aria-labelledby="games-room-heading">
+          <header class="games-room-heading">
+            <h2 id="games-room-heading">Game Room</h2>
+            <p>Coming soon</p>
+          </header>
+          <div class="games-seats" role="group" aria-label="Player seats">
+            <div class="games-seat">
+              <span class="games-seat-icon" aria-hidden="true"></span>
+              <strong>You</strong>
+            </div>
+            <div class="games-seat games-seat-open">
+              <span class="games-seat-icon" aria-hidden="true">+</span>
+              <strong>Open seat</strong>
+            </div>
+          </div>
+          <ul class="games-list">
+            <li>
+              <h3>GUESS EXPRESS</h3>
+              <p>You draw. They have 45 seconds to guess. Then swap roles.</p>
+            </li>
+            <li>
+              <h3>Fill It In!</h3>
+              <p>Color the same numbered page and see who reaches 100% first.</p>
+            </li>
+            <li>
+              <h3>Connect the Dots</h3>
+              <p>Take turns joining the dots with straight lines or a freehand path.</p>
+            </li>
+            <li>
+              <h3>Mix &amp; Match</h3>
+              <p>Mix your own match for the same target color, then compare.</p>
+            </li>
+            <li>
+              <h3>Color From Memory</h3>
+              <p>Study the same picture, then compare the colors you each remember.</p>
+            </li>
+            <li>
+              <h3>Color Heist</h3>
+              <p>Find the missing colors together and restore the painting.</p>
+            </li>
+            <li>
+              <h3>Pass the Palette</h3>
+              <p>Take turns with a friend and color one picture together.</p>
+            </li>
+            <li>
+              <h3>Pick Three</h3>
+              <p>Start with the same three colors and see what each of you makes.</p>
+            </li>
+          </ul>
+        </section>
+      </section>
+
+      <section id="game-puzzles-panel" class="workspace-section" data-panel="game-puzzles" aria-labelledby="game-puzzles-heading" hidden>
+        <button id="game-puzzles-back" class="secondary" type="button" aria-controls="games-panel"><span aria-hidden="true">←</span> Back to Games</button>
+        <h1 id="game-puzzles-heading" tabindex="-1">Puzzles</h1>
+        <p>Coming soon</p>
+        <p class="game-puzzle-replay">Word and picture puzzles will rotate through the library, with new variations added over time. STONE STACKER and Tic-Tac-Toe will start fresh each round.</p>
+        <ul class="games-list">
+          <li>
+            <h2>Word Search</h2>
+            <p>Find the hidden words in the letter grid.</p>
+          </li>
+          <li>
+            <h2>Crossword</h2>
+            <p>Solve the clues and fill the squares where the answers cross.</p>
+          </li>
+          <li>
+            <h2>Jigsaw</h2>
+            <p>Fit the pieces together to reveal a Color Safari picture.</p>
+          </li>
+          <li>
+            <h2>Hangman</h2>
+            <p>Guess the hidden word one letter at a time.</p>
+          </li>
+          <li>
+            <h2>STONE STACKER</h2>
+            <p>Fit falling stones into a stack. Inspired by Roman Stone and the Chisel.</p>
+          </li>
+          <li>
+            <h2>Tic-Tac-Toe</h2>
+            <p>Draw Xs and Os in Beach Sand and try to beat the computer.</p>
+          </li>
+          <li>
+            <h2>Dino Dig</h2>
+            <p>Brush away sediment to uncover a fossil. Can you tell a T. rex from a Stegosaurus, Brontosaurus, or Triceratops?</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="game-learning-panel" class="workspace-section" data-panel="game-learning" aria-labelledby="game-learning-heading" hidden>
+        <button id="game-learning-back" class="secondary" type="button" aria-controls="games-panel"><span aria-hidden="true">←</span> Back to Games</button>
+        <h1 id="game-learning-heading" tabindex="-1">Learning</h1>
+        <p>Coming soon</p>
+        <div class="learning-editions">
+          <p>Color an activity in a Learning edition, then try the same skill in a game. Take it one step at a time.</p>
+          <button id="game-learning-editions" class="secondary" type="button" aria-controls="explore-panel">Explore Book Editions</button>
+        </div>
+        <section class="learning-group" aria-labelledby="learning-language-heading">
+          <h2 id="learning-language-heading">Language</h2>
+          <ul class="games-list">
+            <li>
+              <h3>Picture Words</h3>
+              <p>Match a word to its picture, then color it. Try owl, shell, or leaf.</p>
+            </li>
+            <li>
+              <h3>Put It in Order</h3>
+              <p>Arrange three picture cards to tell a story, then color the scene.</p>
+            </li>
+          </ul>
+        </section>
+        <section class="learning-group" aria-labelledby="learning-math-heading">
+          <h2 id="learning-math-heading">Math</h2>
+          <ul class="games-list">
+            <li>
+              <h3>Color and Count</h3>
+              <p>Color and connect the dots. Count the dots in each group, then count how many there are altogether.</p>
+              <div class="learning-dot-example" aria-label="Three groups of three dots" role="img"><span>○ ○ ○</span><span>○ ○ ○</span><span>○ ○ ○</span></div>
+              <p class="learning-equation">3 × 3 = ___</p>
+            </li>
+            <li>
+              <h3>Finish the Pattern</h3>
+              <p>Look at the colors and shapes in a pattern. Pick what comes next, then fill it in.</p>
+            </li>
+          </ul>
+        </section>
+        <section class="learning-group" aria-labelledby="learning-awareness-heading">
+          <h2 id="learning-awareness-heading">Autism Awareness</h2>
+          <ul class="games-list">
+            <li>
+              <h3>What Would Help?</h3>
+              <p>Color a scene, then help a character find what they ask for, like a quiet space or a written plan.</p>
+            </li>
+            <li>
+              <h3>Ways to Say It</h3>
+              <p>Match a message to the way a character chose to share it, such as speech, signs, or a picture card.</p>
+            </li>
+          </ul>
+        </section>
+      </section>
+
+      <section id="stories-panel" class="workspace-section" data-panel="stories" aria-labelledby="stories-heading" hidden>
+        <button id="stories-back" class="secondary" type="button" aria-controls="explore-panel"><span aria-hidden="true">←</span> Back to Explore</button>
+        <h1 id="stories-heading" tabindex="-1">Stories</h1>
         <div id="stories-coming">
           <svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><use href="assets/collection-trails.svg#stories"/></svg>
           <div>
@@ -952,6 +1133,30 @@
             </button>
           </div>
           <nav class="policy-links" aria-label="Policies"><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a><a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a></nav>
+          <a class="secondary settings-shop-link" href="https://www.colorsafari.shop" target="_blank" rel="noopener noreferrer">
+            Color Safari Shop <span aria-hidden="true">↗</span>
+          </a>
+          <section id="appearance-settings" class="artist-settings-section" aria-labelledby="appearance-heading">
+            <h3 id="appearance-heading">Appearance</h3>
+            <details class="appearance-details">
+              <summary>Background</summary>
+              <div class="appearance-preview">
+                <div id="appearance-sample" class="appearance-sample" aria-hidden="true"></div>
+                <span id="appearance-selection"></span>
+              </div>
+              <fieldset class="appearance-options">
+                <legend>Color</legend>
+                <div id="appearance-colors" class="appearance-colors"></div>
+              </fieldset>
+              <fieldset class="appearance-options">
+                <legend>Texture</legend>
+                <p class="field-note">Construction Paper and Marble use your color. The other textures and scenes keep their natural colors.</p>
+                <div id="appearance-textures" class="appearance-textures"></div>
+              </fieldset>
+              <button id="appearance-reset" type="button" class="secondary">Restore classic background</button>
+              <p id="appearance-note" class="field-note" role="status"></p>
+            </details>
+          </section>
           <form id="artist-form" class="artist-settings-section">
             <h3>Personal details</h3>
             <label for="artist-display-input">Display name</label>
@@ -1066,9 +1271,9 @@
           <span class="nav-icon-frame"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v9H6zM12 6V3m-4 12-3 6m11-6 3 6m-7-6v4"/><path d="m8.5 12 2-2 2 2 2.5-2"/></svg></span>
           Draw
         </button>
-        <button type="button" class="nav-button" data-destination="read" aria-controls="read-panel">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2.5-2-5.5-2-9-1v14c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V5c-3.5-1-6.5-1-9 1zm0 0v14"/></svg>
-          Read
+        <button type="button" class="nav-button" data-destination="games" aria-controls="games-panel">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8c2.1 0 3.6 1.3 4.1 3.4l1.1 5c.5 2.4-1.6 3.7-3.2 2.1l-2.3-2.3H8.3L6 17.5c-1.6 1.6-3.7.3-3.2-2.1l1.1-5C4.4 8.3 5.9 7 8 7Zm0 2.8v3.7m-1.85-1.85h3.7m5.65.1h.1m1.85-1.8h.1"/></svg>
+          Games
         </button>
         <button type="button" class="nav-button" data-destination="profile" aria-controls="profile-panel">
           <span class="nav-icon-frame nav-avatar" aria-hidden="true">
@@ -1162,6 +1367,15 @@
                 <button type="button" data-studio-mode="highlight" aria-pressed="false">Highlight</button>
                 <button type="button" data-studio-mode="neon" aria-pressed="false">Neon</button>
               </div>
+              <button class="studio-rainbow-ink" type="button" data-rainbow-ink aria-pressed="false" disabled>Rainbow Ink</button>
+              <details class="studio-foil-pack" data-foil-pack hidden>
+                <summary>Metallic Foil <small>Fill only</small></summary>
+                <div class="studio-foil-finishes" role="group" aria-label="Foil finish">
+                  <button type="button" data-foil-finish="gold" aria-pressed="false">Gold</button>
+                  <button type="button" data-foil-finish="copper" aria-pressed="false">Copper</button>
+                  <button type="button" data-foil-finish="silver" aria-pressed="false">Silver</button>
+                </div>
+              </details>
             </div>
           </section>
           <section id="studio-guides" aria-label="Drawing guides" hidden>
@@ -1188,6 +1402,7 @@
         <div id="studio-mini-menu" class="studio-mini-menu" hidden>
           <div class="studio-mini-group" role="group" aria-label="Medium" data-mini-group="brush"></div>
           <div class="studio-mini-group" role="group" aria-label="Coloring mode" data-mini-group="mode"></div>
+          <button class="studio-rainbow-ink" type="button" data-rainbow-ink aria-pressed="false" disabled>Rainbow Ink</button>
           <details id="studio-mini-palettes" class="studio-toolbox">
             <summary>Palettes</summary>
             <div class="studio-section-content"></div>
