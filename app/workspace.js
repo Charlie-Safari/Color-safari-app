@@ -1,6 +1,7 @@
 import { createProfileActivity } from './profile-activity.js';
 import { createWelcomeTour } from './welcome-tour.js';
 import { createColorThisShelf } from './color-this-shelf.js';
+import { createGuessExpress } from './guess-express.js';
 import { createHowTo } from './how-to.js';
 import { createAvatarMaker } from './avatar-maker.js';
 import { artistLevel } from './levels.js';
@@ -19,7 +20,7 @@ import { createArtistPage } from './artist-page.js';
 import { createArtistSettings } from './artist-settings.js';
 import { createProfileGallery } from './profile-gallery.js';
 
-export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
+export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, guessExpressRequest }) {
   const workspace = document.getElementById('workspace-view');
   const intro = document.getElementById('logo-intro');
   const creations = setupCreatePreview(document.getElementById('create-panel'), cloud, showPanel);
@@ -160,6 +161,16 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     showPanel('explore');
     document.getElementById('stories-open')?.focus();
   });
+  const guessLink = document.getElementById('guess-express-open');
+  const guessExpress = createGuessExpress({
+    panel: document.getElementById('guess-express-panel'),
+    request: guessExpressRequest, onLogin,
+    onBack() {
+      showPanel('games');
+      guessLink.focus();
+    },
+  });
+  guessLink.addEventListener('click', () => showPanel('guess-express', true));
   const puzzlesLink = document.getElementById('game-puzzles-open');
   puzzlesLink.addEventListener('click', () => showPanel('game-puzzles', true));
   document.getElementById('game-puzzles-back').addEventListener('click', () => {
@@ -449,6 +460,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       home.open(destination === 'shared-artist' ? linkedArtist() : null, notice);
     } else home.clear();
     if (destination !== 'explore' && explore.puzzle.open) explore.puzzle.close();
+    guessExpress.visit(destination === 'guess-express');
     exchange.visit(destination);
     blackLight.visit(destination);
     creations.visit(destination);
@@ -462,7 +474,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
       void myPages.visit();
     } else projectRevision++;
     if (owner && (destination === 'profile' || destination === 'artist')) void refreshArtwork();
-    const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', stories: 'explore', 'draw-upload': 'draw', 'game-puzzles': 'games', 'game-learning': 'games' }[destination] ?? destination;
+    const selectedTab = { 'shared-artist': 'home', artist: 'profile', exchange: 'profile', create: 'explore', photo: 'explore', stories: 'explore', 'draw-upload': 'draw', 'game-puzzles': 'games', 'game-learning': 'games', 'guess-express': 'games' }[destination] ?? destination;
     for (const button of buttons) {
       if (button.dataset.destination === selectedTab) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -508,6 +520,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     badge.textContent = '';
     home.clear();
     if (explore.puzzle.open) explore.puzzle.close();
+    guessExpress.setArtist(null);
     exchange.reset();
     blackLight.reset();
     showcase.reset();
@@ -539,6 +552,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud }) {
     signedIn = Boolean(user);
     currentNameColor = user?.user_metadata?.username_color;
     if (user?.id && provider) owner = `${provider}:${user.id}`;
+    guessExpress.setArtist(user);
     welcomeTour.setOwner(owner);
     homeLogo.setAttribute('aria-label', signedIn ? 'Color Safari home' : 'Color Safari start page');
     guestLogin.hidden = signedIn;

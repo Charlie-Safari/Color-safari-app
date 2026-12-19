@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="drawing-prices.css">
   <link rel="stylesheet" href="coverage.css">
   <link rel="stylesheet" href="community.css">
+  <link rel="stylesheet" href="guess-express.css">
   <link rel="stylesheet" href="avatar-maker.css">
   <link rel="stylesheet" href="how-to.css">
   <link rel="stylesheet" href="policy-links.css">
@@ -593,7 +594,6 @@
         <section class="games-room" aria-labelledby="games-room-heading">
           <header class="games-room-heading">
             <h2 id="games-room-heading">Game Room</h2>
-            <p>Coming soon</p>
           </header>
           <div class="games-seats" role="group" aria-label="Player seats">
             <div class="games-seat">
@@ -606,9 +606,10 @@
             </div>
           </div>
           <ul class="games-list">
-            <li>
+            <li class="guess-express-card">
               <h3>GUESS EXPRESS</h3>
               <p>You draw. They have 45 seconds to guess. Then swap roles.</p>
+              <button id="guess-express-open" type="button" aria-controls="guess-express-panel">Play Guess Express <span aria-hidden="true">→</span></button>
             </li>
             <li>
               <h3>Fill It In!</h3>
@@ -639,7 +640,90 @@
               <p>Start with the same three colors and see what each of you makes.</p>
             </li>
           </ul>
+          <p class="games-upcoming">More games coming soon</p>
         </section>
+      </section>
+
+      <section id="guess-express-panel" class="workspace-section guess-express" data-panel="guess-express" aria-labelledby="guess-express-title" hidden>
+        <button class="secondary guess-back" type="button" data-guess="back"><span aria-hidden="true">←</span> Back to Games</button>
+        <header class="guess-header">
+          <div>
+            <h1 id="guess-express-title" tabindex="-1">Guess Express</h1>
+            <p>Draw the word. Beat the clock. Switch seats.</p>
+          </div>
+        </header>
+
+        <div class="guess-lobby" data-guess="lobby">
+          <p>Six rounds in a private room. Every correct guess earns a point.</p>
+          <div class="guess-lobby-actions" data-guess="lobby-actions">
+            <button class="guess-primary" type="button" data-guess="create">Create a room</button>
+            <form data-guess="join">
+              <label for="guess-room-code">Room code</label>
+              <div class="guess-inline">
+                <input id="guess-room-code" data-guess="code" type="text" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" required>
+                <button class="secondary" type="submit">Join</button>
+              </div>
+            </form>
+          </div>
+          <p data-guess="access" hidden></p>
+          <button class="guess-primary" data-guess="login" type="button" hidden>Log in to play</button>
+        </div>
+
+        <div class="guess-room" data-guess="room" hidden>
+          <header class="guess-room-bar">
+            <div class="guess-invite">
+              <span>Room code</span>
+              <strong data-guess="room-code"></strong>
+              <button type="button" class="secondary" data-guess="copy">Copy code</button>
+            </div>
+            <button class="secondary" type="button" data-guess="leave">Leave room</button>
+          </header>
+
+          <div class="guess-score" role="group" aria-label="Score">
+            <div><span>You</span><strong data-guess="your-score">0</strong></div>
+            <div><span>Partner</span><strong data-guess="their-score">0</strong></div>
+          </div>
+          <div class="guess-round" data-guess="round">
+            <div>
+              <p class="guess-round-number" data-guess="round-number"></p>
+              <h2 data-guess="round-title" aria-live="polite" tabindex="-1"></h2>
+              <p data-guess="round-note"></p>
+            </div>
+            <button class="guess-primary" type="button" data-guess="start" hidden>Start round</button>
+            <div class="guess-clock" data-guess="clock" hidden>
+              <strong data-guess="seconds">45</strong><span>sec</span>
+            </div>
+          </div>
+
+          <div class="guess-tools" data-guess="tools" hidden>
+            <div class="guess-swatches" aria-label="Ink color" role="group">
+              <button type="button" data-ink="ink" aria-label="Ink black" aria-pressed="true" style="--swatch:#232039"></button>
+              <button type="button" data-ink="cherry" aria-label="Cherry red" aria-pressed="false" style="--swatch:#dd3655"></button>
+              <button type="button" data-ink="amber" aria-label="Amber orange" aria-pressed="false" style="--swatch:#ef920c"></button>
+              <button type="button" data-ink="fern" aria-label="Fern green" aria-pressed="false" style="--swatch:#278555"></button>
+              <button type="button" data-ink="ocean" aria-label="Ocean blue" aria-pressed="false" style="--swatch:#216bd1"></button>
+              <button type="button" data-ink="violet" aria-label="Violet" aria-pressed="false" style="--swatch:#8b42c8"></button>
+              <button class="guess-neon" type="button" data-ink="neon" aria-label="Neon ink" aria-pressed="false" hidden>Neon</button>
+            </div>
+            <label class="guess-tip">Tip <select data-guess="size"><option value="4">Fine</option><option value="9" selected>Medium</option><option value="17">Bold</option></select></label>
+            <button class="secondary" type="button" data-guess="undo">Undo</button>
+          </div>
+
+
+          <div class="guess-board" data-guess="board" hidden>
+            <canvas data-guess="canvas" width="900" height="600" aria-label="Shared drawing board"></canvas>
+            <div class="guess-bubble" data-guess="bubble" role="status" hidden></div>
+          </div>
+
+          <form class="guess-entry" data-guess="entry" hidden>
+            <label for="guess-answer">Your guess</label>
+            <div class="guess-inline">
+              <input id="guess-answer" data-guess="answer" type="text" autocomplete="off" maxlength="60" placeholder="What are they drawing?" required>
+              <button class="guess-primary" type="submit">Guess</button>
+            </div>
+          </form>
+        </div>
+        <p class="guess-status" data-guess="status" role="status"></p>
       </section>
 
       <section id="game-puzzles-panel" class="workspace-section" data-panel="game-puzzles" aria-labelledby="game-puzzles-heading" hidden>

@@ -51,6 +51,9 @@ const auth = client?.auth;
 const cloud = client && createCloudArtwork(client);
 const workspace = createWorkspace({
   cloud,
+  guessExpressRequest: client && ((action, args, signal) => client.rpc('safari_guess_express', {
+    p_action: action, p_args: args,
+  }).abortSignal(signal)),
   onLogin: () => showLogin(true),
   onStartPage: restartEntrance,
   onGuestSave: promptGuestSave,
