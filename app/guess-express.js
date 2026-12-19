@@ -1,8 +1,16 @@
+import { isChildTier, isTeenOrAdultTier } from './age-tiers.js';
+
 const colors = {
   ink: '#232039', cherry: '#dd3655', amber: '#ef920c',
   fern: '#278555', ocean: '#216bd1', violet: '#8b42c8', neon: '#d33fff',
 };
-const verifiedTiers = new Set(['adventurer', 'seeker', 'guide']);
+const lobbyDifficultyByAgeTier = new Map([
+  ['kinder', 'easy'],
+  ['explorer', 'medium'],
+  ['adventurer', 'hard'],
+  ['seeker', 'advanced'],
+  ['guide', 'ultimate'],
+]);
 const entryActions = ['open_lobby', 'join_open', 'join_locked', 'join_random'];
 const matchActions = ['rematch', 'find_adventure', 'leave'];
 const guessFeedback = new Map([
@@ -13,6 +21,7 @@ const guessFeedback = new Map([
   ['too_long', 'Keep guesses to 60 characters.'],
   ['wait', 'Give the last guess a moment.'],
   ['miss', 'Try another guess.'],
+  ['private_miss', 'Try another guess. Only game words appear on the shared board.'],
 ]);
 
 export function createGuessExpress({ panel, request, onBack, onLogin }) {
@@ -67,6 +76,11 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     }
   }
 
+  function resetLobbyDifficulty() {
+    const ageTier = artist?.app_metadata?.signup_age_tier;
+    ui.difficulty.value = lobbyDifficultyByAgeTier.get(ageTier) ?? 'easy';
+  }
+
   function setArtist(user) {
     visit(false);
     inFlight?.controller.abort();
@@ -85,7 +99,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.answer.value = '';
     showGuessFeedback();
     ui.code.value = '';
-    ui.difficulty.value = 'easy';
+    resetLobbyDifficulty();
     lobbies = undefined;
     renderLobbies();
     if (user) {
@@ -163,7 +177,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   }
 
   function canPlayOnline() {
-    return Boolean(request && verifiedTiers.has(artist?.app_metadata?.signup_age_tier));
+    const ageTier = artist?.app_metadata?.signup_age_tier;
+    return Boolean(request && !artist?.is_anonymous && (isTeenOrAdultTier(ageTier)
+      || (isChildTier(ageTier) && artist.app_metadata.guess_express_parent_permission === true)));
   }
 
   function renderLobbies() {
@@ -209,7 +225,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     write(ui.access, !request ? 'Online play is unavailable right now.'
       : !artist ? 'Log in to start or join a lobby.'
       : eligible ? 'Reopening your lobby…'
-      : 'Online play requires a Color Safari account with a confirmed age group of 13 or older.');
+      : isChildTier(artist.app_metadata?.signup_age_tier)
+        ? 'Kinder and Explorer online play requires verified permission from a grown-up.'
+        : 'Online play requires a Color Safari account with a confirmed age group.');
     ui.room.hidden = lobby;
     ui.clock.hidden = state?.phase !== 'drawing';
     if (lobby) return;
@@ -259,7 +277,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       write(ui['round-note'], nextDrawer ? 'The clock starts when you’re ready.' : 'Your partner will start the round.');
     } else if (playing) {
       write(ui['round-title'], drawing ? 'Draw: ' + prompt : 'What are they drawing?');
-      write(ui['round-note'], drawing ? 'Keep letters and numbers off the canvas.' : 'Type as many guesses as you need.');
+      write(ui['round-note'], drawing ? 'Keep letters and numbers off the canvas.'
+        : state.vocabulary_only ? 'Only game words appear on the shared board.' : 'Type as many guesses as you need.');
     } else {
       const answer = answered ? 'Correct! ' + prompt + '.' : 'Time’s up! It was ' + prompt + '.';
       if (matchOver) {
@@ -334,7 +353,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
 
   function leaveLocally() {
     remember(undefined);
-    ui.difficulty.value = 'easy';
+    resetLobbyDifficulty();
     showGuessFeedback();
     state = undefined;
     stroke = undefined;

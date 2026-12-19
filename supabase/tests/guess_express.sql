@@ -5,7 +5,6 @@ values
   ('10000000-0000-4000-8000-000000000001','express-host@example.invalid','{"signup_age_tier":"seeker"}'),
   ('10000000-0000-4000-8000-000000000002','express-partner@example.invalid','{"signup_age_tier":"guide"}'),
   ('10000000-0000-4000-8000-000000000003','express-stranger@example.invalid','{"signup_age_tier":"seeker"}'),
-  ('10000000-0000-4000-8000-000000000004','express-teen@example.invalid','{"signup_age_tier":"adventurer"}'),
   ('10000000-0000-4000-8000-000000000005','express-child@example.invalid','{"signup_age_tier":"kinder"}');
 
 insert into safari_private.neon_purchases(owner_id,token_quarters,royal_coins)
@@ -24,7 +23,6 @@ declare
   host constant text := '10000000-0000-4000-8000-000000000001';
   partner constant text := '10000000-0000-4000-8000-000000000002';
   stranger constant text := '10000000-0000-4000-8000-000000000003';
-  teen constant text := '10000000-0000-4000-8000-000000000004';
   child constant text := '10000000-0000-4000-8000-000000000005';
   snapshot jsonb;
   params jsonb;
@@ -41,7 +39,7 @@ begin
   params := jsonb_build_object('code',snapshot->>'code','round',0);
   assert public.safari_guess_express('create')->>'code' = params->>'code';
 
-  perform set_config('request.jwt.claim.sub',teen,true);
+  perform set_config('request.jwt.claim.sub',child,true);
   assert public.safari_guess_express('join',params) ? 'error';
   perform set_config('request.jwt.claim.sub',partner,true);
   assert public.safari_guess_express('join',params)->>'phase' = 'ready';

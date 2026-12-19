@@ -6,8 +6,7 @@ values
   ('24000000-0000-4000-8000-000000000001','match-host@example.invalid','{"signup_age_tier":"seeker"}'),
   ('24000000-0000-4000-8000-000000000002','match-partner@example.invalid','{"signup_age_tier":"guide"}'),
   ('24000000-0000-4000-8000-000000000003','match-locked@example.invalid','{"signup_age_tier":"seeker"}'),
-  ('24000000-0000-4000-8000-000000000004','match-teen@example.invalid','{"signup_age_tier":"adventurer"}'),
-  ('24000000-0000-4000-8000-000000000005','match-new@example.invalid','{"signup_age_tier":"guide"}');
+  ('24000000-0000-4000-8000-000000000004','match-teen@example.invalid','{"signup_age_tier":"adventurer"}');
 
 set local role authenticated;
 do $$
@@ -16,7 +15,6 @@ declare
   partner constant text := '24000000-0000-4000-8000-000000000002';
   locked_host constant text := '24000000-0000-4000-8000-000000000003';
   teen constant text := '24000000-0000-4000-8000-000000000004';
-  other_host constant text := '24000000-0000-4000-8000-000000000005';
   snapshot jsonb;
   room_args jsonb;
   locked_room jsonb;
@@ -28,9 +26,6 @@ begin
   perform set_config('request.jwt.claim.sub',locked_host,true);
   locked_room := jsonb_build_object('code',public.safari_guess_express('open_lobby','{"difficulty":"hard"}')->>'code');
   assert public.safari_guess_express('set_lobby_lock',locked_room || '{"locked":true}')->>'lobby_mode' = 'locked';
-  perform set_config('request.jwt.claim.sub',teen,true);
-  assert public.safari_guess_express('open_lobby')->>'phase' = 'waiting';
-
   perform set_config('request.jwt.claim.sub',partner,true);
   assert public.safari_guess_express('open_lobby')->>'phase' = 'waiting';
   assert (public.safari_guess_express('join_random')->>'no_open_lobby')::boolean;
@@ -77,7 +72,7 @@ begin
   perform set_config('request.jwt.claim.sub',partner,true);
   assert (public.safari_guess_express('find_adventure',room_args)->>'no_open_lobby')::boolean;
 
-  perform set_config('request.jwt.claim.sub',other_host,true);
+  perform set_config('request.jwt.claim.sub',teen,true);
   next_room := jsonb_build_object('code',public.safari_guess_express('open_lobby','{"difficulty":"advanced"}')->>'code');
   perform set_config('request.jwt.claim.sub',partner,true);
   snapshot := public.safari_guess_express('find_adventure',room_args);

@@ -36,8 +36,7 @@ begin
   assert (public.safari_guess_express('lobby_list')->'lobbies'->0->>'yours')::boolean;
 
   perform set_config('request.jwt.claim.sub',teen,true);
-  assert jsonb_array_length(public.safari_guess_express('lobby_list')->'lobbies') = 0;
-  assert public.safari_guess_express('join_open',target) ? 'error';
+  assert public.safari_guess_express('lobby_list')->'lobbies'->0->>'id' = target->>'code';
 
   perform set_config('request.jwt.claim.sub',partner,true);
   lobby := public.safari_guess_express('lobby_list')->'lobbies'->0;
@@ -80,8 +79,6 @@ begin
   perform set_config('request.jwt.claim.sub',host,true);
   code := public.safari_guess_express('set_lobby_lock',target || '{"locked":true}')->>'lobby_pin';
   pin_args := jsonb_build_object('code',code);
-  perform set_config('request.jwt.claim.sub',teen,true);
-  assert public.safari_guess_express('join_locked',pin_args) ? 'error';
   perform set_config('request.jwt.claim.sub',partner,true);
   lobby := public.safari_guess_express('join_locked',pin_args);
   assert lobby->>'phase' = 'ready' and lobby->>'lobby_pin' is null;
