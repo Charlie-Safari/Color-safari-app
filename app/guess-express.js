@@ -57,7 +57,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   let deadline = 0;
   let pigment = 'ink';
   let material = 'pen';
-  let rainbowInk = false;
+  let rainbowInk = true;
+  let blackLight = false;
+  let daylightTools, lightNoteTimer;
   let nextInkAt = 0;
   let syncTimer, clockTimer, bubbleTimer, bubbleSeq;
 
@@ -97,6 +99,43 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.rainbow.setAttribute('aria-pressed', String(rainbowInk && material !== 'eraser'));
   }
 
+  function hideLightNote() {
+    clearTimeout(lightNoteTimer);
+    ui['light-note'].hidden = true;
+  }
+
+  function resetDrawingTools() {
+    hideLightNote();
+    daylightTools = undefined;
+    selectPigment('ink');
+    material = 'pen';
+    rainbowInk = true;
+    showBrushSelection();
+  }
+
+  function syncLighting(enabled) {
+    if (enabled === blackLight) return;
+    blackLight = enabled;
+    ui.board.classList.toggle('is-black-light', enabled);
+    ui.light.setAttribute('aria-checked', String(enabled));
+    const ink = swatches.find(button => button.dataset.ink === 'ink');
+    ink.style.setProperty('--swatch', enabled ? '#fff' : colors.ink);
+    ink.setAttribute('aria-label', enabled ? 'Ink white' : 'Ink black');
+
+    if (enabled && state?.drawing && state.neon) {
+      daylightTools = { pigment, material, rainbowInk };
+      if (material === 'eraser') material = 'pen';
+      selectPigment('neon');
+      rainbowInk = true;
+    } else if (!enabled && daylightTools) {
+      selectPigment(daylightTools.pigment);
+      material = daylightTools.material;
+      rainbowInk = daylightTools.rainbowInk;
+      daylightTools = undefined;
+    }
+    showBrushSelection();
+  }
+
   function resetLobbyDifficulty() {
     const ageTier = artist?.app_metadata?.signup_age_tier;
     ui.difficulty.value = lobbyDifficultyByAgeTier.get(ageTier) ?? 'easy';
@@ -115,10 +154,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     seq = 0;
     clearBubble();
     hideDefinition();
-    selectPigment('ink');
-    material = 'pen';
-    rainbowInk = false;
-    showBrushSelection();
+    resetDrawingTools();
     redraw();
     ui.answer.value = '';
     showGuessFeedback();
@@ -147,6 +183,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       visible = false;
       clearTimeout(syncTimer);
       clearInterval(clockTimer);
+      hideLightNote();
       clearBubble();
       hideDefinition();
     }
@@ -299,6 +336,8 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     ui.entry.hidden = !canGuess;
     renderHints(canGuess);
     ui.brushes.hidden = !state.brush_tools;
+    ui['light-control'].hidden = !state.black_light_tools;
+    if (!canDraw || state.neon) hideLightNote();
     neon.hidden = !state.neon;
     if (!state.neon && pigment === 'neon') selectPigment('ink');
     ui.start.hidden = waiting || playing || matchOver || !nextDrawer;
@@ -370,7 +409,11 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
       if (action === 'state') commands = commands.filter(command => ['leave', 'find_adventure'].includes(command.action));
     }
     state = next;
-    if (state.phase !== 'drawing') {
+    if (newRound) {
+      syncLighting(false);
+      resetDrawingTools();
+    }
+    if (newRound || state.phase !== 'drawing') {
       const pointer = stroke?.pointer;
       stroke = undefined;
       if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
@@ -405,6 +448,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     marks = [];
     seq = 0;
     commands = [];
+    resetDrawingTools();
     clearBubble();
     hideDefinition();
     redraw();
@@ -536,7 +580,9 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
 
     context.save();
     context.lineCap = context.lineJoin = 'round';
-    context.strokeStyle = context.fillStyle = colors[mark.brush] ?? colors.ink;
+    // Black outlines stay readable when the drawer changes the lighting mid-sketch.
+    context.strokeStyle = context.fillStyle = blackLight && mark.brush === 'ink'
+      ? '#fff' : colors[mark.brush] ?? colors.ink;
     context.globalAlpha = style.opacity;
     if (nib === 'eraser') context.globalCompositeOperation = 'destination-out';
     else if (mark.brush === 'neon') {
@@ -549,7 +595,7 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     for (const [x, y] of dots) {
       const tip = { x: x * width, y: y * height, size };
       if (previous || !mark.continued) {
-        if (rainbow) markRainbowNib(context, nib, previous, tip, rainbow);
+        if (rainbow) markRainbowNib(context, nib, previous, tip, rainbow, mark.brush === 'neon');
         else markNib(context, nib, previous, tip);
       }
       previous = tip;
@@ -562,12 +608,16 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     const local = commands
       .filter(command => command.action === 'ink' && !saved.has(command.args.batch))
       .map(command => command.args);
-    if (inFlight?.ink && !saved.has(inFlight.ink.batch)) local.unshift(inFlight.ink);
+    const sending = inFlight?.ink;
+    if (sending && state?.phase === 'drawing' && sending.round === state.round && !saved.has(sending.batch)) {
+      local.unshift(sending);
+    }
     return [...marks, ...local, ...(stroke ? [stroke] : [])];
   }
 
-  function visibleMarks() {
-    const paths = allMarks();
+  function visibleMarks(events = allMarks()) {
+    // Lighting shares the ordered stream, but never counts as a drawing or an undo step.
+    const paths = events.filter(mark => mark.brush !== 'black_light');
     const undone = new Set(paths.filter(mark => mark.brush === 'undo').map(mark => mark.stroke));
     const live = paths.filter(mark => mark.brush !== 'undo' && !undone.has(mark.stroke));
     const lastWipe = live.findLastIndex(mark => mark.brush === 'wipe');
@@ -576,8 +626,10 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
   }
 
   function redraw() {
+    const events = allMarks();
+    syncLighting(events.findLast(mark => mark.brush === 'black_light')?.enabled ?? false);
     context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const mark of visibleMarks()) draw(mark);
+    for (const mark of visibleMarks(events)) draw(mark);
   }
 
   function updateDrawingControls() {
@@ -646,7 +698,27 @@ export function createGuessExpress({ panel, request, onBack, onLogin }) {
     canvas.addEventListener(name, event => { if (stroke?.pointer === event.pointerId) finishStroke(); });
   }
 
-  for (const button of swatches) button.addEventListener('click', () => selectPigment(button.dataset.ink));
+  ui.light.addEventListener('click', () => {
+    if (!canDraw() || !state.black_light_tools) return;
+    if (!state.neon) {
+      clearTimeout(lightNoteTimer);
+      ui['light-note'].hidden = false;
+      lightNoteTimer = setTimeout(hideLightNote, 6000);
+      return;
+    }
+    finishStroke();
+    push('ink', { brush: 'black_light', enabled: !blackLight, stroke: crypto.randomUUID(), batch: crypto.randomUUID() });
+    redraw();
+  });
+  ui.light.addEventListener('blur', hideLightNote);
+  ui.light.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideLightNote();
+  });
+  for (const button of swatches) button.addEventListener('click', () => {
+    selectPigment(button.dataset.ink);
+    rainbowInk = false;
+    showBrushSelection();
+  });
   for (const button of materialButtons) {
     button.addEventListener('click', () => {
       material = button.dataset.guessBrush;

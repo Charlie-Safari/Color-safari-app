@@ -744,7 +744,20 @@
               <button type="button" data-guess-brush="pen" aria-label="Pen" title="Pen" aria-pressed="true"><img src="assets/studio-pen.webp" alt="" draggable="false"></button>
               <button type="button" data-guess-brush="crayon" aria-label="Crayon" title="Crayon" aria-pressed="false"><img src="assets/studio-crayon.webp" alt="" draggable="false"></button>
               <button type="button" data-guess-brush="eraser" aria-label="Eraser" title="Eraser" aria-pressed="false"><img src="assets/studio-eraser.webp" alt="" draggable="false"></button>
-              <button type="button" data-guess="rainbow" aria-label="Rainbow Ink" aria-pressed="false" title="Rainbow Ink"><span class="guess-rainbow-icon" aria-hidden="true"></span></button>
+              <button type="button" data-guess="rainbow" aria-label="Rainbow Ink" aria-pressed="true" title="Rainbow Ink"><span class="guess-rainbow-icon" aria-hidden="true"></span></button>
+            </div>
+            <div class="guess-light" data-guess="light-control" hidden>
+              <button type="button" class="guess-light-switch" data-guess="light" role="switch" aria-checked="false">
+                <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  <path d="M10 2a10 10 0 1 0 12 12A9 9 0 0 1 10 2Z"/>
+                  <path d="m17 1 1.2 4.8L23 7l-4.8 1.2L17 13l-1.2-4.8L11 7l4.8-1.2Z"/>
+                </svg>
+                Black Light
+                <span class="guess-lock-track" aria-hidden="true"></span>
+              </button>
+              <div class="guess-light-note" data-guess="light-note" role="status" hidden>
+                You need to own Neon to use Black Light. Find it in <strong>Profile → Exchange → Brush packs.</strong>
+              </div>
             </div>
             <div class="guess-drawing-controls">
               <div class="guess-swatches" aria-label="Ink color" role="group">

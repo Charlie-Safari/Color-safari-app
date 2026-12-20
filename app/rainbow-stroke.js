@@ -24,13 +24,14 @@ function rainbowColor(step) {
   return 'rgb(' + start.map((value, channel) => Math.round(value + (end[channel] - value) * amount)).join(',') + ')';
 }
 
-export function markRainbowNib(context, material, from, to, rainbow) {
+export function markRainbowNib(context, material, from, to, rainbow, glow = false) {
   const x = to.x - (from?.x ?? to.x);
   const y = to.y - (from?.y ?? to.y);
   const length = Math.hypot(x, y);
   const start = rainbow.distance;
   rainbow.distance += length;
 
+  if (glow) context.shadowColor = rainbowColor((start + length / 2) / rainbow.spacing);
   let pigment = rainbowColor(start / rainbow.spacing);
   if (length > .001) {
     // Extend the same fade across the nib's caps so dense pointer samples
