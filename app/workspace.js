@@ -215,6 +215,15 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
       }
     },
     onHome: () => showPanel('home', true),
+    onMediumPacks() {
+      const source = panels.find(panel => !panel.hidden)?.dataset.panel ?? 'draw';
+      const opener = pageOpener;
+      exchange.openMediumPacks(() => {
+        showPanel(source, false);
+        pageOpener = opener;
+        bookPreview.resume();
+      });
+    },
     onTraceFinish: () => showPanel(document.getElementById('photo-panel').classList.contains('quick-upload') ? 'draw' : 'photo', true),
     onFinish(bookId) {
       const opener = pageOpener;

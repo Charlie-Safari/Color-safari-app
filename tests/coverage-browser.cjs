@@ -471,6 +471,25 @@ window.preview = createBookPreview({
       window.preview.close();
       window.preview.openOwnedPage({bookId:'blank-canvas', index:0});
     });
+    for (const tool of ['[data-studio-brush=watercolor]', '[data-mini-brush=watercolor]',
+      '[data-studio-mode=draw]', '[data-mini-mode=draw]',
+      '#studio-brush-section [data-rainbow-ink]', '#studio-mini-menu [data-rainbow-ink]']) {
+      assert.equal(await page.locator(tool).getAttribute('aria-pressed'), 'true');
+    }
+    const medium = page.locator('.studio-header .studio-medium select');
+    const miniMedium = page.locator('#studio-mini-menu .studio-medium select');
+    const readPaper = () => page.locator('#studio-canvas').evaluate(canvas =>
+      [...canvas.getContext('2d').getImageData(20, 20, 1, 1).data]);
+    await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
+    assert.equal(await medium.inputValue(), 'cream');
+    assert.deepEqual(await readPaper(), [255, 244, 223, 255]);
+    assert.deepEqual(await medium.locator('optgroup[disabled]').evaluate(group =>
+      [group.label, group.children.length]), ['Coming soon', 8]);
+    await medium.selectOption('cotton-canvas');
+    assert.notDeepEqual(await readPaper(), [255, 244, 223, 255]);
+    await medium.selectOption('jet-black');
+    assert.deepEqual(await readPaper(), [8, 8, 8, 255]);
+    assert.equal(await miniMedium.inputValue(), 'jet-black');
     assert.equal(await meter.isVisible(), false);
     const neonButton = page.locator('[data-studio-mode=neon]');
     const miniNeon = page.locator('[data-mini-mode=neon]');
@@ -514,7 +533,11 @@ window.preview = createBookPreview({
     assert.equal(await meter.isVisible(), false);
     await page.waitForFunction(()=>window.saved.length>0);
     assert.equal(await page.evaluate(()=>window.saved[0].coverage == null),true);
+    assert.equal(await page.evaluate(()=>window.saved[0].drawing.medium), 'jet-black');
     await page.evaluate(()=>{ window.preview.close(); window.preview.openDraft(window.saved[0]); });
+    await medium.waitFor();
+    await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
+    assert.equal(await medium.inputValue(), 'jet-black');
     assert.equal(await meter.isVisible(), false);
     await page.locator('#studio-share').click();
     await send.waitFor();

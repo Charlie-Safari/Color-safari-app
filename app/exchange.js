@@ -102,6 +102,8 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
   let revision = 0;
   let plan;
   let origin;
+  let returnToCanvas;
+  const back = get('exchange-back');
   let pendingSpin;
   let expirationTimer;
   let destination;
@@ -209,16 +211,34 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
       navigate('exchange', true);
     });
   }
-  get('exchange-back').addEventListener('click', () => {
+  function leaveMediumPacks() {
+    returnToCanvas = undefined;
+    panel.classList.remove('medium-preview-only');
+    back.textContent = '← Profile';
+  }
+
+  back.addEventListener('click', () => {
+    if (returnToCanvas) {
+      returnToCanvas();
+      return;
+    }
     navigate('profile', false);
     origin?.focus();
   });
 
   return {
     star, neon, refresh,
+    openMediumPacks(resume) {
+      returnToCanvas = resume;
+      back.textContent = '← Back to Canvas';
+      panel.classList.toggle('medium-preview-only', !getOwner());
+      navigate('exchange', true);
+      get('supply-paper-heading').focus();
+    },
     visit(next) {
       if (next !== destination) unlocks.close();
       if (destination === 'exchange' && next !== 'exchange') {
+        leaveMediumPacks();
         wheel.leave();
         supplies.close();
         if (dialog.open) dialog.close();
@@ -229,6 +249,7 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
       if (['exchange', 'profile', 'home', 'artist', 'draw', 'explore'].includes(destination)) void refresh();
     },
     reset() {
+      leaveMediumPacks();
       revision++;
       clearTimeout(expirationTimer);
       pendingSpin = destination = origin = undefined;

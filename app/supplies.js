@@ -20,7 +20,7 @@ const brushes = [
   { id: 'wax', name: 'Dripping Wax', description: 'Draw with melted wax and let colorful drops trail down the page.' },
 ];
 
-const surfaces = [
+export const upcomingSurfaces = [
   { id: 'canvas', name: 'Woven Canvas', description: 'Lay down broad strokes on stretched canvas and let the woven threads peek through.' },
   { id: 'watercolor', name: 'Watercolor Paper', description: 'A textured sheet for watery washes, soft edges and pools of color.' },
   { id: 'cotton', name: 'Soft Cotton Paper', description: 'A classic, soft cotton sheet with a fine grain for gentle pencil shading.' },
@@ -83,9 +83,9 @@ export function createSupplies({ openNeon }) {
       <div class="supply-grid">${brushes.map(previewCard).join('')}</div>
     </section>
     <section aria-labelledby="supply-paper-heading">
-      <h2 id="supply-paper-heading">Medium packs</h2>
+      <h2 id="supply-paper-heading" tabindex="-1">Medium packs</h2>
       <p class="exchange-note">Preview new papers, surfaces and the tools that go with them.</p>
-      <div class="supply-grid">${surfaces.map(previewCard).join('')}</div>
+      <div class="supply-grid">${upcomingSurfaces.map(previewCard).join('')}</div>
     </section>
     <dialog id="supply-detail" aria-labelledby="supply-title" aria-describedby="supply-description supply-availability">
       <div id="supply-art"></div>
@@ -98,7 +98,7 @@ export function createSupplies({ openNeon }) {
   const dialog = host.querySelector('#supply-detail');
   const filters = host.querySelectorAll('[data-shelf]');
   const choices = host.querySelectorAll('#supply-choices [data-supply-preview]');
-  const previews = new Map([...palettes, ...brushes, ...surfaces].map(item => [item.id, item]));
+  const previews = new Map([...palettes, ...brushes, ...upcomingSurfaces].map(item => [item.id, item]));
   for (const filter of filters) {
     filter.addEventListener('click', () => {
       const shelf = filter.dataset.shelf;

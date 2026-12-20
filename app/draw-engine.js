@@ -3,6 +3,12 @@ import { materials, materialMask, markNib, tileSize } from './materials.js';
 import { foilTint, isFoil } from './foil.js';
 import { createRainbowStroke, markRainbowNib } from './rainbow-stroke.js';
 
+export const canvasMedia = {
+  cream: { name: 'Cream', color: '#fff4df' },
+  'jet-black': { name: 'Jet Black', color: '#080808' },
+  'cotton-canvas': { name: 'Cotton Canvas', color: '#e9dfce' },
+};
+
 const eraser = { width: 36, opacity: 1, erase: true };
 const softEraser = { ...eraser, opacity: .45 };
 const neon = { width: 15, opacity: 1 };
@@ -344,6 +350,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   let previewInk;
   let texturedInk;
   let innerMask;
+  let cottonCanvas;
   const pages = new Map();
   const patterns = new Map();
   let page;
@@ -370,7 +377,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (stroke) applyStroke(output);
     }
     output.globalCompositeOperation = 'destination-over';
-    output.fillStyle = target.blackLight && !target.colorLines ? '#000' : '#fff';
+    const surface = canvasMedia[target.medium ?? 'cream'];
+    if (target.medium === 'cotton-canvas' && target.cottonTexture) {
+      output.drawImage(target.cottonTexture, 0, 0, target.width, target.height);
+    }
+    output.fillStyle = target.freehand ? surface.color : target.blackLight && !target.colorLines ? '#000' : '#fff';
     output.fillRect(0, 0, target.width, target.height);
     if (target.colorLines) {
       // Mask the entire live composition, including eraser previews and glow.
@@ -578,7 +589,10 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     // even if its second half is blank. A spaces-first pair is wide.
     const { width, height, colorLines, alternate } = target;
     if (!colorLines && (!alternate || alternate.coverage?.started === false)) {
-      return { ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL() };
+      return {
+        ink: target.ink.canvas.toDataURL(), fills: target.fills.canvas.toDataURL(),
+        ...(target.medium && { medium: target.medium }),
+      };
     }
     const dx = colorLines ? 0 : width, dy = colorLines ? height : 0;
     const sheet = createLayer(width + dx, height + dy);
@@ -642,12 +656,14 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       let draft = pages.get(url);
       if (!draft) {
         try {
-          const [image, boundary] = await Promise.all([
-            loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null,
+          if (freehand) cottonCanvas ??= loadImage('assets/backgrounds/canvas.webp').catch(() => null);
+          const [image, boundary, cottonTexture] = await Promise.all([
+            loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null, freehand ? cottonCanvas : null,
           ]);
           if (revision !== loadRevision) return false;
           draft = createPage(image, boundary, freehand, trackCoverage, blackLight);
           draft.url = url;
+          draft.cottonTexture = cottonTexture;
           pages.set(url, draft);
         } catch (error) {
           if (revision !== loadRevision) return false;
@@ -659,6 +675,15 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       canvas.height = scratch.canvas.height = draft.height;
       render();
       onChange();
+      return true;
+    },
+
+    get medium() { return page?.medium ?? 'cream'; },
+
+    setMedium(medium) {
+      if (!page?.freehand || stroke || !Object.hasOwn(canvasMedia, medium) || medium === this.medium) return false;
+      page.medium = medium === 'cream' ? undefined : medium;
+      render();
       return true;
     },
 
@@ -784,7 +809,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (!target.savedLayers) return hasPigment(target.ink) || hasPigment(target.fills) ||
         Boolean(target.alternate && (hasPigment(target.alternate.ink) || hasPigment(target.alternate.fills)));
       const layers = snapshot ?? drawingLayers(target);
-      return layers.ink !== target.savedLayers.ink || layers.fills !== target.savedLayers.fills;
+      return layers.ink !== target.savedLayers.ink || layers.fills !== target.savedLayers.fills ||
+        layers.medium !== target.savedLayers.medium;
     },
 
     markDrawingSaved(url, layers) {
@@ -842,6 +868,11 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
             paintRegion(legacyPage, label, fill, false);
           }
         }
+      }
+      if (target.freehand && snapshot.medium !== 'cream' && Object.hasOwn(canvasMedia, snapshot.medium)) {
+        target.medium = snapshot.medium;
+      } else {
+        target.medium = undefined;
       }
       // Normalize restored layers in this browser, including legacy region-based fills.
       measureLayers(page);

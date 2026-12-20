@@ -3,13 +3,14 @@ import { coloringPageNumber } from './book-numbering.js';
 import { createArtDetails } from './art-details.js';
 import { connectArtworkExports, printLocalTrace, downloadLocalTrace } from './artwork-export.js';
 import { createPageZoom, pagePosition } from './page-zoom.js';
-import { createDrawEngine } from './draw-engine.js';
+import { canvasMedia, createDrawEngine } from './draw-engine.js';
+import { upcomingSurfaces } from './supplies.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
 import { collections, defaultBookId, artworkLabel, isOfficialPage, officialBookPage, officialPageSource, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOfficialImage, getOwner, authorUrl, neon, foilPreview = false, onGuestSave, onArtworkSaved, onBookOpened, onHome, onFinish, onTraceFinish = onHome }) {
+export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOfficialImage, getOwner, authorUrl, neon, foilPreview = false, onGuestSave, onArtworkSaved, onBookOpened, onHome, onMediumPacks, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
   const traceKey = '__private_trace__';
   const studio = get('draw-studio');
@@ -19,6 +20,22 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
   const canvas = get('studio-canvas');
   const locked = get('studio-locked');
   const tools = get('studio-tools');
+  const mediumControl = studio.querySelector('.studio-medium');
+  const mediumSelect = mediumControl.querySelector('select');
+  const freeMedia = document.createElement('optgroup');
+  freeMedia.label = 'Free';
+  for (const [id, { name }] of Object.entries(canvasMedia)) {
+    freeMedia.append(new Option(name, id));
+  }
+  const comingMedia = document.createElement('optgroup');
+  comingMedia.label = 'Coming soon';
+  comingMedia.disabled = true;
+  for (const { id, name } of upcomingSurfaces) comingMedia.append(new Option(name, id));
+  mediumSelect.append(freeMedia, comingMedia);
+  const miniMedium = mediumControl.cloneNode(true);
+  get('studio-mini-menu').prepend(miniMedium);
+  const mediumControls = [mediumControl, miniMedium];
+  const mediumSelects = mediumControls.map(control => control.querySelector('select'));
   const rainbowButtons = studio.querySelectorAll('[data-rainbow-ink]');
   const foilPack = studio.querySelector('[data-foil-pack]');
   const foilButtons = foilPack.querySelectorAll('button[data-foil-finish]');
@@ -213,6 +230,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     for (const button of rainbowButtons) button.disabled = writing || !ready || activePointer !== undefined;
     for (const button of foilButtons) button.disabled = writing || !ready || activePointer !== undefined;
     enterFullScreen.disabled = refresh.disabled = share.disabled = writing || !ready || activePointer !== undefined;
+    for (const select of mediumSelects) select.disabled = share.disabled;
     inverted.disabled = share.disabled;
     if (inverted.getAttribute('aria-checked') !== String(engine.inverted)) {
       inverted.setAttribute('aria-checked', String(engine.inverted));
@@ -326,6 +344,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const seal = get('studio-official-seal');
     seal.hidden = !source;
     seal.title = source?.key ?? '';
+    for (const control of mediumControls) control.hidden = book.kind !== 'canvas';
     studio.querySelector('.studio-pages').hidden = book.kind === 'canvas' || Boolean(book.rental) || paid;
     inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';
@@ -368,6 +387,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         session.details.set(target, metadata);
         session.savedDetails.set(target, metadata);
       }
+      for (const select of mediumSelects) select.value = engine.medium;
       studio.style.setProperty('--studio-page-ratio', String(canvas.width / canvas.height));
       ready = true;
       canvas.hidden = false;
@@ -480,7 +500,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     if (blank) {
       session.previousTools = { mode: current.mode, brush: current.brush };
       fullScreen.setMode('draw');
-      if (current.brush === 'eraser') fullScreen.setBrush('pencil');
+      fullScreen.setBrush('watercolor');
+      setRainbowInk(true);
     }
     if (!studio.open) studio.showModal();
     void showPage(target, draft);
@@ -769,7 +790,10 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         if (kind === 'draft') {
           if (!active.draftIds.has(page)) active.draftIds.set(page, { id: crypto.randomUUID() });
           Object.assign(item, active.draftIds.get(page));
-          item.drawing = { ink: drawing.ink, fills: drawing.fills };
+          item.drawing = {
+            ink: drawing.ink, fills: drawing.fills,
+            ...(drawing.medium && { medium: drawing.medium }),
+          };
         } else {
           item.id = composer.postId;
           if (active.privateUpload) item.sourceDraftId = active.draftIds.get(page)?.id;
@@ -834,6 +858,24 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   for (const choice of document.querySelectorAll('[data-draw-page]')) {
     choice.addEventListener('click', () => openPage(Number(choice.dataset.drawPage), undefined, choice.dataset.bookId));
+  }
+  for (const select of mediumSelects) {
+    select.addEventListener('change', () => {
+      if (ready && !writing && engine.setMedium(select.value) &&
+          (autosaving || engine.hasUnsavedDrawing(collections[session.bookId].pages[index].image))) markChanged();
+      for (const other of mediumSelects) other.value = engine.medium;
+    });
+  }
+  for (const control of mediumControls) {
+    control.querySelector('a').addEventListener('click', event => {
+      event.preventDefault();
+      if (writing || !onMediumPacks) return;
+      finishStroke();
+      autosave();
+      fullScreen.leave(false);
+      studio.close();
+      onMediumPacks();
+    });
   }
   closeStudio.addEventListener('click', () => requestExit());
   studio.addEventListener('cancel', event => {

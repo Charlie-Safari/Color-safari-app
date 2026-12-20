@@ -30,6 +30,12 @@
 }
 button.royal-pocket:hover { background: #e6d4ff; }
 .royal-pocket img { margin-left: -3px; }
+.exchange-shop.medium-preview-only > :not(.exchange-top, #exchange-heading, #exchange-supplies),
+.medium-preview-only .exchange-top :is(.exchange-pockets, .exchange-shortcuts > :not(#exchange-back)),
+.medium-preview-only #exchange-supplies > section:not(:has(#supply-paper-heading)) {
+  display: none;
+}
+#supply-paper-heading { scroll-margin-top: 20px; }
 #exchange-intro { font-size: .93rem; text-wrap: balance; }
 #token-balance:hover { background: #ffe697; }
 .token-price { padding: 2px 7px; font-size: .84rem; vertical-align: middle; }
