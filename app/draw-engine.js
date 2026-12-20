@@ -4,6 +4,7 @@ import { foilTint, isFoil } from './foil.js';
 import { createRainbowStroke, markRainbowNib } from './rainbow-stroke.js';
 
 export const canvasMedia = {
+  original: { name: 'Original Paper', color: '#fff' },
   cream: { name: 'Cream', color: '#fff4df' },
   'jet-black': { name: 'Jet Black', color: '#080808' },
   'cotton-canvas': { name: 'Cotton Canvas', color: '#e9dfce' },
@@ -21,6 +22,20 @@ function createLayer(width, height) {
   canvas.width = width;
   canvas.height = height;
   return { canvas, context: canvas.getContext('2d') };
+}
+
+function defaultMedium(target) {
+  return target?.freehand ? 'cream' : 'original';
+}
+
+function lightLineArt(target) {
+  const { canvas, context } = createLayer(target.width, target.height);
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, target.width, target.height);
+  context.drawImage(target.image, 0, 0);
+  context.globalCompositeOperation = 'difference';
+  context.fillRect(0, 0, target.width, target.height);
+  return canvas;
 }
 
 function loadImage(url) {
@@ -377,11 +392,12 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       if (stroke) applyStroke(output);
     }
     output.globalCompositeOperation = 'destination-over';
-    const surface = canvasMedia[target.medium ?? 'cream'];
+    const medium = target.medium ?? defaultMedium(target);
+    const surface = canvasMedia[medium];
     if (target.medium === 'cotton-canvas' && target.cottonTexture) {
       output.drawImage(target.cottonTexture, 0, 0, target.width, target.height);
     }
-    output.fillStyle = target.freehand ? surface.color : target.blackLight && !target.colorLines ? '#000' : '#fff';
+    output.fillStyle = target.blackLight && !target.colorLines ? '#000' : surface.color;
     output.fillRect(0, 0, target.width, target.height);
     if (target.colorLines) {
       // Mask the entire live composition, including eraser previews and glow.
@@ -391,8 +407,10 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       output.fillStyle = '#000';
       output.fillRect(0, 0, target.width, target.height);
     } else if (!target.freehand) {
-      output.globalCompositeOperation = target.blackLight ? 'screen' : 'multiply';
-      output.drawImage(target.image, 0, 0);
+      const darkPaper = medium === 'jet-black';
+      if (darkPaper) target.lightLineArt ??= lightLineArt(target);
+      output.globalCompositeOperation = target.blackLight || darkPaper ? 'screen' : 'multiply';
+      output.drawImage(darkPaper ? target.lightLineArt : target.image, 0, 0);
     }
     output.globalCompositeOperation = 'source-over';
   }
@@ -648,7 +666,8 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
   }
 
   return {
-    async loadPage(url, boundaryUrl, freehand = false, trackCoverage = false, blackLight = false) {
+    async loadPage(url, boundaryUrl, freehand = false, trackCoverage = false, blackLight = false,
+      { allowMedia = freehand } = {}) {
       const revision = ++loadRevision;
       endStroke();
       page = undefined;
@@ -656,13 +675,14 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       let draft = pages.get(url);
       if (!draft) {
         try {
-          if (freehand) cottonCanvas ??= loadImage('assets/backgrounds/canvas.webp').catch(() => null);
+          if (allowMedia) cottonCanvas ??= loadImage('assets/backgrounds/canvas.webp').catch(() => null);
           const [image, boundary, cottonTexture] = await Promise.all([
-            loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null, freehand ? cottonCanvas : null,
+            loadImage(url), boundaryUrl ? loadImage(boundaryUrl) : null, allowMedia ? cottonCanvas : null,
           ]);
           if (revision !== loadRevision) return false;
           draft = createPage(image, boundary, freehand, trackCoverage, blackLight);
           draft.url = url;
+          draft.allowMedia = allowMedia && !blackLight;
           draft.cottonTexture = cottonTexture;
           pages.set(url, draft);
         } catch (error) {
@@ -678,11 +698,12 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
       return true;
     },
 
-    get medium() { return page?.medium ?? 'cream'; },
+    get medium() { return page?.medium ?? defaultMedium(page); },
 
     setMedium(medium) {
-      if (!page?.freehand || stroke || !Object.hasOwn(canvasMedia, medium) || medium === this.medium) return false;
-      page.medium = medium === 'cream' ? undefined : medium;
+      if (!page?.allowMedia || stroke || !Object.hasOwn(canvasMedia, medium) || medium === this.medium ||
+          (page.freehand && medium === 'original')) return false;
+      page.medium = medium === defaultMedium(page) ? undefined : medium;
       render();
       return true;
     },
@@ -869,11 +890,9 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
           }
         }
       }
-      if (target.freehand && snapshot.medium !== 'cream' && Object.hasOwn(canvasMedia, snapshot.medium)) {
-        target.medium = snapshot.medium;
-      } else {
-        target.medium = undefined;
-      }
+      const medium = snapshot.medium;
+      target.medium = target.allowMedia && medium !== 'original' && medium !== defaultMedium(target) &&
+        Object.hasOwn(canvasMedia, medium) ? medium : undefined;
       // Normalize restored layers in this browser, including legacy region-based fills.
       measureLayers(page);
       page.savedLayers = drawingLayers(page);

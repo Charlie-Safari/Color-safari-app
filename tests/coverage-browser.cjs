@@ -192,17 +192,34 @@ window.preview = createBookPreview({
       ctx.fillStyle = '#000';
       ctx.fillRect(48,0,4,100);
       const book = template.toDataURL();
-      await engine.loadPage(book, null, false, true);
+      await engine.loadPage(book, null, false, true, false, { allowMedia: true });
       check(0);
+      const paperPixel = async (snapshot, x) => {
+        const image = new Image();
+        image.src = snapshot.art;
+        await image.decode();
+        const disk = document.createElement('canvas').getContext('2d');
+        disk.drawImage(image, 0, 0);
+        return disk.getImageData(x, 20, 1, 1).data[0];
+      };
+      engine.setMedium('jet-black');
+      const dark = engine.snapshot();
+      if (await paperPixel(dark, 20) > 20 || await paperPixel(dark, 49) < 235) {
+        throw Error('Black paper must retain light outlines.');
+      }
       engine.fill(point, '#ffffff', 'crayon');
       check(50);
       engine.fill({x:80,y:10}, '#ffffff', 'watercolor');
       check(100);
       const saved = engine.snapshot();
+      engine.setMedium('cotton-canvas');
+      check(100);
+      if (engine.snapshot().fills !== saved.fills) throw Error('Paper changes must preserve the paint.');
       engine.clear();
       check(0);
       await engine.restore(saved);
       check(100);
+      if (engine.medium !== 'jet-black') throw Error('Book draft did not restore its medium.');
       engine.startStroke(point, '#ffffff', 'eraser', 'draw');
       engine.moveStroke({x:60,y:20});
       engine.endStroke();
@@ -363,12 +380,25 @@ window.preview = createBookPreview({
     assert.equal(await inverted.count(),0);
     const meter = page.locator('.studio-header .page-coverage');
     await page.locator('#studio-canvas').waitFor();
+    const bookMedium = page.locator('.studio-header .studio-medium select');
+    assert.equal(await bookMedium.inputValue(), 'original');
+    await bookMedium.selectOption('jet-black');
+    assert.equal(await page.locator('#studio-mini-menu .studio-medium select').inputValue(), 'jet-black');
+    await page.locator('#studio-next').click();
+    await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
+    assert.equal(await bookMedium.inputValue(), 'original');
+    await page.locator('#studio-previous').click();
+    await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
+    assert.equal(await bookMedium.inputValue(), 'jet-black');
+    await bookMedium.selectOption('original');
     assert.equal(await meter.isVisible(), false);
     for (const [width,height] of [[300,600],[320,685],[375,812],[390,844],[844,390],[820,1180],[1280,900]]) {
       await page.setViewportSize({width,height});
       const fits = await page.evaluate(() => {
         const boxes = [...document.querySelectorAll('.studio-header > *:not([hidden])')].map(el=>el.getBoundingClientRect());
-        return boxes[0].right <= boxes[1].left && boxes[1].right <= boxes[2].left && boxes[2].right <= innerWidth;
+        return boxes.every((box, index) => box.left >= 0 && box.right <= innerWidth &&
+          boxes.slice(index + 1).every(other => box.right <= other.left || other.right <= box.left ||
+            box.bottom <= other.top || other.bottom <= box.top));
       });
       assert.ok(fits, 'Header overlaps at ' + width);
       const withinScreen = await page.evaluate(() => {

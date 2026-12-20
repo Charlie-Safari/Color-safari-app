@@ -75,7 +75,15 @@
   flex: 0 0 100%; color: #f8faf9;
 }
 .studio-mini-menu .studio-medium a { color: #a8e5d2; }
-@media (max-width: 660px) {
+@media (min-width: 821px) {
+  .studio-header:has(.studio-pages:not([hidden])):has(.studio-medium:not([hidden])) {
+    grid-template-columns: minmax(0,1fr) auto auto minmax(0,1fr);
+  }
+  .studio-header:has(.studio-pages:not([hidden])):has(.studio-medium:not([hidden])) .studio-header-actions {
+    grid-column: 4;
+  }
+}
+@media (max-width: 820px) {
   .studio-header:has(.studio-medium:not([hidden])) { row-gap: 4px; }
   .studio-header .studio-medium { grid-row: 2; grid-column: 1 / -1; padding-bottom: 3px; }
 }

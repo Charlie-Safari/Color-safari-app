@@ -215,14 +215,14 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
       }
     },
     onHome: () => showPanel('home', true),
-    onMediumPacks() {
+    onMediumPacks(bookId) {
       const source = panels.find(panel => !panel.hidden)?.dataset.panel ?? 'draw';
       const opener = pageOpener;
       exchange.openMediumPacks(() => {
         showPanel(source, false);
         pageOpener = opener;
         bookPreview.resume();
-      });
+      }, bookId === 'blank-canvas' ? 'Back to Canvas' : 'Back to Coloring');
     },
     onTraceFinish: () => showPanel(document.getElementById('photo-panel').classList.contains('quick-upload') ? 'draw' : 'photo', true),
     onFinish(bookId) {

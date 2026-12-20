@@ -228,9 +228,9 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
 
   return {
     star, neon, refresh,
-    openMediumPacks(resume) {
+    openMediumPacks(resume, backLabel = 'Back to Canvas') {
       returnToCanvas = resume;
-      back.textContent = '← Back to Canvas';
+      back.textContent = '← ' + backLabel;
       panel.classList.toggle('medium-preview-only', !getOwner());
       navigate('exchange', true);
       get('supply-paper-heading').focus();

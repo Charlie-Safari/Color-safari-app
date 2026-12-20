@@ -344,7 +344,14 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const seal = get('studio-official-seal');
     seal.hidden = !source;
     seal.title = source?.key ?? '';
-    for (const control of mediumControls) control.hidden = book.kind !== 'canvas';
+    const blankCanvas = book.kind === 'canvas';
+    const allowMedia = Boolean(page && !page.blackLight && (blankCanvas || book.kind === 'book'));
+    for (const control of mediumControls) control.hidden = !allowMedia;
+    for (const select of mediumSelects) {
+      const original = select.querySelector('option[value="original"]');
+      original.hidden = original.disabled = blankCanvas;
+      select.value = blankCanvas ? 'cream' : 'original';
+    }
     studio.querySelector('.studio-pages').hidden = book.kind === 'canvas' || Boolean(book.rental) || paid;
     inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';
@@ -377,7 +384,8 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
         if (request !== pageRequest || !owner || owner !== getOwner()) return;
         page.image = image;
       }
-      const loaded = await engine.loadPage(page.image, page.fillBoundary, book.kind === 'canvas', isOfficialPage(session.bookId, target), page.blackLight);
+      const loaded = await engine.loadPage(page.image, page.fillBoundary, blankCanvas,
+        isOfficialPage(session.bookId, target), page.blackLight, { allowMedia });
       if (request !== pageRequest || !loaded) return;
       if (draft) {
         const restored = await engine.restore(draft.drawing);
@@ -874,7 +882,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       autosave();
       fullScreen.leave(false);
       studio.close();
-      onMediumPacks();
+      onMediumPacks(session.bookId);
     });
   }
   closeStudio.addEventListener('click', () => requestExit());
