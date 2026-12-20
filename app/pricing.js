@@ -12,12 +12,6 @@ export const offers = {
   'cs-plus': { title: 'CS+', cents: 999, tokens: 150, royalCoins: 1, royalMonthCost: 10, recurring: true,
     dailyPhotos: 2, dailyText: 2, dailyTotal: 4, monthlyCardPdfs: 1, extendedPalettes: true, goldStar: true, betterWheelOdds: true },
 };
-// Display only. The database chooses the result and enforces monthly limits.
-export const wheelOdds = {
-  standard: [35, 30, 20, 10, 5],
-  plus: [5, 10, 20, 30, 35],
-};
-
 export const rates = {
   neonTokens: 15, neonRoyals: 1, signup: 10, extraCreation: 4, greetingCard: 10, bookPage: 1, bookDiscount: 25,
 };

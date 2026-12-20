@@ -63,6 +63,7 @@ async function check(browser, prize, width, cap = 5, reduced = false) {
   await page.click('[data-destination="profile"]');
   await page.click('#exchange-open');
   await page.waitForFunction(() => !document.querySelector('#weekly-spin').disabled);
+  assert.equal(await page.locator('#weekly-wheel details, .wheel-odds').count(), 0);
   const spin = page.locator('#weekly-spin');
   await spin.scrollIntoViewIfNeeded();
   await page.evaluate(() => {

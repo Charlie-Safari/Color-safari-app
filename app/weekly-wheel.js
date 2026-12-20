@@ -1,5 +1,3 @@
-// The wheel displays a server-awarded prize. The odds table describes the
-// probabilities for each plan, independently of the size of each panel.
 const colors = ['#ff8072', '#ffd055', '#74e1aa', '#76cafa', '#d59bff'];
 const fiveWidth = 18;
 const rampTime = 450;
@@ -96,16 +94,6 @@ export function createWeeklyWheel({ spin, refresh }) {
         <span aria-hidden="true">🎡</span> Spin
       </button>
       <p id="weekly-spin-status" role="status" tabindex="-1"></p>
-      <details class="weekly-prize-rules" hidden>
-        <summary>Prize Rules</summary>
-        <p>One free spin per week. The wheel awards regular tokens and can also award Royal Coins. Royal Coin winnings are capped at 8 per four-week cycle. A skipped week’s reward expires with that spin.</p>
-        <ul>
-          <li>10% of cycles shuffle 5, 1, 1 and 1 Royal Coins.</li>
-          <li>20% shuffle 4, 2, 1 and 1 Royal Coins.</li>
-          <li>70% shuffle 2, 1, 1 and 0 Royal Coins.</li>
-        </ul>
-        <p>The cycle odds are the same for every membership. Royal Coins carry over in your wallet.</p>
-      </details>
     </div>
     <dialog id="weekly-spin-result" aria-labelledby="weekly-spin-prize" aria-describedby="weekly-spin-credit">
       <div class="weekly-confetti" aria-hidden="true"></div>
@@ -124,7 +112,6 @@ export function createWeeklyWheel({ spin, refresh }) {
   const status = get('weekly-spin-status');
   const offer = get('weekly-spin-offer');
   const dialog = get('weekly-spin-result');
-  const rules = host.querySelector('.weekly-prize-rules');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current, frame, timer;
   let turn = 0;
@@ -146,13 +133,10 @@ export function createWeeklyWheel({ spin, refresh }) {
     clearTimeout(timer);
     rotate(angle(account?.spin_reward));
     const reward = account?.spin_reward;
-    const max = account?.spin_limit ?? 5;
-    const range = max === 1 ? '1 token' : '1–' + max + ' tokens';
     const bonus = account?.royal_spin_reward;
-    rules.hidden = !account?.royal_cycle_end;
     button.disabled = !account || Boolean(reward);
     offer.textContent = reward ? 'You won ' + tokens(reward) + (bonus ? ' and ' + royals(bonus) : '') + ' this week!'
-      : 'Win ' + range + (rules.hidden ? ' this week.' : ' and a chance at Royal Coins.');
+      : 'Spin for a prize.';
     status.textContent = !account ? 'Check your balance to spin.' : reward
       ? 'Next spin on ' + resetDate.format(new Date(account.next_spin_at)) + '.'
       : 'One free spin per week.';

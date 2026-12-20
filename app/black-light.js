@@ -1,4 +1,6 @@
 import { blackLightPages, hasBlackLightAccess, ownedForLife } from './black-light-pages.mjs';
+import { officialPageSource } from './coloring-pages.js';
+import { clearMistSpot, mistPreview } from './safari-mist.js';
 
 const get = id => document.getElementById(id);
 
@@ -10,8 +12,12 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   const message = get('black-light-result');
   const shelf = get('black-light-shelf');
   const catalog = get('black-light-pages');
+  const preview = get('black-light-preview');
+  const thumbnails = new Map();
   const notice = get('black-light-notice');
   const library = get('showcase-pages-list');
+  let galleryOpener;
+  let accessOwner;
   let revision = 0, access = {}, selected, available = false, eligible = false;
 
   function button(label, action) {
@@ -44,12 +50,32 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
     } finally { control.disabled = false; }
   }
 
+  function pagePreview(page) {
+    if (!hasBlackLightAccess(access[page.id])) return mistPreview(page, officialPageSource(page.slug, 0).key);
+    const image = new Image(page.width, page.height);
+    image.alt = page.description;
+    const owner = getOwner();
+    // One authenticated small thumbnail shared by the gallery, library and Draw.
+    if (!thumbnails.has(page.id)) {
+      thumbnails.set(page.id, cloud.blackLightFile(owner, page.id, 'thumbnail'));
+    }
+    const thumbnail = thumbnails.get(page.id);
+    thumbnail.then(url => {
+      if (owner === getOwner() && hasBlackLightAccess(access[page.id])) image.src = url;
+    }).catch(() => {
+      if (thumbnails.get(page.id) === thumbnail) thumbnails.delete(page.id);
+      image.src = page.thumbnail;
+    });
+    return image;
+  }
+
   function ask(page, action) {
     selected = { page, action };
     const own = action === 'own';
     const renting = hasBlackLightAccess(access[page.id]);
     get('black-light-choice').textContent = page.title;
-    get('black-light-preview').src = page.thumbnail;
+    clearMistSpot(dialog);
+    preview.replaceChildren(pagePreview(page));
     get('black-light-terms').textContent = own
       ? 'Spend 1 Royal Coin to own this page for life on this account? Color and download it anytime.' +
         (renting ? ' Your rental token won’t be refunded.' : '') + ' Neon is sold separately.'
@@ -95,6 +121,12 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   confirm.addEventListener('cancel', event => {
     if (cancel.disabled) event.preventDefault();
   });
+  confirm.addEventListener('close', () => {
+    clearMistSpot(preview);
+    preview.replaceChildren();
+    selected = undefined;
+  });
+  dialog.addEventListener('close', () => clearMistSpot(catalog));
   cancel.addEventListener('click', () => confirm.close());
   get('black-light-close').addEventListener('click', () => dialog.close());
 
@@ -103,9 +135,9 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
     get('showcase-pages-count').textContent = library.childElementCount;
   }
 
-  function pageTile(page, image, label) {
+  function pageTile(page, label) {
     const tile = button(label, () => draw(page, tile));
-    const thumbnail = image.cloneNode();
+    const thumbnail = pagePreview(page);
     thumbnail.alt = '';
     tile.prepend(thumbnail);
     tile.setAttribute('aria-haspopup', 'dialog');
@@ -114,8 +146,10 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
 
   function render() {
     const tiles = shelf.querySelector('.draw-pages');
+    clearMistSpot(catalog);
     catalog.replaceChildren();
     tiles.replaceChildren();
+    get('black-light-hint').hidden = blackLightPages.every(page => hasBlackLightAccess(access[page.id]));
     clearLibrary();
     let lastLevel;
     for (const page of blackLightPages) {
@@ -127,9 +161,7 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
       }
       const card = document.createElement('article');
       card.dataset.page = page.id;
-      const image = new Image(page.width, page.height);
-      image.src = page.thumbnail;
-      image.alt = page.description;
+      const image = pagePreview(page);
       const name = document.createElement('h4');
       name.textContent = page.title;
       card.append(image, name);
@@ -139,13 +171,13 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
         const until = document.createElement('small');
         until.textContent = owned ? 'Owned for life' :
           'Until ' + new Date(end).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'});
-        tiles.append(pageTile(page, image, page.title + (owned ? ' · Owned for life' : ' · Rented')));
+        tiles.append(pageTile(page, page.title + (owned ? ' · Owned for life' : ' · Rented')));
         if (owned) {
-          const tile = pageTile(page, image, page.title);
+          const tile = pageTile(page, page.title);
           tile.dataset.blackLight = page.id;
           library.append(tile);
         }
-        card.append(until, button('Color', () => draw(page, get('black-light-open'))),
+        card.append(until, button('Color', () => draw(page, galleryOpener)),
           button('Download PDF', event => download(page, event.currentTarget)));
       } else {
         const rent = button('Rent · 1 token', () => ask(page, 'unlock'));
@@ -168,7 +200,11 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
 
   async function refresh() {
     const owner = getOwner(), request = ++revision;
-    access = {};
+    if (accessOwner !== owner || !eligible) {
+      accessOwner = owner;
+      access = {};
+      thumbnails.clear();
+    }
     available = false;
     notice.textContent = 'Checking access…';
     render();
@@ -180,6 +216,9 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
       const entries = await cloud.blackLightAccess(owner);
       if (request !== revision || owner !== getOwner()) return;
       access = entries || {};
+      for (const id of thumbnails.keys()) {
+        if (!hasBlackLightAccess(access[id])) thumbnails.delete(id);
+      }
       available = true;
       notice.textContent = '';
       render();
@@ -189,8 +228,10 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
   }
 
   return {
-    async open(pageId) {
+    get eligible() { return eligible; },
+    async open(pageId, opener = get('black-light-open')) {
       if (!eligible) return;
+      galleryOpener = opener;
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
       await refresh();
@@ -209,6 +250,10 @@ export function setupBlackLight({ cloud, getOwner, openPage, exchange }) {
     reset() {
       ++revision;
       eligible = available = false;
+      accessOwner = galleryOpener = undefined;
+      thumbnails.clear();
+      clearMistSpot(dialog);
+      clearMistSpot(confirm);
       access = {};
       selected = undefined;
       confirm.close();

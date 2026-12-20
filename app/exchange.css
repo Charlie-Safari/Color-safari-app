@@ -140,20 +140,6 @@ button.royal-pocket:hover { background: #e6d4ff; }
 .exchange-shop :is(h2, h3) { margin: 0; font: 700 1.55rem/1.22 Georgia, serif; }
 .exchange-price { color: #73430f; margin: 5px 0 0; font-weight: 750; font-size: 1.1rem; }
 .exchange-shop .exchange-note { margin: 8px 0 16px; font-size: .92rem; line-height: 1.5; }
-.wheel-odds { margin: 6px 0 22px; }
-.wheel-odds summary { width: fit-content; padding: 14px 4px; cursor: pointer; font-weight: 700; }
-.wheel-odds p { margin: 0 0 10px; line-height: 1.5; }
-.wheel-odds table {
-  border-collapse: collapse;
-  width: 100%;
-  background: #fffef7;
-  text-align: center;
-  margin-bottom: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.wheel-odds caption { font-size: .9rem; padding: 8px; background: #e7efda; }
-.wheel-odds :is(th, td) { padding: 8px 4px; border-bottom: 1px solid #d6dfca; }
-.wheel-odds tr > :last-child { color: #775015; background: #ffedb472; font-weight: 750; }
 .exchange-packs, .exchange-plans, .access-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

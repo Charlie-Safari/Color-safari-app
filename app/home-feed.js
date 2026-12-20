@@ -1,9 +1,9 @@
-import { artworkLabel, officialBookPage } from './coloring-pages.js';
+import { artworkLabel, officialOfferPage, officialPageSource } from './coloring-pages.js';
 import { artistCredit, artworkCredit } from './artwork-credit.js';
 import { createPostMenu } from './post-menu.js';
 import { feedActions } from './feed-actions.js';
 
-export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome, colorTemplate, openSafariPage }) {
+export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refreshProgress, goHome, colorTemplate, openSafariPage, blackLight }) {
   const get = id => document.getElementById(id);
   const feed = get('home-artwork');
   const heading = get('home-heading');
@@ -145,7 +145,8 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       actions.querySelector('.feed-icon-row').before(color);
       actions.querySelector('.feed-share').before(download);
     }
-    const source = officialBookPage(item.bookId, item.page);
+    const official = officialPageSource(item.bookId, item.page);
+    const source = official?.page.blackLight && blackLight?.eligible ? official : officialOfferPage(item.bookId, item.page);
     if (source) {
       const seal = document.createElement('span');
       seal.className = 'official-safari-seal';
@@ -155,7 +156,10 @@ export function createHomeFeed({ cloud, getOwner, openArtwork, authorUrl, refres
       open.type = 'button';
       open.className = 'primary';
       open.textContent = '+ Add Safari Page';
-      open.addEventListener('click', () => openSafariPage(source.bookId, source.index, open, currentCard));
+      open.addEventListener('click', () => {
+        if (source.page.blackLight) void blackLight.open(source.page.id, open);
+        else openSafariPage(source.bookId, source.index, open, currentCard);
+      });
       actions.prepend(open);
     } else if (item.allowTemplate === true && item.colorThisReady !== false && communitySource) addCommunityActions();
     actions.querySelector('.feed-share').before(preview);

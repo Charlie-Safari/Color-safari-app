@@ -2,7 +2,8 @@ import { isLocalReview, serveReview } from './server/legal-review.mjs';
 import account from './api/account.mjs';
 import blackLight from './api/black-light.mjs';
 import safariPage from './api/safari-page.mjs';
-import { blackLightPages } from './app/black-light-pages.mjs';
+import safariMist from './api/safari-mist.mjs';
+import { mistCatalog, foggedThumbnail } from './server/safari-mist.mjs';
 import { wallpaperAssets } from './app/appearance.js';
 import usernameSignup from './api/username-signup.mjs';
 import tracerStatus from './api/tracer-status.mjs';
@@ -13,9 +14,10 @@ import { bundleApp, supabaseConfig } from './scripts/bundle-app.mjs';
 const appRoot = new URL('./app/', import.meta.url);
 const labRoot = new URL('./prototype/', import.meta.url);
 const types = { '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const fogged = new Map([...mistCatalog.values()].map(entry => [entry.path, entry.file]));
 const appFiles = new Set([
   'privacy.html', 'user-agreement.html', 'legal.css', 'policy-links.css',
-  ...blackLightPages.map(page => page.thumbnail),
+  ...fogged.keys(),
   'appearance.css', ...wallpaperAssets,
   'apple-touch-icon-120x120.png', 'apple-touch-icon-152x152.png', 'apple-touch-icon-167x167.png', 'apple-touch-icon.png',
   'manifest.webmanifest', 'assets/apple-touch-icon.png',
@@ -25,7 +27,7 @@ const appFiles = new Set([
   'assets/collection-trails.svg', 'assets/art-studio.webp', 'assets/color-safari-photo-instructions.pdf',
   'assets/afghan-women.png', 'assets/afghan-women-thumb.webp',
   'assets/jungle-boundaries.png', 'assets/canopy-boundaries.png', 'assets/afghan-women-boundaries.png',
-  'community.css', 'avatar-maker.css', 'coverage.css', 'how-to.css', 'welcome-tour.css', 'assets/disco-detective.png',
+  'community.css', 'safari-mist.css', 'avatar-maker.css', 'coverage.css', 'how-to.css', 'welcome-tour.css', 'assets/disco-detective.png',
   'supplies.css', 'exchange-unlocks.css',
   'assets/supply-all.svg', 'assets/supply-new.svg', 'assets/supply-popular.svg',
   'assets/supply-autumn.svg', 'assets/supply-christmas.svg', 'assets/supply-neon.svg', 'assets/supply-paper.svg', 'assets/supply-previews.svg',
@@ -50,6 +52,7 @@ http.createServer(async (req, res) => {
   if (reviewOnly && pathname.startsWith('/api/')) return res.writeHead(404).end('Offline review');
   if (pathname === '/api/account') return account(req, res);
   if (pathname === '/api/black-light') return blackLight(req, res);
+  if (pathname === '/api/safari-mist') return safariMist(req, res);
   if (pathname === '/api/safari-page') return safariPage(req, res);
   if (pathname === '/api/username-signup') return usernameSignup(req, res);
   if (pathname === '/api/tracer-status') return tracerStatus(req, res);
@@ -61,7 +64,9 @@ http.createServer(async (req, res) => {
   const file = policy ? pathname.slice(1) + '.html' : isLab ? pathname.slice(5) || 'index.html' : pathname.slice(1) || 'index.html';
   if (!(isLab ? labFiles : appFiles).has(file)) { res.writeHead(404).end('Not found'); return; }
   try {
-    let data = !isLab && file === 'app.js' ? appBundle : await readFile(new URL(file, isLab ? labRoot : appRoot));
+    let data = !isLab && file === 'app.js' ? appBundle
+      : fogged.has(file) ? await foggedThumbnail(fogged.get(file))
+      : await readFile(new URL(file, isLab ? labRoot : appRoot));
     if (hasDrafts && !isLab && file === 'index.html' && isLocalReview(req)) {
       data = data.toString().replace('</head>', '<link rel="stylesheet" href="/legal-review/reader.css" data-agreement-review></head>');
     }

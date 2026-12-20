@@ -1,4 +1,4 @@
-import { dollarPrice, offers, rates, tokenLabel, wheelOdds, wholeBookPrice } from './pricing.js';
+import { dollarPrice, offers, rates, tokenLabel, wholeBookPrice } from './pricing.js';
 import { createWeeklyWheel } from './weekly-wheel.js';
 import { createSupplies } from './supplies.js';
 import { createUnlocks } from './exchange-unlocks.js';
@@ -20,7 +20,7 @@ function prepareOffers() {
       card.querySelector('.exchange-price').textContent = cost;
       const benefits = [number(offer.tokens) + ' tokens a month'];
       if (offer.royalCoins) benefits.push(offer.royalCoins + ' Royal Coin a month. Royal Coins roll over.');
-      if (offer.betterWheelOdds) benefits.push('Better wheel odds! More chances to win 3–5 tokens, up to 20 a month.');
+      if (offer.betterWheelOdds) benefits.push('Improved weekly spin rewards');
       if (offer.goldStar) benefits.push('Gold star next to your name');
       benefits.push('Bubble lettering for your username');
       const upcoming = benefits.length;
@@ -55,12 +55,6 @@ function prepareOffers() {
 }
 
 function prepareGuide() {
-  for (const [index, chance] of wheelOdds.standard.entries()) {
-    const row = get('wheel-odds-body').insertRow();
-    row.insertCell().textContent = tokenLabel(index + 1);
-    row.insertCell().textContent = chance + '%';
-    row.insertCell().textContent = wheelOdds.plus[index] + '%';
-  }
   const rows = [
     ['Custom artwork', 'Coming soon. Explorer Basic includes one text-to-page and one photo-to-page creation per day. CS+ includes two of each per day. Extra generations cost ' + tokenLabel(rates.extraCreation) + ' each.'],
     ['Greeting cards', tokenLabel(rates.greetingCard) + ' each'],
@@ -153,12 +147,9 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
     get('royal-count').textContent = get('exchange-royals').textContent = coins;
     royal.setAttribute('aria-label', status ? coins + ' Royal Coins. Open Exchange' : 'Open Exchange');
     get('exchange-error').hidden = !unavailable;
-    const progress = get('wheel-progress');
-    progress.hidden = !status;
-    progress.textContent = status ? 'You’ve won ' + status.monthly_winnings + ' of 20 tokens this month.' : '';
-    get('exchange-intro').textContent = status
-      ? 'Use your regular tokens before they reset on ' + resetDate.format(new Date(status.expires_at)) + '.'
-      : 'Regular tokens reset each month. Royal Coins carry over.';
+    get('exchange-intro').textContent = 'Purchased digital currency never expires. ' + (status
+      ? 'Free promotional tokens reset on ' + resetDate.format(new Date(status.expires_at)) + '.'
+      : 'Free promotional tokens reset monthly.');
     for (const marker of document.querySelectorAll('.cs-plus-star')) marker.hidden = plan !== 'cs-plus';
     if (destination === 'exchange') wheel.render(status);
 
@@ -233,7 +224,9 @@ export function createExchange({ getOwner, cloud, navigate, refreshProgress }) {
       back.textContent = '← ' + backLabel;
       panel.classList.toggle('medium-preview-only', !getOwner());
       navigate('exchange', true);
-      get('supply-paper-heading').focus();
+      const backgrounds = get('supply-paper-heading');
+      backgrounds.focus({ preventScroll: true });
+      backgrounds.scrollIntoView({ block: 'start' });
     },
     visit(next) {
       if (next !== destination) unlocks.close();

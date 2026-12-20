@@ -67,7 +67,7 @@ begin
   assert public.safari_redeem_wild_card('testbloom')->>'status' = 'already_claimed';
   -- Neither the spin nor its monthly cap changes on redemption.
   assert public.safari_spin_wheel() = wheel || jsonb_build_object(
-    'balance_quarters', (wheel->>'balance_quarters')::bigint + 400000000, 'royal_coins', 100001013);
+    'balance_quarters', (wheel->>'balance_quarters')::bigint + 400000000, 'royal_coins', (wheel->>'royal_coins')::integer + 100000000);
 
   perform set_config('request.jwt.claim.sub', current_setting('test.second_artist'), true);
   assert public.safari_redeem_wild_card('testorchid')->>'status' = 'claimed';

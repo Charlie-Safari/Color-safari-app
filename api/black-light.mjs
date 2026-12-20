@@ -13,7 +13,7 @@ export default async function blackLight(req, res) {
   const id = params.get('id');
   const action = params.get('action');
   const owner = params.get('owner');
-  if (!blackLightPages.some(page => page.id === id) || !['png', 'pdf', 'unlock', 'own'].includes(action) || !owner) return fail(400);
+  if (!blackLightPages.some(page => page.id === id) || !['png', 'pdf', 'thumbnail', 'unlock', 'own'].includes(action) || !owner) return fail(400);
   const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
   const apikey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !apikey) return fail(503);
@@ -31,6 +31,10 @@ export default async function blackLight(req, res) {
     const data = await result.json();
     if (buying) return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     if (!Object.hasOwn(data, id) || !hasBlackLightAccess(data[id])) return fail(403);
+    if (action === 'thumbnail') {
+      const data = await readFile(file('webp'));
+      return res.writeHead(200, { 'Content-Type': 'image/webp' }).end(data);
+    }
     const buffer = await readFile(file(action));
     return res.writeHead(200, { 'Content-Type': action === 'png' ? 'image/png' : 'application/pdf',
       'Content-Disposition': 'attachment; filename="' + id + '.' + action + '"' }).end(buffer);

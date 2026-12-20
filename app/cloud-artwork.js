@@ -103,7 +103,7 @@ export function createCloudArtwork(client) {
       method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token },
     });
     if (!response.ok) throw new Error('Official page unavailable.', { cause: response.status });
-    if (action !== 'png') return response.json();
+    if (action !== 'png' && action !== 'thumbnail') return response.json();
     const image = await response.blob();
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

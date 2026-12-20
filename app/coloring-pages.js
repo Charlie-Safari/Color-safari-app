@@ -95,11 +95,20 @@ export function officialBookPage(bookId, index) {
   return { ...source, free: index < 2 || source.page.alwaysFree === true };
 }
 
+// Bonus singles use the ordinary one-token / one-Royal Coin page offer.
+// Black Light keeps its own age checks, purchase flow and PDF access.
+export function officialOfferPage(bookId, index) {
+  const source = officialPageSource(bookId, index);
+  if (source?.book.kind === 'standalone' && !source.page.blackLight && !source.page.alwaysFree
+      && source.page.tokenCost === 1 && source.page.royalCost === 1) return { ...source, free: false };
+  return officialBookPage(bookId, index);
+}
+
 export function findOfficialBookPage(key) {
   if (typeof key !== 'string') return null;
   const [bookId, slug] = key.split(':');
   const index = collections[bookId]?.pages?.findIndex(page => page.slug === slug);
-  return officialBookPage(bookId, index);
+  return officialOfferPage(bookId, index);
 }
 
 export function findOwnedPage(slug) {

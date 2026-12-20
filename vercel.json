@@ -2,6 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
+    "api/safari-mist.mjs": { "includeFiles": "server/{black-light,safari-pages}/*.webp" },
     "api/black-light.mjs": { "includeFiles": "server/black-light/**" },
     "api/safari-page.mjs": { "includeFiles": "server/safari-pages/**" }
   },

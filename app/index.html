@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="drawing-prices.css">
   <link rel="stylesheet" href="coverage.css">
   <link rel="stylesheet" href="community.css">
+  <link rel="stylesheet" href="safari-mist.css">
   <link rel="stylesheet" href="guess-express.css">
   <link rel="stylesheet" href="avatar-maker.css">
   <link rel="stylesheet" href="how-to.css">
@@ -451,24 +452,6 @@
             <span>Photo Studio</span>
           </button>
         </div>
-        <dialog id="black-light" class="night-gallery" aria-labelledby="black-light-title">
-          <header>
-            <h2 id="black-light-title">Black Light</h2>
-            <button type="button" id="black-light-close" aria-label="Close Black Light">×</button>
-          </header>
-          <p>Rent a page for one month with <strong>1 token</strong> or own it for life with <strong>1 Royal Coin</strong>. Both include coloring and PDF downloads. Rentals don’t renew automatically.</p>
-          <p>Try Neon for a glow. Find the optional pen in Profile → Exchange → Brush packs.</p>
-          <p id="black-light-notice" role="status"></p>
-          <div id="black-light-pages"></div>
-        </dialog>
-        <dialog id="black-light-confirm" class="night-gallery" aria-labelledby="black-light-choice" aria-describedby="black-light-terms">
-          <img id="black-light-preview" alt="">
-          <h2 id="black-light-choice"></h2>
-          <p id="black-light-terms"></p>
-          <p id="black-light-result" role="status"></p>
-          <button type="button" id="black-light-cancel" autofocus>Cancel</button>
-          <button type="button" id="black-light-approve"></button>
-        </dialog>
         <dialog id="puzzle-preview" aria-labelledby="puzzle-title" aria-describedby="puzzle-status puzzle-coins">
           <header>
             <svg viewBox="0 0 280 230" aria-hidden="true"><use href="assets/collection-trails.svg#puzzles"/></svg>
@@ -1061,18 +1044,6 @@
         <p id="exchange-intro"></p>
         <p id="exchange-error" role="status" hidden>We couldn’t load your balance. <button type="button" id="exchange-retry">Try again</button></p>
         <section id="weekly-wheel" aria-label="Weekly spin"></section>
-        <details class="wheel-odds">
-          <summary>Wheel odds &amp; resets</summary>
-          <p>One free spin every Monday at 00:00 UTC. Your prize goes straight into your regular token balance.</p>
-          <p>Wedge sizes are decorative. Your plan sets the odds shown below.</p>
-          <p id="wheel-progress" hidden></p>
-          <table>
-            <caption>Chance of winning each prize before the monthly limit</caption>
-            <thead><tr><th scope="col">Tokens</th><th scope="col">Standard &amp; Explorer</th><th scope="col">CS+</th></tr></thead>
-            <tbody id="wheel-odds-body"></tbody>
-          </table>
-          <p>You can win up to 20 tokens per calendar month. We reserve at least one for each remaining weekly spin. If a prize exceeds this week’s limit, you win the limit.</p>
-        </details>
         <div id="exchange-supplies"></div>
         <section aria-labelledby="exchange-packs-title">
           <h2 id="exchange-packs-title">One-time packs</h2>
@@ -1081,7 +1052,7 @@
             <article class="exchange-pack">
               <img src="assets/safari-tokens.svg" width="320" height="225" alt="">
               <h3>Regular tokens</h3>
-              <p>Start with 10 welcome tokens. Unused regular tokens expire at the end of each calendar month.</p>
+              <p>Start with 10 welcome tokens. Purchased tokens never expire. Free promotional tokens expire at the start of each month in UTC.</p>
               <button type="button" class="exchange-buy" data-offer="tokens-15" aria-haspopup="dialog"></button>
               <button type="button" class="exchange-buy" data-offer="tokens-100" aria-haspopup="dialog"></button>
             </article>
@@ -1467,12 +1438,35 @@
       </div>
     </nav>
   </section>
+  <dialog id="black-light" class="night-gallery" aria-labelledby="black-light-title">
+    <header>
+      <h2 id="black-light-title">Black Light</h2>
+      <button type="button" id="black-light-close" aria-label="Close Black Light">×</button>
+    </header>
+    <p>Rent a page for one month with <strong>1 token</strong> or own it for life with <strong>1 Royal Coin</strong>. Both include coloring and PDF downloads. Rentals don’t renew automatically.</p>
+    <p>Try Neon for a glow. Find the optional pen in Profile → Exchange → Brush packs.</p>
+    <p id="black-light-hint" class="mist-hint">Tap a misty page to peek for two seconds.</p>
+    <p id="black-light-notice" role="status"></p>
+    <div id="black-light-pages"></div>
+  </dialog>
+  <dialog id="black-light-confirm" class="night-gallery" aria-labelledby="black-light-choice" aria-describedby="black-light-terms">
+    <div id="black-light-preview"></div>
+    <h2 id="black-light-choice"></h2>
+    <p id="black-light-terms"></p>
+    <p id="black-light-result" role="status"></p>
+    <button type="button" id="black-light-cancel" autofocus>Cancel</button>
+    <button type="button" id="black-light-approve"></button>
+  </dialog>
   <dialog class="safari-page-offer" id="safari-page-offer" aria-labelledby="safari-page-title">
     <button class="artist-icon-button" type="button" id="safari-page-close" aria-label="Close page offer" autofocus>×</button>
     <p class="official-safari-seal" id="safari-page-seal">Official Color Safari</p>
     <p id="safari-page-edition"></p>
     <h2 id="safari-page-title"></h2>
-    <div class="safari-page-preview" id="safari-page-preview" hidden><img alt=""></div>
+    <div class="safari-page-preview" id="safari-page-preview" hidden></div>
+    <nav id="safari-page-browse" aria-label="Browse coloring pages" hidden>
+      <button type="button" class="secondary" id="safari-page-prev">‹ Previous</button>
+      <button type="button" class="secondary" id="safari-page-next">Next ›</button>
+    </nav>
     <div class="safari-page-choices" id="safari-page-choices" hidden>
       <button class="secondary" type="button" data-safari-page-pay="tokens">Rent for one month · 1 token</button>
       <button class="primary" type="button" data-safari-page-pay="royal">Own for life · 1 Royal Coin</button>
@@ -1500,8 +1494,8 @@
         </button>
       </nav>
       <div class="studio-medium" hidden>
-        <label><span>Medium</span> <select disabled></select></label>
-        <a href="#supply-paper-heading">Medium Packs in Exchange</a>
+        <label><span>Background</span> <select disabled></select></label>
+        <a href="#supply-paper-heading">Head to Exchange for more Backgrounds!</a>
       </div>
       <button type="button" id="studio-inverted" role="switch" aria-checked="false" aria-label="Inverted"
         aria-describedby="studio-inverted-hint" hidden disabled>

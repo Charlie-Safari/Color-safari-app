@@ -12,7 +12,7 @@ import { setupExploreCategories } from './explore-categories.js';
 import { setupBlackLight } from './black-light.js';
 import { setupCreatePreview } from './create-preview.js';
 import { createUploadPage } from './upload-page.js';
-import { collections, findOfficialBookPage } from './coloring-pages.js';
+import { collections, findOfficialBookPage, officialOfferPage } from './coloring-pages.js';
 import { createMyPagesShelf, currentProjects, renderDrawPages } from './draw-library.js';
 import { setupStories } from './stories.js';
 import { playIntro } from './intro.js';
@@ -197,6 +197,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
   const bookPreview = createBookPreview({
     neon: exchange.neon,
     getRentalImage: (account, id) => cloud.blackLightFile(account, id, 'png'),
+    onPageOffer: (bookId, index, isCurrent) => safariPageOffer.show(bookId, index, pageOpener, isCurrent),
     getOfficialImage: (account, source) => cloud.officialPageFile(account, source, 'png'),
     authorUrl: artistUrl,
     getOwner: () => owner,
@@ -252,7 +253,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
   const uploads = createUploadPage({ getOwner: () => owner,
     onUpload: bookPreview.openUploaded, navigate: showPanel,
     onOfficialPage(source, opener, isCurrent) {
-      if (source.book.kind === 'book') void safariPageOffer.show(source.bookId, source.index, opener, isCurrent);
+      if (officialOfferPage(source.bookId, source.index)) void safariPageOffer.show(source.bookId, source.index, opener, isCurrent);
       else if (source.page.blackLight) void blackLight.open(source.page.id);
       else {
         pageOpener = opener;
@@ -392,7 +393,9 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
         tile.setAttribute('aria-haspopup', 'dialog');
         if (source.page.thumbnail) {
           const image = new Image(source.page.width, source.page.height);
-          image.src = source.page.thumbnail;
+          cloud.officialPageFile(account, source, 'thumbnail').then(url => {
+            if (account === owner && request === officialShelfRevision) image.src = url;
+          }).catch(() => { image.remove(); });
           image.alt = '';
           image.loading = 'lazy';
           tile.append(image);
@@ -413,6 +416,7 @@ export function createWorkspace({ onLogin, onStartPage, onGuestSave, cloud, gues
   const home = createHomeFeed({
     cloud, getOwner: () => owner, authorUrl: artistUrl, openArtwork: bookPreview.openPublished,
     refreshProgress, goHome: () => showPanel('home', true), openSafariPage: safariPageOffer.show,
+    blackLight,
     async colorTemplate(item, opener, isCurrent) {
       const account = owner;
       if (!account || !isCurrent()) return;

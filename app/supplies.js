@@ -83,7 +83,7 @@ export function createSupplies({ openNeon }) {
       <div class="supply-grid">${brushes.map(previewCard).join('')}</div>
     </section>
     <section aria-labelledby="supply-paper-heading">
-      <h2 id="supply-paper-heading" tabindex="-1">Medium packs</h2>
+      <h2 id="supply-paper-heading" tabindex="-1">Backgrounds</h2>
       <p class="exchange-note">Preview new papers, surfaces and the tools that go with them.</p>
       <div class="supply-grid">${upcomingSurfaces.map(previewCard).join('')}</div>
     </section>

@@ -17,8 +17,9 @@ The app now includes the Disco Giraffe age check, a private avatar maker, a priv
 ## Home page links and Royal wheel
 
 Home uses separate official-book and community-page actions. Jungle Safari’s two free sample pages link directly to their book. Protected page purchases become available when a paid catalog page, preview and original are published together. Community originals qualify for Color This after ten distinct reactions from other artists and their creator’s opt-in. Existing opted-in posts retain their qualification.
+Safari Mist lets visitors tap or click a locked official page to see one small detail for two seconds. Each new tap replaces the previous spot. Free pages, current rentals, lifetime purchases and community artwork stay clear.
 Official app exports carry the catalog seal. Photo Studio checks exact registered originals locally before upload. The live photo converter and two-Royal-Coin checkout are still previews.
-The weekly wheel’s Royal Coin bonus uses four Monday-based weeks per cycle, with at most eight Royal Coins per cycle. The regular-token prize keeps its separate calendar-month rules. Prize Rules explains the bonus patterns and odds.
+The weekly wheel’s Royal Coin bonus uses four Monday-based weeks per cycle, with at most eight Royal Coins per cycle. The regular-token prize keeps its separate calendar-month rules.
 
 ## Weekly promotions
 
@@ -125,7 +126,7 @@ Outcome: **one book someone can own, color, save, reopen, and print.** A real pa
 
 ## Phase 5 — business and commerce, alongside development
 
-Profile → Exchange keeps regular tokens and Royal Coins separate. The wheel resets Monday at 00:00 UTC. Unspent regular tokens, including the 10-token welcome credit, expire at each UTC month boundary. Royal Coins carry over. The original free drawings remain free.
+Profile → Exchange keeps regular tokens and Royal Coins separate. The wheel resets Monday at 00:00 UTC. Purchased currency carries over. Unspent promotional tokens, including the 10-token welcome credit, expire at each UTC month boundary. Royal Coins carry over. The original free drawings remain free.
 
 - Supabase production has the two wallet purchases from `202612090009_neon.sql`. Verify permanent Neon ownership (15 tokens or 1 Royal Coin) and one month of CS+ (10 Royal Coins) across devices. Check that repeat requests cannot double-charge.
 - CS+ grants 150 regular tokens and 1 Royal Coin immediately. Verify the gold star and improved wheel odds expire after one month without automatic renewal. Explorer Basic previews 20 tokens monthly. See PROJECT_BRIEF.md for daily creation allowances.

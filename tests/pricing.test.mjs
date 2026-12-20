@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collections, ownedPages } from '../app/coloring-pages.js';
 import {
-  offers, rates, wheelOdds, pageQuote, dollarPrice, wholeBookPrice, generationPrice, catalogPrice, pagePrice, tokenLabel,
+  offers, rates, pageQuote, dollarPrice, wholeBookPrice, generationPrice, catalogPrice, pagePrice, tokenLabel,
 } from '../app/pricing.js';
 
 test('original pages and the blank canvas stay at zero, even if rates change', () => {
@@ -82,9 +82,7 @@ test('regular and Royal packs are separate one-time offers', () => {
   }
 });
 
-test('wheel graphics and odds table reflect the base prize distributions', () => {
-  assert.deepEqual(wheelOdds.standard, [35, 30, 20, 10, 5]);
-  assert.deepEqual(wheelOdds.plus, [5, 10, 20, 30, 35]);
+test('CS+ includes the weekly spin benefit', () => {
   assert.equal(offers['cs-plus'].betterWheelOdds, true);
   assert.ok(!offers.explorer.betterWheelOdds);
 });

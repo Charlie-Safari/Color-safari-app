@@ -95,7 +95,8 @@ begin
   assert public.safari_redeem_plus(artist) = jsonb_build_object('status','owned','wallet',wallet);
   assert public.safari_exchange_status() = wallet;
   wallet := public.safari_spin_wheel();
-  assert wallet @> '{"plan":"cs-plus","neon_owned":true,"royal_coins":1}';
+  assert wallet @> '{"plan":"cs-plus","neon_owned":true}';
+  assert (wallet->>'royal_coins')::integer = 1 + coalesce((wallet->>'royal_spin_reward')::integer, 0);
   assert wallet->>'paid_until' = result->'wallet'->>'paid_until';
   assert (wallet->>'balance_quarters')::integer = 600 + 4 * (wallet->>'spin_reward')::integer;
   assert public.safari_exchange_status() = wallet;
@@ -127,6 +128,7 @@ do $$
 declare
   artist uuid := current_setting('test.artist')::uuid;
   second uuid := current_setting('test.second')::uuid;
+  coins_after_spin integer := (select royal_coins from safari_private.exchange_accounts where owner_id = artist);
 begin
   assert (select count(*) = 1 and min(delta_quarters) = -60 from safari_private.token_ledger
     where owner_id = artist and event_key = 'art:neon:' || artist);
@@ -149,12 +151,13 @@ begin
   update safari_private.exchange_accounts
     set token_month = date_trunc('month',now() at time zone 'UTC')::date - 1 where owner_id = artist;
   perform set_config('request.jwt.claim.sub',artist::text,true);
-  assert public.safari_exchange_status() @> '{"balance_quarters":0,"royal_coins":1,"plan":"cs-plus","neon_owned":true}';
-  assert public.safari_redeem_plus(artist) @> '{"status":"owned","wallet":{"balance_quarters":0,"royal_coins":1}}';
+  assert public.safari_exchange_status() @> '{"balance_quarters":600,"plan":"cs-plus","neon_owned":true}';
+  assert public.safari_redeem_plus(artist) @> '{"status":"owned","wallet":{"balance_quarters":600}}';
   assert public.safari_buy_neon(artist,'royal')->>'status' = 'owned';
 
   update safari_private.exchange_accounts set paid_until = statement_timestamp() where owner_id = artist;
-  assert public.safari_exchange_status() @> '{"plan":"standard","paid_until":null,"neon_owned":true,"royal_coins":1}';
+  assert public.safari_exchange_status() @> '{"plan":"standard","paid_until":null,"neon_owned":true}';
+  assert (public.safari_exchange_status()->>'royal_coins')::integer = coins_after_spin;
   update safari_private.exchange_accounts set royal_coins = 0 where owner_id = current_setting('test.expired')::uuid;
   perform set_config('request.jwt.claim.sub',current_setting('test.expired'),true);
   assert public.safari_buy_neon(auth.uid(),'royal') @>

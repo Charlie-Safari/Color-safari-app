@@ -28,7 +28,7 @@ test('10 individual Black Light pages offer monthly and lifetime access, never f
     assert.equal(art.readUInt32BE(20), page.height);
     const pdf = await readFile(new URL('../server/black-light/' + page.id + '.pdf', import.meta.url));
     assert.equal(pdf.toString('ascii', 0, 5), '%PDF-');
-    const small = await readFile(new URL('../app/' + page.thumbnail, import.meta.url));
+    const small = await readFile(new URL('../server/black-light/' + page.id + '.webp', import.meta.url));
     assert.ok(small.length < art.length / 10);
   }
 });
@@ -67,7 +67,7 @@ test('server requires fresh authorization for each full-size PNG and PDF', async
   }
   assert.equal((await request('png', 'octopus-reef', '')).status, 401);
   assert.equal((await request('png', '../other')).status, 400);
-  for (const type of ['png','pdf']) {
+  for (const type of ['png','pdf','thumbnail']) {
     rights = {};
     assert.equal((await request(type)).status, 403);
     rights = { 'octopus-reef': new Date(Date.now() - 60000).toISOString() };

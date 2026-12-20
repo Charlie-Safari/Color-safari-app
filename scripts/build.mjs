@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { bundleApp, supabaseConfig } from './bundle-app.mjs';
+import { mistCatalog, foggedThumbnail } from '../server/safari-mist.mjs';
 
 const output = new URL('../dist/', import.meta.url);
 const config = supabaseConfig();
@@ -12,6 +13,11 @@ await mkdir(output, { recursive: true });
 const excluded = new Set(['.DS_Store', 'tracer', 'photo-tracer.js', 'photo-tracer.css', 'tracer-config.js']);
 const filter = path => !basename(path).startsWith('._') && !excluded.has(basename(path));
 await cp(new URL('../app/', import.meta.url), output, { recursive: true, filter });
+for (const { path, file } of mistCatalog.values()) {
+  const target = new URL(path, output);
+  await mkdir(new URL('./', target), { recursive: true });
+  await writeFile(target, await foggedThumbnail(file));
+}
 await writeFile(new URL('app.js', output), appBundle);
 await cp(new URL('../prototype/', import.meta.url), new URL('lab/', output), { recursive: true, filter });
 // macOS can generate new AppleDouble sidecars on an external drive during copying.

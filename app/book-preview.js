@@ -8,9 +8,9 @@ import { upcomingSurfaces } from './supplies.js';
 import { createDrawingGuides } from './drawing-guides.js';
 import { createStudioPalettes } from './studio-palettes.js';
 import { createFullScreenStudio } from './full-screen.js';
-import { collections, defaultBookId, artworkLabel, isOfficialPage, officialBookPage, officialPageSource, ownedPages } from './coloring-pages.js';
+import { collections, defaultBookId, artworkLabel, isOfficialPage, officialOfferPage, officialPageSource, ownedPages } from './coloring-pages.js';
 
-export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOfficialImage, getOwner, authorUrl, neon, foilPreview = false, onGuestSave, onArtworkSaved, onBookOpened, onHome, onMediumPacks, onFinish, onTraceFinish = onHome }) {
+export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedPage, getRentalImage, getOfficialImage, onPageOffer, getOwner, authorUrl, neon, foilPreview = false, onGuestSave, onArtworkSaved, onBookOpened, onHome, onMediumPacks, onFinish, onTraceFinish = onHome }) {
   const get = id => document.getElementById(id);
   const traceKey = '__private_trace__';
   const studio = get('draw-studio');
@@ -249,7 +249,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     closeStudio.disabled = home.disabled = exitWipe.disabled = exitCancel.disabled = writing;
     previous.disabled = writing || index === 0;
     const book = collections[session?.bookId ?? defaultBookId];
-    const count = ownedPages(book).length;
+    const count = book.kind === 'book' && book.official ? book.pages.length : ownedPages(book).length;
     const lastPage = book.lockedPreview || count < book.pages.length ? count : count - 1;
     next.disabled = writing || book.rental || index >= lastPage;
     fullScreenUndo.disabled = undo.disabled = share.disabled || !engine.canUndo();
@@ -335,7 +335,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const request = ++pageRequest;
     index = target;
     const book = collections[session.bookId];
-    const official = officialBookPage(session.bookId, index);
+    const official = officialOfferPage(session.bookId, index);
     const paid = official && !official.free;
     const page = book.rental || paid ? book.pages[index] : ownedPages(book)[index];
     if (page) session.page = index;
@@ -348,11 +348,12 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const allowMedia = Boolean(page && !page.blackLight && (blankCanvas || book.kind === 'book'));
     for (const control of mediumControls) control.hidden = !allowMedia;
     for (const select of mediumSelects) select.value = blankCanvas ? 'cream' : 'paper-white';
-    studio.querySelector('.studio-pages').hidden = book.kind === 'canvas' || Boolean(book.rental) || paid;
+    const single = book.kind === 'canvas' || Boolean(book.rental) || (paid && book.kind === 'standalone');
+    studio.querySelector('.studio-pages').hidden = single;
     inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';
     ready = false;
-    previous.hidden = next.hidden = pageNumber.hidden = book.kind === 'canvas' || Boolean(book.rental) || paid;
+    previous.hidden = next.hidden = pageNumber.hidden = single;
     pageNumber.textContent = `Page ${coloringPageNumber(book, index)}`;
     paper.hidden = !page;
     tools.hidden = !page;
@@ -488,7 +489,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
 
   function openPage(target, draft, bookId = defaultBookId) {
     const book = collections[bookId];
-    const official = officialBookPage(bookId, target);
+    const official = officialOfferPage(bookId, target);
     if (!(book?.rental || (official && !official.free) ? book.pages[target] : ownedPages(book)[target])) throw new Error('This coloring page is unavailable.');
     const blank = collections[bookId].kind === 'canvas';
     // Originals share a white background but must never share a draft ID or ink.
@@ -661,7 +662,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
       finishSession();
       return;
     }
-    if (!collections[session.bookId].rental && !officialBookPage(session.bookId, index)
+    if (!collections[session.bookId].rental && !officialOfferPage(session.bookId, index)
         && !ownedPages(collections[session.bookId])[index]) void showPage(session.page);
     exitStatus.textContent = !getOwner() ? 'Log in or create an account to save your progress.'
       : session.changed.size > 1 ? 'Save your edited pages or wipe the unsaved changes.' : '';
@@ -693,9 +694,9 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const releaseTrace = session?.privateTrace && session.releaseTrace;
     const book = collections[session?.bookId];
     if (book?.rental) delete book.pages[0].image;
-    else if (book?.official && book.kind === 'book') {
+    else if (book?.official) {
       book.pages.forEach((page, index) => {
-        if (!officialBookPage(session.bookId, index)?.free) delete page.image;
+        if (officialOfferPage(session.bookId, index)?.free === false) delete page.image;
       });
     }
     if (session?.privateUpload) delete collections[session.bookId];
@@ -914,8 +915,15 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     showToolPanel('palette');
   });
   directSave.addEventListener('click', () => { void submit('draft', 'studio'); });
-  previous.addEventListener('click', () => { if (index > 0) void showPage(index - 1); });
-  next.addEventListener('click', () => { if (!next.disabled) void showPage(index + 1); });
+  function turnPage(target) {
+    const current = session;
+    const source = officialOfferPage(current.bookId, target);
+    if (source && !source.free && onPageOffer) {
+      onPageOffer(current.bookId, target, () => session === current && studio.open);
+    } else void showPage(target);
+  }
+  previous.addEventListener('click', () => { if (index > 0) turnPage(index - 1); });
+  next.addEventListener('click', () => { if (!next.disabled) turnPage(index + 1); });
   function undoLastEdit() {
     if (ready && !writing && activePointer === undefined && engine.undo()) markChanged();
   }

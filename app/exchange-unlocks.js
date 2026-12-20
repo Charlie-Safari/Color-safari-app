@@ -112,8 +112,7 @@ export function createUnlocks({ getOwner, cloud, receive, refresh }) {
       submit.disabled = !enoughCoins;
       submit.textContent = 'Spend ' + monthPrice;
       message.textContent = enoughCoins ? 'No automatic renewal.' : 'You need ' + monthPrice + ' to start a month.';
-      note.textContent = 'Use your tokens before the reset on ' + when(wallet.expires_at) +
-        '. Royal Coins roll over. AI creations, extended palettes and the greeting card PDF are coming soon.';
+      note.textContent = 'Tokens included with CS+ never expire. AI creations, extended palettes and the greeting card PDF are coming soon.';
     }
   }
 
