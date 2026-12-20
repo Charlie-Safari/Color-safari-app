@@ -347,11 +347,7 @@ export function createBookPreview({ saveArtworks, saveUploadedPage, getUploadedP
     const blankCanvas = book.kind === 'canvas';
     const allowMedia = Boolean(page && !page.blackLight && (blankCanvas || book.kind === 'book'));
     for (const control of mediumControls) control.hidden = !allowMedia;
-    for (const select of mediumSelects) {
-      const original = select.querySelector('option[value="original"]');
-      original.hidden = original.disabled = blankCanvas;
-      select.value = blankCanvas ? 'cream' : 'original';
-    }
+    for (const select of mediumSelects) select.value = blankCanvas ? 'cream' : 'paper-white';
     studio.querySelector('.studio-pages').hidden = book.kind === 'canvas' || Boolean(book.rental) || paid;
     inverted.hidden = !page?.blackLight;
     draftStatus.textContent = '';

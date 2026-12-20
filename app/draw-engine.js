@@ -4,9 +4,9 @@ import { foilTint, isFoil } from './foil.js';
 import { createRainbowStroke, markRainbowNib } from './rainbow-stroke.js';
 
 export const canvasMedia = {
-  original: { name: 'Original Paper', color: '#fff' },
   cream: { name: 'Cream', color: '#fff4df' },
-  'jet-black': { name: 'Jet Black', color: '#080808' },
+  'paper-white': { name: 'Paper White', color: '#ffffff' },
+  'jet-black': { name: 'Jet Black', color: '#000000' },
   'cotton-canvas': { name: 'Cotton Canvas', color: '#e9dfce' },
 };
 
@@ -25,7 +25,7 @@ function createLayer(width, height) {
 }
 
 function defaultMedium(target) {
-  return target?.freehand ? 'cream' : 'original';
+  return target?.freehand ? 'cream' : 'paper-white';
 }
 
 function lightLineArt(target) {
@@ -701,8 +701,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
     get medium() { return page?.medium ?? defaultMedium(page); },
 
     setMedium(medium) {
-      if (!page?.allowMedia || stroke || !Object.hasOwn(canvasMedia, medium) || medium === this.medium ||
-          (page.freehand && medium === 'original')) return false;
+      if (!page?.allowMedia || stroke || !Object.hasOwn(canvasMedia, medium) || medium === this.medium) return false;
       page.medium = medium === defaultMedium(page) ? undefined : medium;
       render();
       return true;
@@ -891,7 +890,7 @@ export function createDrawEngine(canvas, { onChange = () => {} } = {}) {
         }
       }
       const medium = snapshot.medium;
-      target.medium = target.allowMedia && medium !== 'original' && medium !== defaultMedium(target) &&
+      target.medium = target.allowMedia && medium !== defaultMedium(target) &&
         Object.hasOwn(canvasMedia, medium) ? medium : undefined;
       // Normalize restored layers in this browser, including legacy region-based fills.
       measureLayers(page);

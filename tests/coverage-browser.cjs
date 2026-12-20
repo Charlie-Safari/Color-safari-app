@@ -381,16 +381,16 @@ window.preview = createBookPreview({
     const meter = page.locator('.studio-header .page-coverage');
     await page.locator('#studio-canvas').waitFor();
     const bookMedium = page.locator('.studio-header .studio-medium select');
-    assert.equal(await bookMedium.inputValue(), 'original');
+    assert.equal(await bookMedium.inputValue(), 'paper-white');
     await bookMedium.selectOption('jet-black');
     assert.equal(await page.locator('#studio-mini-menu .studio-medium select').inputValue(), 'jet-black');
     await page.locator('#studio-next').click();
     await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
-    assert.equal(await bookMedium.inputValue(), 'original');
+    assert.equal(await bookMedium.inputValue(), 'paper-white');
     await page.locator('#studio-previous').click();
     await page.waitForFunction(() => !document.querySelector('.studio-header .studio-medium select').disabled);
     assert.equal(await bookMedium.inputValue(), 'jet-black');
-    await bookMedium.selectOption('original');
+    await bookMedium.selectOption('paper-white');
     assert.equal(await meter.isVisible(), false);
     for (const [width,height] of [[300,600],[320,685],[375,812],[390,844],[844,390],[820,1180],[1280,900]]) {
       await page.setViewportSize({width,height});
@@ -515,10 +515,12 @@ window.preview = createBookPreview({
     assert.deepEqual(await readPaper(), [255, 244, 223, 255]);
     assert.deepEqual(await medium.locator('optgroup[disabled]').evaluate(group =>
       [group.label, group.children.length]), ['Coming soon', 8]);
+    await medium.selectOption('paper-white');
+    assert.deepEqual(await readPaper(), [255, 255, 255, 255]);
     await medium.selectOption('cotton-canvas');
     assert.notDeepEqual(await readPaper(), [255, 244, 223, 255]);
     await medium.selectOption('jet-black');
-    assert.deepEqual(await readPaper(), [8, 8, 8, 255]);
+    assert.deepEqual(await readPaper(), [0, 0, 0, 255]);
     assert.equal(await miniMedium.inputValue(), 'jet-black');
     assert.equal(await meter.isVisible(), false);
     const neonButton = page.locator('[data-studio-mode=neon]');
