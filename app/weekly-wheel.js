@@ -226,7 +226,6 @@ export function createWeeklyWheel({ spin, refresh }) {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     if (dialog.open) dialog.close();
-    rules.open = false;
     current = undefined;
     button.disabled = true;
   }
